@@ -36,9 +36,9 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，640 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、51 条 `drop`、26 条 `external-gate`、1,523 条 `open`、
-39 条 `blocked`。
+当前校验结果：2,281 行与 main snapshot 精确一致，641 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、65 条 `drop`、29 条 `external-gate`、1,504 条 `open`、
+40 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5223,6 +5223,39 @@ Mutation 证据（均先红后恢复，`src/` 无 diff）：
 Mutation 证据：`hint_action` 的 `mentions(&h, w)` 改回 `h.contains(w)` → `a_keyword_is_read_as_a_word_and_not_as_a_syllable` 红；恢复后 `src/` 无 diff。
 
 运行：`cargo test --locked --test advisor_behavior a_judge` 与 `a_keyword_is_read_as_a_word_and_not_as_a_syllable`。
+
+## Fit：local colour field（20 条）
+
+`fit_field` 是 `pub(crate)` 的求解器；公开契约是 recipe 里的 `ColourField` 如何被
+engine 渲染，以及 fit 入口在没有证据时不产出 field。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `the_engine_renders_the_field_from_the_recipe_and_never_calls_the_analyzer` | `rewritten` | 公开 `develop_preview` + 已存储 `ColourField`，无 analyzer 进程；由 `orientation_behavior::a_colour_field_reads_the_luma_the_masks_produced` 执行 |
+| `field_refuses_without_evidence` | `open` | 公开 `fit_recipe` 行为：无证据不应产出 `ColourField`；需要 no-evidence pair 经公开 fit 入口 |
+| `the_engine_renders_the_analyzers_field_bit_for_bit` | `blocked` | engine 侧已覆盖；analyzer 的 render 是 `pub(crate)`，逐位比较需要公开 analyzer seam 或捕获 fixture |
+| `calibration_field_ceiling_matches_the_numpy_solver` | `external-gate` | 需要 calibration corpus 与 numpy solver |
+| `export_calibration_field_inputs_for_numpy` | `external-gate` | 同上 |
+| `compare_calibration_field_with_numpy` | `external-gate` | 同上 |
+| `the_analysis_solve_options_are_the_analyzers_own_constants` | `drop` | 私有 solve options |
+| `field_splat_is_a_partition_of_unity` | `drop` | 私有 splat 数学 |
+| `cell_vertex_spans_partition_the_grid_by_cell` | `drop` | 私有 grid 数学 |
+| `field_adjoint_matches_forward` | `drop` | 私有 adjoint |
+| `a_channel_clipped_in_both_frames_testifies_and_keeps_its_colour` | `drop` | 私有 testify |
+| `field_infinite_tikhonov_reproduces_the_global_render` | `drop` | 私有 solver |
+| `field_identity_pair_is_all_zero` | `drop` | 私有 solver |
+| `field_solve_is_deterministic` | `drop` | 私有 solver 的确定性 |
+| `field_recovers_a_planted_two_band_exposure` | `drop` | 私有 solver |
+| `a_pure_hue_demand_keeps_its_hue_under_the_gain_limit` | `drop` | 私有 solver |
+| `field_band_dispersion_flags_spatially_structured_bins` | `drop` | 私有 solver |
+| `the_structural_reading_abstains_below_its_resolvable_core` | `drop` | 私有 solver |
+| `an_unreadable_cell_makes_no_support_claim_but_an_unreadable_frame_keeps_one` | `drop` | 私有 solver |
+| `calibration_local_support_is_not_constant` | `drop` | 私有 solver |
+
+本批裁决：1 `rewritten`、1 `open`、1 `blocked`、3 `external-gate`、14 `drop`。
+
+本批没有新增 mutation：保留的公开行为由已有的 `orientation_behavior` 测试执行；
+其余是私有求解器断言，按新原则不复制。
 
 ## 当前公开引擎基线
 
