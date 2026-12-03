@@ -176,6 +176,11 @@
 3. 两者都不能稳定表达吗？
    改设计，让违规写法无法通过编译；否则只保留代码评审，不进入自动化验收。
 
+“每一个调用点都必须……”不是行为测试能证明的量化。行为测试只能证明某个公开入口
+的结果；只有公开入口本身是封闭、可枚举的集合时，才能逐个覆盖。内部调用点全集、
+“只有一个定义”和持有范围这类约束，必须变成单一入口、类型、可见性或 lint，否则
+它只是代码评审项。
+
 不要用以下方式证明架构约束：
 
 - 在测试里搜索源码字符串
@@ -209,8 +214,9 @@ scripts/agent_quality_gate.sh
 1. `cargo test --locked --release --features gui`
 2. `cargo clippy --locked --release --all-targets --features gui -- -D warnings`
 3. `python3 scripts/check_test_policy.py`（含 `--self-test`）
-4. 文本资源、文档漂移和发布声明 gate
-5. `python3 scripts/mutation_gate.py --worktree --jobs 2`
+4. `python3 scripts/check_main_test_audit.py --self-test` 和 `--allow-open --base HEAD`
+5. 文本资源、文档漂移和发布声明 gate
+6. `python3 scripts/mutation_gate.py --worktree --jobs 2`
 
 确定、自包含且无需外部服务的本地进程/回环 HTTP 测试进入默认套件，
 使普通测试与默认 mutation 执行同一保护。慢速或有外部依赖的用例使用显式 gate；
@@ -234,6 +240,17 @@ python3 scripts/mutation_gate.py --full --shard 1/8 --jobs 2
 ```bash
 cargo install cargo-mutants --version 27.1.0 --locked
 ```
+
+### 新增测试的证据门
+
+每个新增 `#[test]` 必须在 `docs/main_test_mutation_evidence.tsv` 有一行
+`result=caught` 的证据，记录被破坏的生产文件、故障反例、复现命令和测试引用。
+`scripts/check_main_test_audit.py --base <rev>` 会拒绝没有证据的新测试，也会拒绝
+指向已不存在测试的旧证据。证据表不是函数清单：它只登记已经跑红过的测试和对应的
+生产故障，不按函数数量或覆盖率计分。
+
+没有可执行故障反例的测试不进入默认套件。纯改名、纯政策扫描或无法由测试表达的
+架构约束，应走类型、可见性、lint 或代码评审，不应伪装成行为测试。
 
 ### 失败语义
 

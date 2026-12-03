@@ -261,6 +261,12 @@ HTTP、CLI、文件结果或可见 GUI 进入。
 - Gate：`scripts/check_test_policy.py` 扫描测试文件中的源码嵌入、`gui_source`、`source_text`、`source_before_tests`、源码 `contains("fn ...")` 和 `assert!(true)`。
 - Mutation：在测试中加入 `include_str!` 指向任意 `.rs`，gate 必须失败；脚本的 `--self-test` 已覆盖该反例。
 
+### [x] 新增测试的 mutation 证据门
+- 位置：`scripts/check_main_test_audit.py`、`docs/main_test_mutation_evidence.tsv`、`scripts/agent_quality_gate.sh`、`.github/workflows/build.yml`。
+- 证据：`check_main_test_audit.py --self-test` 拒绝 missing、missed 和 stale 三种证据；临时加入 `tests/__audit_probe.rs` 的 `#[test]` 后，`--allow-open --base HEAD` 报 `new test without mutation evidence: tests/__audit_probe.rs::probe_new_test_without_evidence`，删除后恢复通过。
+- 价值：每个新增 `#[test]` 必须在证据表有一行 `result=caught`，记录生产文件、故障反例、复现命令和测试引用；没有故障反例的测试不能静默进入套件。
+- Gate：`agent_quality_gate.sh` 和 PR mutation job 都运行 `--base <rev>`；证据表只登记已跑红的测试，不按函数数量或覆盖率计分。
+
 ### [x] 测试时序与全局状态禁令
 - 位置：`tests/product_behavior.rs`、`src/bin/gui/tests.rs`。
 - 证据：当前测试没有 `thread::sleep`；环境变量写入收敛到测试支持模块的 `ScopedEnv`，由进程内 mutex 串行化并在 `Drop` 中恢复。
@@ -301,20 +307,22 @@ rustc 或 Clippy 有真实执行者时才能勾选。自建源码正则 gate 已
 `docs/main_test_case_audit.tsv` 是状态真源；下面是人读视图。12 条中任一仍为 `open`
 时，最终不带 `--allow-open` 的 `check_main_test_audit.py` 必须失败。
 
-| 待完成约束 | 当前状态 | 完成所需证据 |
-| --- | --- | --- |
-| paint-buffer mutation 必须通知 overlay refresh | open | 可见刷新行为，或不可绕过的 paint mutation API |
-| every RAW door measures plane first | open | 每个公开 decode door 的 plane-ceiling refusal，或 budget token 类型 |
-| RAW develop charges ceiling before decompress | open | 真实 decompression 前拒绝的资源行为，或不可绕过的 charged decoder |
-| renderer/recipe/XMP 不依赖 analyzer | open | Rust module/type visibility 使反向依赖编译失败 |
-| generative slot 只覆盖本地阶段并在 composite 重取 | open | 并发/资源行为，或阶段化 RAII permit |
-| heal 在 allocation phase 前持有 slot | open | heal 资源上限行为，或 allocation capability |
-| server heavy handlers 共享 full-resolution slot | open | 同时请求的公开 HTTP 并发上限 |
-| linear ramp 保持一个语义来源 | open | Render/Fit Zoned 输出等价性，或共享类型实现；不验收文件/函数数量 |
-| pipeline/serve/GUI open paths 交付相同 base look | open | 三条公开入口的 delivered pixels/recipe parity |
-| Store persisted reads 都受 byte cap | open | 各公开 Store read door 的 oversized refusal，或只暴露 bounded reader |
-| version metadata 保持 non-generational lifecycle | open | adoption/recovery/clear/commit 的公开文件结果或类型分层 |
-| Store root/platform adoption contract | open | macOS 与 non-macOS 的公开 root/adoption 行为 |
+归属按两点判断：违规能否从公开入口观察，以及量化范围是否封闭。`行为` 表示可由公开入口测试；`设计` 表示必须用类型、可见性、单一入口或 Clippy，测试不能证明；`行为 + 设计` 表示两半都要，测试只关掉可观察的一半。
+
+| 待完成约束 | 归属 | 当前状态 | 完成所需证据 |
+| --- | --- | --- | --- |
+| paint-buffer mutation 必须通知 overlay refresh | 行为 + 设计 | open | 可见刷新行为，或不可绕过的 paint mutation API |
+| every RAW door measures plane first | 行为 + 设计 | open | 每个公开 decode door 的 plane-ceiling refusal，或 budget token 类型 |
+| RAW develop charges ceiling before decompress | 行为 | open | 真实 decompression 前拒绝的资源行为，或不可绕过的 charged decoder |
+| renderer/recipe/XMP 不依赖 analyzer | 设计 | open | Rust module/type visibility 使反向依赖编译失败 |
+| generative slot 只覆盖本地阶段并在 composite 重取 | 行为 + 设计 | open | 并发/资源行为，或阶段化 RAII permit |
+| heal 在 allocation phase 前持有 slot | 行为 + 设计 | open | heal 资源上限行为，或 allocation capability |
+| server heavy handlers 共享 full-resolution slot | 行为 | open | 同时请求的公开 HTTP 并发上限 |
+| linear ramp 保持一个语义来源 | 设计 | open | Render/Fit Zoned 输出等价性，或共享类型实现；不验收文件/函数数量 |
+| pipeline/serve/GUI open paths 交付相同 base look | 行为 | open | 三条公开入口的 delivered pixels/recipe parity |
+| Store persisted reads 都受 byte cap | 行为 + 设计 | open | 各公开 Store read door 的 oversized refusal，或只暴露 bounded reader |
+| version metadata 保持 non-generational lifecycle | 行为 + 设计 | open | adoption/recovery/clear/commit 的公开文件结果或类型分层 |
+| Store root/platform adoption contract | 行为 | open | macOS 与 non-macOS 的公开 root/adoption 行为 |
 
 - [ ] `every_paint_buffer_mutation_uses_the_presence_notification_door`：补可见 overlay
   refresh 行为，或把通知做成不可绕过的 mutation API。

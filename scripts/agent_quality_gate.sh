@@ -20,6 +20,8 @@ cargo test --locked --release --features gui
 cargo clippy --locked --release --all-targets --features gui -- -D warnings
 python3 scripts/check_test_policy.py --self-test
 python3 scripts/check_test_policy.py
+python3 scripts/check_main_test_audit.py --self-test
+python3 scripts/check_main_test_audit.py --allow-open --base HEAD
 python3 scripts/check_text.py
 python3 scripts/check_doc_drift.py
 python3 scripts/check_docs.py

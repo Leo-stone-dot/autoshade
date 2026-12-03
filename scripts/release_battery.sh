@@ -35,6 +35,8 @@ run() {
 run "cargo test" cargo test --locked --release --features gui
 run "test policy self-test" python3 scripts/check_test_policy.py --self-test
 run "test policy gate" python3 scripts/check_test_policy.py
+run "main test audit self-test" python3 scripts/check_main_test_audit.py --self-test
+run "main test audit evidence" python3 scripts/check_main_test_audit.py --allow-open --base HEAD
 run "cargo clippy" cargo clippy --locked --release --all-targets --features gui -- -D warnings
 run "text resources" python3 scripts/check_text.py
 run "GUI font subsets" python3 scripts/subset_gui_fonts.py --check

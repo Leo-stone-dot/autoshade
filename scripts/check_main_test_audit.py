@@ -9,14 +9,26 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
 AUDIT = ROOT / "docs" / "main_test_case_audit.tsv"
+EVIDENCE = ROOT / "docs" / "main_test_mutation_evidence.tsv"
 MAIN_SNAPSHOT = "dce7e8a3594850bdaf6d05b2f50eb60dc6804414"
 DISPOSITIONS = {"equivalent", "rewritten", "lint", "drop", "external-gate", "open", "blocked"}
 GATES = {"default", "explicit-or-feature"}
+EVIDENCE_COLUMNS = [
+    "current_test",
+    "production",
+    "mutation",
+    "result",
+    "command",
+    "date",
+    "main_case",
+    "note",
+]
 BUCKETS = [
     ("Fit/Advisor", ("src/fit/", "src/fit_zoned/", "src/fit_field/", "src/advisor/")),
     ("GUI", ("src/bin/gui/",)),
@@ -45,16 +57,16 @@ def git(*args: str) -> str:
     return result.stdout
 
 
-def snapshot_tests() -> dict[tuple[str, str], int]:
-    prefix = f"{MAIN_SNAPSHOT}:"
+def tests_at_rev(rev: str) -> dict[tuple[str, str], int]:
+    prefix = f"{rev}:"
     files = [
         line.removeprefix(prefix)
-        for line in git("grep", "-l", r"#\[test\]", MAIN_SNAPSHOT, "--", "*.rs").splitlines()
+        for line in git("grep", "-l", r"#\[test\]", rev, "--", "*.rs").splitlines()
         if line
     ]
     tests: dict[tuple[str, str], int] = {}
     for path in files:
-        text = git("show", f"{MAIN_SNAPSHOT}:{path}")
+        text = git("show", f"{rev}:{path}")
         at = 0
         while True:
             marker = text.find("#[test]", at)
@@ -71,6 +83,10 @@ def snapshot_tests() -> dict[tuple[str, str], int]:
             tests[key] = line
             at = match.end()
     return tests
+
+
+def snapshot_tests() -> dict[tuple[str, str], int]:
+    return tests_at_rev(MAIN_SNAPSHOT)
 
 
 def current_tests() -> set[tuple[str, str]]:
@@ -93,6 +109,82 @@ def current_tests() -> set[tuple[str, str]]:
                 tests.add((path, match.group(1)))
             at = marker + len("#[test]")
     return tests
+
+
+def load_evidence() -> dict[str, list[dict[str, str]]]:
+    if not EVIDENCE.exists():
+        raise RuntimeError(f"{EVIDENCE}: missing mutation evidence table")
+    with EVIDENCE.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if reader.fieldnames != EVIDENCE_COLUMNS:
+            raise RuntimeError(
+                f"{EVIDENCE}: columns must be {EVIDENCE_COLUMNS}, got {reader.fieldnames}"
+            )
+        rows: dict[str, list[dict[str, str]]] = {}
+        for number, row in enumerate(reader, start=2):
+            ref = row["current_test"].strip()
+            if "::" not in ref:
+                raise RuntimeError(f"{EVIDENCE}:{number}: current_test must be path::test")
+            if row["result"] != "caught":
+                raise RuntimeError(f"{EVIDENCE}:{number}: result must be caught")
+            if not row["production"].startswith("src/") or not row["production"].endswith(".rs"):
+                raise RuntimeError(f"{EVIDENCE}:{number}: production must be a src/*.rs file")
+            if not row["mutation"].strip() or not row["command"].strip():
+                raise RuntimeError(f"{EVIDENCE}:{number}: mutation and command must be non-empty")
+            try:
+                date.fromisoformat(row["date"])
+            except ValueError as error:
+                raise RuntimeError(f"{EVIDENCE}:{number}: date must be YYYY-MM-DD") from error
+            rows.setdefault(ref, []).append(row)
+        return rows
+
+
+def evidence_findings(
+    new_tests: set[tuple[str, str]],
+    executable: set[tuple[str, str]],
+    evidence: dict[str, list[dict[str, str]]],
+) -> list[str]:
+    findings: list[str] = []
+    for path, name in sorted(new_tests):
+        ref = f"{path}::{name}"
+        rows = evidence.get(ref, [])
+        if not rows:
+            findings.append(f"new test without mutation evidence: {ref}")
+        elif not any(row["result"] == "caught" for row in rows):
+            findings.append(f"new test has no caught mutation: {ref}")
+    for ref, rows in sorted(evidence.items()):
+        path, _, name = ref.partition("::")
+        if (path, name) not in executable:
+            findings.append(f"mutation evidence points to a missing #[test]: {ref}")
+        for row in rows:
+            if not row["mutation"].strip() or not row["command"].strip():
+                findings.append(f"mutation evidence for {ref} needs mutation and command")
+    return findings
+
+
+def self_test() -> int:
+    executable = {("tests/a.rs", "a"), ("tests/b.rs", "b")}
+    evidence = {
+        "tests/a.rs::a": [{"result": "caught", "mutation": "m", "command": "c"}],
+        "tests/b.rs::b": [{"result": "missed", "mutation": "m", "command": "c"}],
+        "tests/c.rs::c": [{"result": "caught", "mutation": "m", "command": "c"}],
+    }
+    new_tests = {("tests/a.rs", "a"), ("tests/b.rs", "b"), ("tests/d.rs", "d")}
+    findings = evidence_findings(new_tests, executable, evidence)
+    expected = {
+        "new test has no caught mutation: tests/b.rs::b",
+        "new test without mutation evidence: tests/d.rs::d",
+        "mutation evidence points to a missing #[test]: tests/c.rs::c",
+    }
+    if set(findings) != expected:
+        print(
+            "main test audit self-test: evidence gate did not produce the expected findings",
+            file=sys.stderr,
+        )
+        print("\n".join(findings), file=sys.stderr)
+        return 1
+    print("main test audit self-test: missing, missed and stale evidence rejected")
+    return 0
 
 
 def audit_rows(
@@ -165,11 +257,27 @@ def main() -> int:
         action="store_true",
         help="print the open rows by bucket and file, then exit",
     )
+    parser.add_argument(
+        "--base",
+        metavar="REV",
+        help="require mutation evidence for every #[test] added since REV",
+    )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="verify the evidence gate rejects missing, missed and stale evidence",
+    )
     args = parser.parse_args()
+
+    if args.self_test:
+        return self_test()
 
     try:
         expected = snapshot_tests()
-        rows, findings = audit_rows(current_tests())
+        executable = current_tests()
+        rows, findings = audit_rows(executable)
+        evidence = load_evidence()
+        base_tests = set(tests_at_rev(args.base)) if args.base else set()
     except (OSError, RuntimeError) as error:
         print(f"main test audit: {error}", file=sys.stderr)
         return 1
@@ -209,6 +317,9 @@ def main() -> int:
                 f"{key[0]}::{key[1]}: line drift, audit={observed} snapshot={expected[key]}"
             )
 
+    new_tests = executable - base_tests if args.base else set()
+    findings.extend(evidence_findings(new_tests, executable, evidence))
+
     unfinished = [key for key, row in rows.items() if row["disposition"] in {"open", "blocked"}]
     if unfinished and not args.allow_open:
         findings.append(
@@ -226,7 +337,11 @@ def main() -> int:
         print(f"inventory: snapshot={len(expected)}, rows={len(rows)}, {summary}", file=sys.stderr)
         return 1
 
-    print(f"main test audit OK: snapshot={len(expected)}, rows={len(rows)}, {summary}")
+    evidence_count = sum(len(evidence_rows) for evidence_rows in evidence.values())
+    print(
+        f"main test audit OK: snapshot={len(expected)}, rows={len(rows)}, {summary}, "
+        f"new_tests={len(new_tests)}, evidence={evidence_count}"
+    )
     return 0
 
 

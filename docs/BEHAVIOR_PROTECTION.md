@@ -56,7 +56,10 @@
 
 ## 定向 mutation 证据
 
-以下为此前批次记录，不代表本轮重新执行的证据。2026-11-23 的独立复核、明确范围和执行结果见 `docs/HTTP_BEHAVIOR_AUDIT.md`。
+结构化证据在 `docs/main_test_mutation_evidence.tsv`：每个新增 `#[test]` 必须有
+`result=caught` 的行，记录生产文件、故障反例、复现命令和测试引用；
+`scripts/check_main_test_audit.py --base <rev>` 会拒绝缺失或指向已不存在测试的证据。
+下面的散文是此前批次记录，不代表本轮重新执行的证据。2026-11-23 的独立复核、明确范围和执行结果见 `docs/HTTP_BEHAVIOR_AUDIT.md`。
 
 此前记录的定向 mutation 发现：
 

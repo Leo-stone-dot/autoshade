@@ -102,6 +102,10 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
       - name: Install cargo-mutants
         run: cargo install cargo-mutants --version 27.1.0 --locked
+      - name: Main test audit evidence
+        run: |
+          python3 scripts/check_main_test_audit.py --self-test
+          python3 scripts/check_main_test_audit.py --allow-open --base "origin/${{ github.base_ref }}"
       - name: Mutation gate (changed code)
         shell: bash
         run: |
