@@ -1504,3 +1504,86 @@ fn a_mask_stays_on_the_photograph_under_lens_geometry() {
         "the mask must ride the photograph: picture moved {moved:?}, mask moved {mask_moved:?}"
     );
 }
+
+#[test]
+fn the_coverage_overlay_matches_what_the_render_applies_under_geometry() {
+    use autoshade::render::{MaskFrame, apply_lens_geometry};
+    let (w, h) = (480u32, 320u32);
+    let base = DynamicImage::ImageRgb8(RgbImage::from_pixel(w, h, Rgb([255; 3])));
+    let profile = autoshade::recipe::LensProfile {
+        distortion: (0..16).map(|i| 1.0 - 0.25 * (i as f32 / 15.0).powi(2)).collect(),
+        distortion_on: true,
+        ..autoshade::recipe::LensProfile::default()
+    };
+    let adjustment = LocalAdjustment {
+        mask: MaskGeometry::Radial {
+            top: 0.42,
+            left: 0.12,
+            bottom: 0.58,
+            right: 0.28,
+            feather: 0.0,
+            roundness: 0.0,
+            flipped: false,
+            angle: 0.0,
+            midpoint: 50.0,
+            mask_version: 0,
+        },
+        exposure_ev: -4.0,
+        ..LocalAdjustment::default()
+    };
+    let frame = MaskFrame::downstream(&profile, 0.0);
+    assert!(frame.warps(), "premise: this fixture's geometry is active");
+    let cov = DynamicImage::ImageLuma8(autoshade::render::mask_coverage(&adjustment, &base, frame));
+    let cov = apply_lens_geometry(&cov, &profile, 0.0).to_luma8();
+    let recipe = EditRecipe {
+        masks: vec![adjustment],
+        lens_profile: profile.clone(),
+        ..EditRecipe::default()
+    };
+    let rendered = apply_lens_geometry(&develop_preview(&base, &recipe), &profile, 0.0).to_rgb8();
+    let (mut claimed, mut agreed, mut clear, mut clean) = (0u32, 0u32, 0u32, 0u32);
+    for (x, y, p) in cov.enumerate_pixels() {
+        let lit = rendered.get_pixel(x, y).0[1];
+        if p.0[0] > 200 {
+            claimed += 1;
+            if lit < 160 {
+                agreed += 1;
+            }
+        } else if p.0[0] < 20 {
+            clear += 1;
+            if lit > 200 {
+                clean += 1;
+            }
+        }
+    }
+    assert!(claimed > 200 && clear > 200, "premise: {claimed} covered / {clear} clear px");
+    assert!(agreed * 100 >= claimed * 97, "the overlay claims coverage the render does not apply: {agreed}/{claimed}");
+    assert!(clean * 100 >= clear * 97, "the render applies an effect the overlay does not show: {clean}/{clear}");
+}
+
+#[test]
+fn the_profile_vignetting_strength_scales_the_corner_lift() {
+    let profile = autoshade::recipe::LensProfile {
+        vignette: (0..16).map(|i| 1.0 + 0.42 * (i as f32 / 15.0).powi(2)).collect(),
+        distortion: (0..16).map(|i| 1.0008 - 0.053 * (i as f32 / 15.0).powi(2)).collect(),
+        vignette_on: true,
+        distortion_on: true,
+        ..autoshade::recipe::LensProfile::default()
+    };
+    let tree = support::TempTree::new("profile-strength");
+    let source = png(&tree, "src.png", &RgbImage::from_pixel(120, 80, Rgb([100; 3])));
+    let corner = |vig: f32| -> u8 {
+        let recipe = EditRecipe {
+            lens_profile: profile.clone(),
+            lens_profile_vignetting_scale: vig,
+            lens_profile_distortion_scale: 100.0,
+            ..EditRecipe::default()
+        };
+        let out = tree.path().join(format!("v{vig}.png"));
+        autoshade::render::render_to_file(&source, &recipe, &out, None, None, autoshade::diag::silent()).unwrap();
+        image::open(&out).unwrap().to_rgb8().get_pixel(0, 0)[0]
+    };
+    let (full, half, none, double) = (corner(100.0), corner(50.0), corner(0.0), corner(200.0));
+    assert_eq!(none, 100, "0 is exactly no profile vignetting: the corner is untouched");
+    assert!(half > none && full > half && double > full, "the strength must scale the lift: {none} {half} {full} {double}");
+}

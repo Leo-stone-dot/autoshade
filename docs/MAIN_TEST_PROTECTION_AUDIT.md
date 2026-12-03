@@ -4807,6 +4807,20 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 17 条留待下一批。
 
+### 第三批：几何下的覆盖一致与 profile 强度
+
+- `the_gui_coverage_overlay_matches_what_the_render_applies` → `rewritten`：
+  `the_coverage_overlay_matches_what_the_render_applies_under_geometry`。公开
+  `mask_coverage`（`MaskFrame::downstream`）经公开 `apply_lens_geometry` 后，与同样 warp
+  的公开 `develop_preview` 对比：97% 声称覆盖的像素确实被压暗，97% 声称未覆盖的确实没被
+  压暗。把 unwarp 的点映射变成恒等没能翻动它（warp 不止一层），记录为多重决定。
+- `the_profile_strengths_scale_the_correction_and_100_changes_nothing` → `rewritten`：
+  `the_profile_vignetting_strength_scales_the_corner_lift`。公开 `render_to_file` 上
+  vignetting scale 0/50/100/200：0 时角落逐字节不动，抬升随强度递增。把 profile LUT 里
+  的 scale 忽略即红。精确的 EV 定律与 distortion 结的缩放是私有的，不迁移。
+
+余下 15 条留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
