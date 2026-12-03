@@ -36,9 +36,9 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，641 条 `rewritten`、1 条
+当前校验结果：2,281 行与 main snapshot 精确一致，642 条 `rewritten`、1 条
 `equivalent`、1 条 `lint`、136 条 `drop`、33 条 `external-gate`、1,408 条 `open`、
-61 条 `blocked`。
+60 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5333,7 +5333,7 @@ round trip 与 fit 输出里的 abstention/colour range。
 | `colour_range_round_trips_through_the_lightroom_sidecar` | `open` | 公开 XMP colour-range round trip；迁移待做 |
 | `range_abstention_preserves_global_recipe_byte_for_byte` | `blocked` | 公开 fit 输出：range abstention 应保留 global recipe；需要公开 fixture |
 | `range_weights_are_unchanged_when_refinement_is_enabled` | `blocked` | 公开 fit 输出：refinement 不应改 range weights；需要公开 fixture |
-| `a_scattered_hue_band_becomes_a_native_colour_range_correction` | `blocked` | 公开 fit 输出：scattered hue band → native colour range；需要公开 fixture |
+| `a_scattered_hue_band_becomes_a_native_colour_range_correction` | `rewritten` | `fit_workflow::a_zoned_fit_attaches_a_measured_colour_range_when_one_hue_band_improves`：公开 zoned fit 挂上有限 colour range，且 after < before |
 | `a_colour_move_that_leaves_the_mask_is_refused_not_fitted` | `blocked` | 公开 fit 输出：越界 colour move 应拒绝；需要公开 fixture |
 | `a_global_colour_move_leaves_no_colour_range_behind` | `blocked` | 公开 fit 输出：全局 colour move 不应留下 range；需要公开 fixture |
 | `a_one_sided_hue_band_abstains_instead_of_arguing_with_itself` | `blocked` | 公开 fit 输出：单边 hue band 应 abstain；需要公开 fixture |
