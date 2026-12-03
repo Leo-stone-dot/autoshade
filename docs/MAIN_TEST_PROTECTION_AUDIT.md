@@ -4842,6 +4842,15 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 13 条留待下一批。
 
+### 第六批：预览的覆盖帧（未关闭）
+
+`preview_mask_coverage_is_the_frame_the_preview_develops_in` 保持 `open`。它的主张是
+“预览的覆盖帧就是预览 develop 的帧”，执行者是私有的 `preview_mask_coverage`——它自己组合
+校验后的 profile 与手动 amount。用公开替代物（`mask_coverage` +
+`MaskFrame::downstream(geometry_profile(recipe))`）去比**导出**画的边线，中心行差 4 px：
+`develop_preview` 画在几何之前的帧里，两者本来就不是同一个帧。与其断言一个为假的相等，
+不如留着这条 open 并写明原因。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
