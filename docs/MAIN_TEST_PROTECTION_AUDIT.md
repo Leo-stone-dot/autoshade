@@ -4658,6 +4658,21 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 至此该文件 21 条中已裁决 12 条，剩 9 条：三种格式的 sRGB 标记、色域变换、广色域开发
 （四条）、导出缩放与锐化、按尺寸导出、开发半径按比例。
 
+### 第三批：ICC 标记、色域变换与导出选项
+
+- `exports_are_tagged_srgb_in_all_three_formats` → `rewritten`：公开 `render_to_file`
+  产出的 jpg/png/tif 各自带 ICC 标记，且嵌入的确是 sRGB（PNG 解码 iCCP 后比对，JPEG/TIFF
+  在原始字节里找描述串）。让 `tag_icc` 直接返回即红。
+- `gamut_transform_is_colorimetric_not_a_tag_swap` → `rewritten`：公开
+  `convert_export_color_space` 上灰保持中性（P3 保亮度、AdobeRGB 编码更暗）、sRGB 红落进
+  P3 内部而在 AdobeRGB 里仍是缩放过的纯红、绿蓝在各空间都保持主导、sRGB 是恒等。把 P3
+  的绿蓝原色对调即红。
+- `export_opts_resize_sharpen_quality` → `rewritten`：公开 `render_to_file` + `ExportOpts`
+  上长边 50 把 200×100 变成 50×25 且落盘一致、超过源尺寸不放大、q30 比 q95 小、输出锐化
+  抬高每个通道的边缘能量。忽略 long_edge 与锐化阶段即红。
+
+至此该文件 21 条中已裁决 15 条，剩 6 条：广色域开发（四条）、按尺寸导出、开发半径按比例。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

@@ -768,3 +768,126 @@ fn the_vignette_gain_is_radial_and_keeps_the_centre() {
     let mid = out.get_pixel(32, 12)[0];
     assert!(corner > mid && mid > centre, "the falloff must be radial: {corner} > {mid} > {centre}");
 }
+
+fn export_bytes(tree: &support::TempTree, name: &str, source: &std::path::Path, opts: Option<&autoshade::render::ExportOpts>) -> Vec<u8> {
+    let out = tree.path().join(name);
+    autoshade::render::render_to_file(source, &EditRecipe::default(), &out, None, opts, autoshade::diag::silent())
+        .unwrap();
+    std::fs::read(&out).unwrap()
+}
+
+#[test]
+fn every_export_format_carries_an_srgb_profile() {
+    let tree = support::TempTree::new("icc-tagging");
+    let source = png(&tree, "src.png", &RgbImage::from_fn(32, 16, |x, y| Rgb([(x * 8) as u8, (y * 16) as u8, 128])));
+    for name in ["shot.jpg", "shot.png", "shot.tif"] {
+        let out = tree.path().join(name);
+        autoshade::render::render_to_file(&source, &EditRecipe::default(), &out, None, None, autoshade::diag::silent())
+            .unwrap();
+        let bytes = std::fs::read(&out).unwrap();
+        let marker: &[u8] = match name.rsplit('.').next().unwrap() {
+            "jpg" => b"ICC_PROFILE",
+            "png" => b"iCCP",
+            _ => b"acsp",
+        };
+        assert!(
+            bytes.windows(marker.len()).any(|w| w == marker),
+            "{name} must carry an ICC marker"
+        );
+        if name.ends_with(".png") {
+            let mut decoder = image::codecs::png::PngDecoder::new(std::io::BufReader::new(
+                std::fs::File::open(&out).unwrap(),
+            ))
+            .unwrap();
+            let profile = image::ImageDecoder::icc_profile(&mut decoder)
+                .unwrap()
+                .expect("the PNG must embed a profile");
+            assert!(
+                String::from_utf8_lossy(&profile).contains("sRGB"),
+                "{name}: the embedded profile is not sRGB"
+            );
+        } else {
+            assert!(
+                bytes.windows(4).any(|w| w == b"sRGB"),
+                "{name}: the embedded profile is not sRGB"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_gamut_transform_is_colorimetric_not_a_tag_swap() {
+    use autoshade::render::ExportColorSpace;
+    let grey = DynamicImage::ImageRgb16(image::ImageBuffer::from_pixel(2, 2, Rgb([32896u16, 32896, 32896])));
+    let p3 = autoshade::render::convert_export_color_space(grey.clone(), ExportColorSpace::DisplayP3).to_rgb16();
+    let p = p3.get_pixel(0, 0);
+    assert!(p[0] == p[1] && p[1] == p[2], "P3 grey must stay neutral: {p:?}");
+    assert!((i32::from(p[0]) - 32896).abs() <= 4, "P3 shares sRGB's TRC, so the grey keeps its value");
+    let adobe = autoshade::render::convert_export_color_space(grey.clone(), ExportColorSpace::AdobeRgb).to_rgb16();
+    let a = adobe.get_pixel(0, 0);
+    assert!(a[0] == a[1] && a[1] == a[2], "AdobeRGB grey must stay neutral: {a:?}");
+    assert!(i32::from(a[0]) < i32::from(p[0]) - 64, "AdobeRGB's gamma encodes grey darker: {a:?} vs {p:?}");
+
+    let red = DynamicImage::ImageRgb16(image::ImageBuffer::from_pixel(1, 1, Rgb([65535u16, 0, 0])));
+    let p3r = autoshade::render::convert_export_color_space(red.clone(), ExportColorSpace::DisplayP3).to_rgb16();
+    let r = p3r.get_pixel(0, 0);
+    assert!(r[0] > 55000 && r[1] > 0 && r[2] > 0 && r[1] < r[0] && r[2] < r[0], "P3: sRGB red lands inside the gamut: {r:?}");
+    let adr = autoshade::render::convert_export_color_space(red, ExportColorSpace::AdobeRgb).to_rgb16();
+    let q = adr.get_pixel(0, 0);
+    assert!(q[0] > 50000 && q[0] < 62000 && q[1] <= 300 && q[2] <= 300, "AdobeRGB: sRGB red stays a rescaled pure red: {q:?}");
+
+    let green = DynamicImage::ImageRgb16(image::ImageBuffer::from_pixel(1, 1, Rgb([0u16, 65535, 0])));
+    let blue = DynamicImage::ImageRgb16(image::ImageBuffer::from_pixel(1, 1, Rgb([0u16, 0, 65535])));
+    for space in [ExportColorSpace::DisplayP3, ExportColorSpace::AdobeRgb] {
+        let g = autoshade::render::convert_export_color_space(green.clone(), space).to_rgb16();
+        let p = g.get_pixel(0, 0);
+        assert!(p[1] > 50000 && p[0] < p[1] && p[2] < p[1], "{space:?}: green must stay dominant-green: {p:?}");
+        let b = autoshade::render::convert_export_color_space(blue.clone(), space).to_rgb16();
+        let p = b.get_pixel(0, 0);
+        assert!(p[2] > 55000 && p[0] < 1000 && p[1] < 1000, "{space:?}: blue must stay pure: {p:?}");
+    }
+    let same = autoshade::render::convert_export_color_space(grey, ExportColorSpace::Srgb).to_rgb16();
+    assert_eq!(same.get_pixel(1, 1)[0], 32896, "sRGB is the identity");
+}
+
+#[test]
+fn export_options_control_size_quality_and_output_sharpening() {
+    let tree = support::TempTree::new("export-opts");
+    let source = png(&tree, "src.png", &RgbImage::from_fn(200, 100, |x, y| Rgb([(x % 256) as u8, (y * 2 % 256) as u8, ((x + y) % 256) as u8])));
+    let small = autoshade::render::ExportOpts { long_edge: Some(50), sharpen: 25.0, ..Default::default() };
+    let out = tree.path().join("le50.png");
+    let (w, h) = autoshade::render::render_to_file(&source, &EditRecipe::default(), &out, None, Some(&small), autoshade::diag::silent()).unwrap();
+    assert_eq!((w, h), (50, 25), "long edge 50 fits 200x100 to 50x25");
+    assert_eq!(image::image_dimensions(&out).unwrap(), (50, 25), "the saved file matches the report");
+    let big = autoshade::render::ExportOpts { long_edge: Some(400), ..Default::default() };
+    let (w, h) = autoshade::render::render_to_file(&source, &EditRecipe::default(), &tree.path().join("le400.png"), None, Some(&big), autoshade::diag::silent()).unwrap();
+    assert_eq!((w, h), (200, 100), "a long edge past the source must not upscale");
+
+    let q30 = export_bytes(&tree, "q30.jpg", &source, Some(&autoshade::render::ExportOpts { jpeg_quality: 30, ..Default::default() }));
+    let q95 = export_bytes(&tree, "q95.jpg", &source, Some(&autoshade::render::ExportOpts { jpeg_quality: 95, ..Default::default() }));
+    assert!(q30.len() < q95.len(), "q30 ({} B) must be smaller than q95 ({} B)", q30.len(), q95.len());
+
+    let edge = png(&tree, "edge.png", &RgbImage::from_fn(200, 100, |x, _| Rgb([if x < 100 { 40 } else { 215 }; 3])));
+    let energy = |sharpen: f32, name: &str| {
+        let opts = autoshade::render::ExportOpts { long_edge: Some(100), sharpen, ..Default::default() };
+        let out = tree.path().join(name);
+        autoshade::render::render_to_file(&edge, &EditRecipe::default(), &out, None, Some(&opts), autoshade::diag::silent()).unwrap();
+        let px = image::open(&out).unwrap().to_rgb8();
+        let (w, h) = px.dimensions();
+        let mut e = [0u64; 3];
+        for y in 0..h {
+            for x in 1..w {
+                for (c, slot) in e.iter_mut().enumerate() {
+                    *slot += (i64::from(px[(x, y)][c]) - i64::from(px[(x - 1, y)][c])).unsigned_abs();
+                }
+            }
+        }
+        ((w, h), e)
+    };
+    let (flat_dims, flat) = energy(0.0, "sharp0.png");
+    let (sharp_dims, sharp) = energy(100.0, "sharp100.png");
+    assert_eq!(flat_dims, sharp_dims, "only the sharpen knob differs");
+    for c in 0..3 {
+        assert!(sharp[c] > flat[c], "output sharpening must raise edge energy on channel {c}: {sharp:?} vs {flat:?}");
+    }
+}
