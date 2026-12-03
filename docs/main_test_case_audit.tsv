@@ -854,25 +854,25 @@ src/fit_zoned/spatial.rs	2752	bitmap_tile_xmp_loss_is_named_and_recipe_round_tri
 src/fit_zoned/spatial.rs	2779	a_tile_reading_keeps_the_mid_tones_the_frame_withheld	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/spatial.rs	2847	the_tile_evidence_cache_recomputes_each_node_once	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/spatial.rs	2882	calibration_strong_r2c0_survives_derivation_and_changed_sky_does_not	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	986	a_ramp_is_measured_from_the_target_where_it_starts_and_how_wide_it_is	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1027	a_band_is_lifted_to_the_level_its_ramp_needs	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1062	a_ramp_band_ships_at_the_level_its_render_needs	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1098	a_glow_at_the_zones_edge_earns_a_shaped_ramp_that_follows_it	12	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1134	earned_partitions_are_distinct_and_bounded_per_band_count	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1158	the_boundary_is_judged_on_its_mean_not_its_worst_cell	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1187	the_regression_disclosure_names_the_rim_cell_component_and_the_mean	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1203	replacement_shrink_retains_the_parent_tone_at_zero_and_the_fitted_bands_at_one	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1224	target_step_regression_cannot_hide_in_an_empty_soft_rim	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1240	a_ramp_is_judged_by_how_much_steeper_than_the_target_it_changes	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1268	one_regressing_contour_cell_is_weighed_against_the_rest_of_the_contour	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1290	adjacent_intersection_bands_sum_to_one_for_the_measured_feather	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1307	an_alternating_residual_does_not_earn_a_coarse_band_model	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1321	uniform_recolour_earns_no_subzones_and_keeps_recipe_bytes_except_its_note	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1333	a_rejected_subzone_set_restores_the_complete_single_zone_control	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1348	a_residual_earns_alternative_partitions_until_render_gates_choose	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1364	bands_are_still_tried_when_both_single_zones_were_refused	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1403	a_vertical_warm_cool_sky_earns_bands_that_replace_the_single_correction	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/subzones.rs	1425	the_bands_replace_the_single_zones_account_too	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit_zoned/subzones.rs	986	a_ramp_is_measured_from_the_target_where_it_starts_and_how_wide_it_is	5	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1027	a_band_is_lifted_to_the_level_its_ramp_needs	10	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1062	a_ramp_band_ships_at_the_level_its_render_needs	6	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1098	a_glow_at_the_zones_edge_earns_a_shaped_ramp_that_follows_it	12	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1134	earned_partitions_are_distinct_and_bounded_per_band_count	4	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1158	the_boundary_is_judged_on_its_mean_not_its_worst_cell	10	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1187	the_regression_disclosure_names_the_rim_cell_component_and_the_mean	1	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
+src/fit_zoned/subzones.rs	1203	replacement_shrink_retains_the_parent_tone_at_zero_and_the_fitted_bands_at_one	4	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1224	target_step_regression_cannot_hide_in_an_empty_soft_rim	2	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1240	a_ramp_is_judged_by_how_much_steeper_than_the_target_it_changes	5	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1268	one_regressing_contour_cell_is_weighed_against_the_rest_of_the_contour	3	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1290	adjacent_intersection_bands_sum_to_one_for_the_measured_feather	2	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1307	an_alternating_residual_does_not_earn_a_coarse_band_model	2	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1321	uniform_recolour_earns_no_subzones_and_keeps_recipe_bytes_except_its_note	3	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
+src/fit_zoned/subzones.rs	1333	a_rejected_subzone_set_restores_the_complete_single_zone_control	4	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
+src/fit_zoned/subzones.rs	1348	a_residual_earns_alternative_partitions_until_render_gates_choose	3	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
+src/fit_zoned/subzones.rs	1364	bands_are_still_tried_when_both_single_zones_were_refused	6	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
+src/fit_zoned/subzones.rs	1403	a_vertical_warm_cool_sky_earns_bands_that_replace_the_single_correction	5	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
+src/fit_zoned/subzones.rs	1425	the_bands_replace_the_single_zones_account_too	6	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
 src/fit_zoned/tests.rs	24	the_joint_buckets_partition_unity	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/tests.rs	50	the_joint_family_matches_by_value_not_by_position	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/tests.rs	73	the_joint_family_abstains_without_evidence	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.

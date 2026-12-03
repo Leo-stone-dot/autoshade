@@ -37,8 +37,8 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，641 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、77 条 `drop`、31 条 `external-gate`、1,485 条 `open`、
-45 条 `blocked`。
+`equivalent`、1 条 `lint`、90 条 `drop`、31 条 `external-gate`、1,466 条 `open`、
+51 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5288,6 +5288,38 @@ free mask、typed note/refusal 与 XMP loss。前者 drop，后者 blocked。
 
 本批没有新增 mutation：保留的产品行为缺公开 free-mask fixture，按 blocked 记录；
 其余是私有 solver/stage 断言。
+
+## Fit：subzones（19 条）
+
+`subzones` 的 ramp/band/partition 是私有求解器；产品行为是公开 fit 输出里的
+subzone bands 是否替换/披露单 zone。前者 drop，后者 blocked。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `the_regression_disclosure_names_the_rim_cell_component_and_the_mean` | `blocked` | 公开 fit rationale 的 regression disclosure；需要能产出该 note 的公开 fixture |
+| `uniform_recolour_earns_no_subzones_and_keeps_recipe_bytes_except_its_note` | `blocked` | 公开 fit 输出：均匀重着色不应产生 subzones；需要公开 fixture |
+| `a_rejected_subzone_set_restores_the_complete_single_zone_control` | `blocked` | 公开 fit 输出：被拒绝的 subzone 集应恢复单 zone；需要公开 fixture |
+| `bands_are_still_tried_when_both_single_zones_were_refused` | `blocked` | 公开 fit 输出：两个单 zone 都拒绝后仍尝试 bands；需要公开 fixture |
+| `a_vertical_warm_cool_sky_earns_bands_that_replace_the_single_correction` | `blocked` | 公开 fit 输出：垂直冷暖天空应产出替换单校正的 bands；需要公开 fixture |
+| `the_bands_replace_the_single_zones_account_too` | `blocked` | 公开 fit 的 rationale/account 应反映 bands 替换单 zone；需要公开 fixture |
+| `a_ramp_is_measured_from_the_target_where_it_starts_and_how_wide_it_is` | `drop` | 私有 ramp 数学 |
+| `a_band_is_lifted_to_the_level_its_ramp_needs` | `drop` | 私有 band 提升 |
+| `a_ramp_band_ships_at_the_level_its_render_needs` | `drop` | 私有 ramp band 渲染 |
+| `a_glow_at_the_zones_edge_earns_a_shaped_ramp_that_follows_it` | `drop` | 私有 shaped ramp |
+| `earned_partitions_are_distinct_and_bounded_per_band_count` | `drop` | 私有 partition 生成 |
+| `the_boundary_is_judged_on_its_mean_not_its_worst_cell` | `drop` | 私有 boundary 统计 |
+| `replacement_shrink_retains_the_parent_tone_at_zero_and_the_fitted_bands_at_one` | `drop` | 私有 blend |
+| `target_step_regression_cannot_hide_in_an_empty_soft_rim` | `drop` | 私有 rim 判定 |
+| `a_ramp_is_judged_by_how_much_steeper_than_the_target_it_changes` | `drop` | 私有 ramp 判定 |
+| `one_regressing_contour_cell_is_weighed_against_the_rest_of_the_contour` | `drop` | 私有 contour 统计 |
+| `adjacent_intersection_bands_sum_to_one_for_the_measured_feather` | `drop` | 私有 band 权重 |
+| `an_alternating_residual_does_not_earn_a_coarse_band_model` | `drop` | 私有 residual 判定 |
+| `a_residual_earns_alternative_partitions_until_render_gates_choose` | `drop` | 私有 partition 选择 |
+
+本批裁决：6 `blocked`、13 `drop`。
+
+本批没有新增 mutation：保留的产品行为缺公开 subzone fixture，按 blocked 记录；
+其余是私有 band/partition 断言。
 
 ## 当前公开引擎基线
 
