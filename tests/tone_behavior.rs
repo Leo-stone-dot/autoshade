@@ -1789,3 +1789,66 @@ fn the_view_and_original_point_maps_round_trip_and_are_inert_at_zero() {
         }
     }
 }
+
+#[test]
+fn a_full_coverage_mask_curve_matches_the_global_curves_within_one_code() {
+    let source = RgbImage::from_fn(61, 97, |x, y| {
+        let t = (y * 61 + x) as f32 / (61.0 * 97.0);
+        Rgb([
+            (t * t * 255.0) as u8,
+            ((1.0 - t) * 255.0) as u8,
+            (((0.5 - t).abs() * 1.8 + 0.002).clamp(0.0, 1.0) * 255.0) as u8,
+        ])
+    });
+    let main = vec![
+        CurvePoint { input: 0, output: 0 },
+        CurvePoint { input: 64, output: 40 },
+        CurvePoint { input: 192, output: 210 },
+        CurvePoint { input: 255, output: 255 },
+    ];
+    let red = vec![CurvePoint { input: 0, output: 10 }, CurvePoint { input: 255, output: 250 }];
+    let green = vec![
+        CurvePoint { input: 0, output: 0 },
+        CurvePoint { input: 128, output: 120 },
+        CurvePoint { input: 255, output: 255 },
+    ];
+    let blue = vec![
+        CurvePoint { input: 0, output: 5 },
+        CurvePoint { input: 128, output: 140 },
+        CurvePoint { input: 255, output: 255 },
+    ];
+    let global = render_with(
+        &source,
+        &EditRecipe {
+            tone_curve: main.clone(),
+            red_curve: red.clone(),
+            green_curve: green.clone(),
+            blue_curve: blue.clone(),
+            ..EditRecipe::default()
+        },
+    );
+    let local = render_with(
+        &source,
+        &EditRecipe {
+            masks: vec![LocalAdjustment {
+                mask: MaskGeometry::Linear { zero_x: 0.5, zero_y: 0.5, full_x: 0.5, full_y: 0.5 },
+                amount: 1.0,
+                main_curve: main,
+                red_curve: red,
+                green_curve: green,
+                blue_curve: blue,
+                ..LocalAdjustment::default()
+            }],
+            ..EditRecipe::default()
+        },
+    );
+    let plain = render_with(&source, &EditRecipe::default());
+    assert_ne!(global.as_raw(), plain.as_raw(), "premise: the curves move this frame");
+    let mut worst = 0u8;
+    for (g, l) in global.pixels().zip(local.pixels()) {
+        for c in 0..3 {
+            worst = worst.max(g[c].abs_diff(l[c]));
+        }
+    }
+    assert!(worst <= 1, "the fused mask curve stage drifted {worst} codes from the global chain");
+}

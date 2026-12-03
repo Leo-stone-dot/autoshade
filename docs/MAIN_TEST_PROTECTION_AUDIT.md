@@ -4913,7 +4913,18 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
   不动）由 `the_profile_vignetting_strength_scales_the_corner_lift` 执行。
 
 至此 `src/render/tests/geometry_and_lens.rs` 的 23 个 main cases 裁决为：13 条
-`rewritten`（含此前 3 条）、2 条 `drop`、8 条 `open`。
+`rewritten`（含此前 3 条）、2 条 `drop`、10 条 `open`。
+
+### 第十一批：掩膜曲线的满覆盖等价
+
+- `mask_curves_at_full_coverage_match_the_global_curves_within_one_code` → `rewritten`：
+  `a_full_coverage_mask_curve_matches_the_global_curves_within_one_code`。公开
+  `develop_preview` 在 61×97、有真实彩度差的画面上：同一组主曲线与三条通道曲线，经满覆盖
+  掩膜后与全局链的差不超过 1 个 8 位码。把掩膜的主曲线丢掉即红。原 case 在 f32 上量到的
+  融合路径漂移低于 8 位量化，所以“必须有通道不同”的前提不迁移。
+- `unsharp_weighted_at_weight_one_is_bit_identical` → `drop`：断言私有
+  `unsharp_luma_weighted` 在权重 1 时逐位复现一份手写的无权公式——两个私有算子之间的
+  内部等价。产品行为（局部锐化只在遮罩内抬高边缘对比）由边缘锐化与局部降噪两条执行。
 
 ## 当前公开引擎基线
 
