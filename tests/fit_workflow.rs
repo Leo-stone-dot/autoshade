@@ -1,6 +1,6 @@
-use autoshade::fit::fit_recipe;
+use autoshade::fit::{FitOptions, fit_recipe, fit_recipe_with};
 use autoshade::recipe::{
-    CurvePoint, EditRecipe, LocalAdjustment, MaskGeometry, MaskRole, RangeMask,
+    CurvePoint, EditRecipe, GradeStrength, LocalAdjustment, MaskGeometry, MaskRole, RangeMask,
 };
 use autoshade::segment::SegmentOpts;
 use image::{DynamicImage, Rgb, RgbImage};
@@ -987,6 +987,65 @@ fn a_zoned_fit_attaches_a_measured_colour_range_when_one_hue_band_improves() {
             .expect("the colour-range note carries numeric before/after")
     };
     assert!(value("after") < value("before"));
+}
+
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
+fn evidence_gating_does_not_regress_the_shipped_showcase_panels() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/images");
+    for file in ["showcase-viaduct-reverse-fit.jpg", "showcase-cornwall-reverse-fit.jpg"] {
+        let panel = image::open(root.join(file)).expect("shipped showcase panel opens");
+        let source = panel.crop_imm(0, 136, 532, 356);
+        let target = panel.crop_imm(535, 136, 530, 356);
+        let report = fit_recipe(&source, &target);
+        assert!(
+            report.err_after <= report.err_before + 1e-6,
+            "{file} regressed: {:.6} -> {:.6}",
+            report.err_before,
+            report.err_after
+        );
+    }
+}
+
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
+fn the_provider_is_consulted_only_on_a_content_divergent_pair() {
+    use std::cell::Cell;
+    let calls = Cell::new(0u32);
+    let failing = |_: &DynamicImage,
+                   _: &DynamicImage|
+     -> anyhow::Result<autoshade::correspond::CorrespondenceField> {
+        calls.set(calls.get() + 1);
+        Err(anyhow::anyhow!("no GPU on this machine"))
+    };
+    let full_src = fit_fixture();
+    let full = fit_recipe_with(
+        &full_src,
+        &full_src,
+        FitOptions { strength: GradeStrength::default(), provider: Some(&failing) },
+    );
+    assert_eq!(calls.get(), 0, "a Full-mode fit must never pay for a correspondence run");
+    assert_eq!(full.mode, autoshade::fit::FitMode::Full);
+
+    let (src, tgt) = flat_sky_and_cloud_deck();
+    let plain = fit_recipe(&src, &tgt);
+    let report = fit_recipe_with(
+        &src,
+        &tgt,
+        FitOptions { strength: GradeStrength::default(), provider: Some(&failing) },
+    );
+    assert_eq!(calls.get(), 1, "one divergent fit, one consultation");
+    assert_eq!(report.mode, autoshade::fit::FitMode::Atmosphere);
+    assert!(
+        report.recipe.rationale.contains("no GPU on this machine"),
+        "the failure reason must reach the rationale: {}",
+        report.recipe.rationale
+    );
+    assert_eq!(
+        (report.recipe.exposure_ev, report.recipe.tint, report.recipe.saturation),
+        (plain.recipe.exposure_ev, plain.recipe.tint, plain.recipe.saturation),
+        "a failing provider must leave the fit exactly as it was"
+    );
 }
 
 #[ignore = "slow showcase luminance range: run with scripts/fit_battery.sh"]

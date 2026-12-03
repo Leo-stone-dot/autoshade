@@ -1022,11 +1022,11 @@ src/fit/tests.rs	1516	the_fit_models_the_same_weighted_engine_it_renders_against
 src/fit/tests.rs	1653	content_divergence_fires_on_flat_sky_to_cloud_deck	2	explicit-or-feature	rewritten	tests/fit_workflow.rs::a_changed_sky_structure_is_disclosed_as_unrecoverable	The public fit workflow uses a flat-sky/cloud-deck pair and asserts the Atmosphere unrecoverable disclosure.
 src/fit/tests.rs	1686	content_divergence_is_calibrated_on_every_shipped_showcase_asset	1	explicit-or-feature	drop		Private structure_divergence_for calibration numbers on shipped panels.
 src/fit/tests.rs	1736	the_coarse_reading_is_a_second_scale_not_a_more_forgiving_one	6	explicit-or-feature	drop		Private divergence_pair_for fine/coarse readings.
-src/fit/tests.rs	1797	evidence_gating_does_not_regress_any_shipped_showcase_pair	1	explicit-or-feature	open		Public fit_recipe on in-repo showcase panels; migration pending.
+src/fit/tests.rs	1797	evidence_gating_does_not_regress_any_shipped_showcase_pair	1	explicit-or-feature	rewritten	tests/fit_workflow.rs::evidence_gating_does_not_regress_the_shipped_showcase_panels	The public fit_recipe runs on both shipped showcase panels and asserts err_after <= err_before.
 src/fit/tests.rs	1838	same_content_evidence_diagnosis_reports_cornwall_support_and_terminal_readings	7	explicit-or-feature	drop		Private evidence/joint diagnostic readings.
 src/fit/tests.rs	1942	the_field_remap_is_identity_under_an_identity_field	3	explicit-or-feature	drop		Private correspondence remap identity.
 src/fit/tests.rs	1970	a_confident_shift_field_recovers_the_pairs_the_shift_broke	2	explicit-or-feature	drop		Private correspondence remap and paired-robust recovery.
-src/fit/tests.rs	2037	the_provider_is_consulted_only_on_a_content_divergent_pair	6	explicit-or-feature	open		Public fit_recipe_with provider gate; migration pending.
+src/fit/tests.rs	2037	the_provider_is_consulted_only_on_a_content_divergent_pair	6	explicit-or-feature	rewritten	tests/fit_workflow.rs::the_provider_is_consulted_only_on_a_content_divergent_pair	The public fit_recipe_with gate consults the provider zero times on a Full pair, once on a divergent pair, discloses the failure, and leaves the recipe unchanged.
 src/fit/tests.rs	2078	an_atmosphere_report_states_the_population_its_white_balance_came_from	4	explicit-or-feature	blocked		Public Atmosphere report note; needs a public structural-permutation fixture.
 src/fit/tests.rs	2109	the_unpaired_share_reads_as_unmeasured_when_there_is_no_field	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	2291	the_atmosphere_solve_drops_target_content_no_source_answers_for	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
