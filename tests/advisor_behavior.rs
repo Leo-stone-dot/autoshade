@@ -8,7 +8,8 @@ use autoshade::advisor::catalogue::{
     form_controls, global_control, global_value, hsl_value, hsl_value_mut, local_value,
     prompt_catalogue, think_envelope_schema, wheel_saturation_of,
 };
-use autoshade::recipe::{ColorGrade, EditRecipe, Hsl};
+use autoshade::recipe::{ColorGrade, Crop, CurvePoint, EditRecipe, Hsl};
+use serde_json::json;
 use serde_json::Value;
 
 fn names(controls: &[autoshade::advisor::catalogue::Control], engine_only: Option<bool>) -> BTreeSet<String> {
@@ -184,6 +185,131 @@ fn every_ai_visible_control_belongs_to_exactly_one_family() {
     assert_same("the tool families", ("the registry's AI-visible develop tools", &tools), ("the families' members", &owned));
     for n in NOT_A_TOOL {
         assert!(global_control(n).is_some_and(|c| !c.engine_only), "{n} is excluded from the plan but is not an AI-visible control");
+    }
+    let schema = think_envelope_schema();
+    let enum_values: Vec<&str> = schema["properties"]["tool_plan"]["items"]["properties"]["control"]["enum"]
+        .as_array()
+        .expect("the control field is an enum")
+        .iter()
+        .map(|v| v.as_str().expect("enum values are strings"))
+        .collect();
+    let planned: Vec<&str> = CONTROL_FAMILIES.iter().filter(|f| f.ai_visible()).map(|f| f.name).collect();
+    assert_eq!(enum_values, planned, "the schema enum must be the AI-visible family table, in its order");
+}
+
+#[test]
+fn every_control_the_ai_may_set_is_one_the_engine_renders() {
+    for (label, rows, allow) in [
+        ("EditRecipe", RECIPE_CONTROLS.as_slice(), CARRIED_ONLY_GLOBAL),
+        ("LocalAdjustment", LOCAL_CONTROLS.as_slice(), CARRIED_ONLY_LOCAL),
+    ] {
+        for c in rows.iter().filter(|c| !c.engine_only) {
+            let Some(t) = c.tier else { continue };
+            assert!(
+                t.renders() || allow.iter().any(|(n, _)| *n == c.name),
+                "{label}.{}: the schema asks for a {t:?} control the engine renders nothing from",
+                c.name
+            );
+        }
+    }
+}
+
+#[test]
+fn the_unlocked_families_are_planned_with_as_nullable_rows() {
+    for fam in ["effects", "black_white", "calibration"] {
+        let f = CONTROL_FAMILIES.iter().find(|f| f.name == fam).expect("a family");
+        assert!(f.ai_visible(), "{fam} must be a family the model plans with");
+        for m in f.members {
+            let c = global_control(m).expect("a registry row");
+            assert!(c.shape.is_nullable(), "{m}: an unlocked control must take null for no opinion");
+        }
+    }
+    let nullable = autoshade::advisor::catalogue::nullable_controls();
+    assert_eq!(nullable.len(), 28, "the lens trio plus twenty-five: {nullable:?}");
+    assert!(!nullable.contains(&"temperature_k") && !nullable.contains(&"as_shot_k"), "{nullable:?}");
+    assert_eq!(
+        global_control("convert_to_grayscale").map(|c| c.shape),
+        Some(Shape::NullableBool),
+        "the switch is the one boolean the model may decline to answer"
+    );
+}
+
+#[test]
+fn local_tiers_agree_with_the_engines_own_activity_gate() {
+    fn gate(m: &autoshade::recipe::LocalAdjustment) -> bool {
+        m.enabled && m.amount != 0.0 && autoshade::render::engine_active(m)
+    }
+    let baseline = autoshade::recipe::LocalAdjustment {
+        enabled: true,
+        amount: 1.0,
+        exposure_ev: 1.0,
+        contrast: 1.0,
+        ..Default::default()
+    };
+    assert!(gate(&baseline), "premise: the baseline mask is active");
+    assert!(!gate(&autoshade::recipe::LocalAdjustment::default()), "premise: a default mask is not");
+    for c in LOCAL_CONTROLS.iter() {
+        let (set, neutral) = match c.shape {
+            Shape::Number | Shape::NullableNumber => (json!(1.0), json!(0.0)),
+            Shape::Bool => (json!(true), json!(false)),
+            _ => continue,
+        };
+        if c.name == "toning_hue" {
+            continue;
+        }
+        let with = |m: &autoshade::recipe::LocalAdjustment, v: &Value| -> autoshade::recipe::LocalAdjustment {
+            let mut j = serde_json::to_value(m).expect("LocalAdjustment serializes");
+            j[c.name] = v.clone();
+            serde_json::from_value(j).unwrap_or_else(|e| panic!("{} does not accept its probe: {e}", c.name))
+        };
+        let wakes_it = gate(&with(&autoshade::recipe::LocalAdjustment::default(), &set));
+        let sleeps_without_it = !gate(&with(&baseline, &neutral));
+        let renders = wakes_it || sleeps_without_it;
+        let claimed = c.tier.is_some_and(Tier::renders);
+        if c.shape == Shape::Bool {
+            assert!(!renders || claimed, "LocalAdjustment.{}: gate moves but registry does not claim it renders", c.name);
+            continue;
+        }
+        assert_eq!(claimed, renders, "LocalAdjustment.{}: registry renders={claimed}, gate={renders}", c.name);
+    }
+    assert!(!gate(&autoshade::recipe::LocalAdjustment { enabled: false, ..baseline.clone() }), "muting must sleep");
+    assert!(LOCAL_CONTROLS.iter().any(|c| c.name == "enabled" && c.shape == Shape::Bool), "enabled must stay Bool");
+}
+
+#[test]
+fn nested_object_shapes_match_their_serde_keys() {
+    let schema = edit_recipe_schema();
+    let hsl = serde_keys(&serde_json::to_value(Hsl::default()).unwrap());
+    assert_same("Hsl", ("serde", &hsl), ("the schema", &required_keys(&schema["properties"]["hsl"])));
+    assert_same(
+        "Hsl",
+        ("serde", &hsl),
+        ("HSL_AXES", &HSL_AXES.iter().map(|(a, _)| a.to_string()).collect()),
+    );
+    let grade = serde_keys(&serde_json::to_value(ColorGrade::default()).unwrap());
+    assert_same(
+        "ColorGrade",
+        ("serde", &grade),
+        ("the schema", &required_keys(&schema["properties"]["color_grade"])),
+    );
+    assert_same(
+        "ColorGrade",
+        ("serde", &grade),
+        ("COLOR_GRADE_CRS", &COLOR_GRADE_CRS.iter().map(|(f, _)| f.to_string()).collect()),
+    );
+    let crop = serde_keys(&serde_json::to_value(Crop { left: 0.0, top: 0.0, right: 1.0, bottom: 1.0 }).unwrap());
+    assert_same("Crop", ("serde", &crop), ("the schema", &required_keys(&schema["properties"]["crop"])));
+    let point = serde_keys(&serde_json::to_value(CurvePoint { input: 0, output: 0 }).unwrap());
+    assert_same(
+        "CurvePoint",
+        ("serde", &point),
+        ("the schema", &required_keys(&schema["properties"]["tone_curve"]["items"])),
+    );
+    for (field, _) in COLOR_GRADE_CRS {
+        assert!(
+            color_grade_value(&ColorGrade::default(), field).is_some(),
+            "colour-grade field {field} has no reader"
+        );
     }
 }
 

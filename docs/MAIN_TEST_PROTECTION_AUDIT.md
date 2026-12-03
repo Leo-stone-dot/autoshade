@@ -36,8 +36,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，632 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、50 条 `drop`、26 条 `external-gate`、1,542 条 `open`、
+当前校验结果：2,281 行与 main snapshot 精确一致，636 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、50 条 `drop`、26 条 `external-gate`、1,538 条 `open`、
 29 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
@@ -5176,22 +5176,23 @@ Render 的 321 条已裁决为 `rewritten`/`drop`/`external-gate`/`equivalent`�
 | `the_think_envelope_nests_the_recipe_schema_unchanged` | `rewritten` | think envelope 内嵌的 recipe schema 与默认路径相同 |
 | `registry_serde_and_schema_agree_on_both_mirrors` | `rewritten` | 完整 probe recipe、registry、serde 与 strict schema 在两个镜像上一致，含顺序 |
 | `every_tier_matches_the_sidecar_shape_the_writer_gives_it` | `rewritten` | tier 与 crs ownership 一致；CarriedOnly 有 allow-list 理由；PassThrough 只有 EngineCarrier 的 passthrough |
-| `local_tiers_agree_with_the_engines_own_activity_gate` | `open` | 公开 local tier/activity-gate 契约；迁移待做 |
-| `every_control_the_ai_may_set_is_one_the_engine_renders` | `open` | 公开 AI-visible/renderable 契约；迁移待做 |
+| `local_tiers_agree_with_the_engines_own_activity_gate` | `rewritten` | 每个 local scalar 的 renders claim 与 engine_active 一致；enabled 是 Bool 探针 |
+| `every_control_the_ai_may_set_is_one_the_engine_renders` | `rewritten` | 每个 AI-visible tiered 控制要么 renders，要么在 CarriedOnly allow-list |
 | `engine_carriers_never_reach_the_schema` | `open` | 公开 schema/carrier 契约；迁移待做 |
-| `nested_object_shapes_match_their_serde_keys` | `open` | 公开嵌套 schema/serde 契约；迁移待做 |
+| `nested_object_shapes_match_their_serde_keys` | `rewritten` | Hsl/ColorGrade/Crop/CurvePoint 的 serde 键与顶层 schema 里的嵌套对象一致 |
 | `every_crs_attribute_is_one_the_xmp_writer_owns` | `open` | 公开 XMP attribute ownership 契约；迁移待做 |
-| `the_unlocked_families_are_planned_with_as_nullable_rows` | `open` | 公开 AI plan/nullable-row 契约；迁移待做 |
+| `the_unlocked_families_are_planned_with_as_nullable_rows` | `rewritten` | effects/black_white/calibration 全 AI-visible 且成员 nullable；nullable_controls 为 28 条 |
 | `nothing_is_carried_any_more_and_every_row_that_left_renders` | `drop` | 注册表历史；24 个 promoted 控制的渲染已由 detail/finish/lens 测试覆盖 |
 | `the_family_dots_match_the_hand_written_predicates_they_replaced` | `drop` | 重构中间态：比较新 dots 与已删除的手写 predicates |
 
-本批裁决：11 `rewritten`、6 `open`、2 `drop`。
+本批裁决：15 `rewritten`、2 `open`、2 `drop`。
 
 Mutation 证据（均先红后恢复，`src/` 无 diff）：
 
 - `exposure_ev` 的 registry range 改成 -4..5 → `stated_ranges_are_the_ranges_clamp_enforces` 红；
 - 把 `exposure_ev` 加进 `presence` family → `every_ai_visible_control_belongs_to_exactly_one_family` 红。
 - `passthrough` 的 shape 从 `EngineCarrier` 改成 `Number` → `every_tier_matches_the_sidecar_shape_the_writer_gives_it` 红。
+- `convert_to_grayscale` 从 `NullableBool` 改成 `Bool` → `the_unlocked_families_are_planned_with_as_nullable_rows` 红。
 
 运行：`cargo test --locked --test advisor_behavior`。
 
