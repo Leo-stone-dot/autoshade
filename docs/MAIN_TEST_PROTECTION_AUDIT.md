@@ -35,7 +35,7 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，621 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、46 条 `drop`、26 条 `external-gate`、1,586 条 `open`。
+`equivalent`、1 条 `lint`、48 条 `drop`、26 条 `external-gate`、1,584 条 `open`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5129,6 +5129,30 @@ Mutation 证据：`LINEAR_FALLOFF_WARP` 改回 1.0 → `a_linear_mask_reaches_ha
 四个 open 的共同阻塞：合成 DCP 必须经公开 `render_to_image`，而 `dcp::index()` 是
 进程级 `OnceLock`，第一次 `find` 后不再读环境。可行方案是在子进程里设置
 `AUTOSHADE_DCP_DIR` 后运行同一测试二进制，不依赖测试顺序；这不需要改生产代码。
+
+## Render 审计收口
+
+`src/render` 的 350 条 main cases 现在全部有裁决，没有“尚未看过”的行。剩余 29 条
+`open` 都带具体阻塞，不再用笼统的 “Awaiting review”：
+
+| 文件 | open | 阻塞 |
+| --- | ---: | --- |
+| `src/render/tests/geometry_and_lens.rs` | 10 | 私有 D2 夹具 / `MaskUnwarp::radial_at`；公开路径无法设置这些点 |
+| `src/render/profile/tests.rs` | 4 | 合成 DCP + `dcp::index` 的进程级 `OnceLock` |
+| `src/render/denoise_grain.rs` | 3 | 需要成功的 fake denoise sidecar + `render_to_image` |
+| `src/render/tests/local_wb_and_colour_management.rs` | 2 | 广色域开发需要独立相机矩阵夹具 |
+| `src/render/lens/tests.rs` | 2 | 自动 lateral CA 只在导出路径应用 |
+| `src/render/camera.rs` | 2 | 合成 DNG 的 clipped / bright 彩色 patch |
+| `src/render/tests/tone_and_colour.rs` | 1 | 内部 band separation 的 exposure 矩阵 |
+| `src/render/tests/radial_and_bitmap_masks.rs` | 1 | feather=0 边界有限性 |
+| `src/render/tests/ai_masks_and_cfa.rs` | 1 | X-Trans 偏移有效区 |
+| `src/render/perspective/tests.rs` | 1 | turned row 的私有 mutation 在公开探针下存活 |
+| `src/render/mask_gains.rs` | 1 | 颜色 gains 投影到 Temp/Tint 的私有搜索 |
+| `src/render/finish/tests.rs` | 1 | lens→transform→straighten 三段顺序，`perspective` 私有 |
+
+Render 的 321 条已裁决为 `rewritten`/`drop`/`external-gate`/`equivalent`；其中本轮
+新增的公开测试集中在 `tests/perspective_behavior.rs`、`tests/detail_behavior.rs`、
+`tests/lens_behavior.rs`、`tests/finish_behavior.rs` 与 `tests/mask_behavior.rs`。
 
 ## 当前公开引擎基线
 
