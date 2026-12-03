@@ -1,6 +1,6 @@
 # 测试审计剩余量盘点
 
-快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1596、rewritten 621、drop 37、external-gate 25、lint 1、equivalent 1。
+快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1586、rewritten 621、drop 46、external-gate 26、lint 1、equivalent 1。
 
 生成方式：`python3 scripts/check_main_test_audit.py --allow-open --inventory`。
 本页数字以该命令的输出为准，不手改；分桶规则写在脚本的 `BUCKETS` 里。
@@ -15,10 +15,10 @@
 | Other | 220 |
 | Decode/Denoise/Segment | 118 |
 | Serve/CLI | 101 |
-| Render | 41 |
+| Render | 31 |
 | XMP/LCP | 25 |
 
-合计 1596 条。
+合计 1586 条。
 
 ## 按文件（open 数前 40）
 
@@ -62,8 +62,8 @@
 | `src/bin/gui/tests/prefs_and_workers.rs` | 15 |
 | `src/bin/gui/tests/cards_and_versions.rs` | 14 |
 | `src/correspond.rs` | 14 |
-| `src/render/profile/tests.rs` | 14 |
 | `src/advisor/judge.rs` | 13 |
+| `src/bin/gui/logic/look.rs` | 13 |
 
 ## 口径说明
 

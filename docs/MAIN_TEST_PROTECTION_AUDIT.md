@@ -35,7 +35,7 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，621 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、37 条 `drop`、25 条 `external-gate`、1,596 条 `open`。
+`equivalent`、1 条 `lint`、46 条 `drop`、26 条 `external-gate`、1,586 条 `open`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5100,6 +5100,35 @@ Mutation 证据（均先红后恢复，`src/` 无 diff）：
 Mutation 证据：`LINEAR_FALLOFF_WARP` 改回 1.0 → `a_linear_mask_reaches_half_coverage_at_the_measured_falloff_point` 红；恢复后 `src/` 无 diff。
 
 运行：`cargo test --locked --test mask_behavior a_linear_mask_reaches_half_coverage_at_the_measured_falloff_point`。
+
+## Render：Camera profile（14 条）
+
+`Stage`、`Profile`、HSV、Robertson、Bradford、white solver 和 Temp/Tint 互转都是私有
+色彩数学；公开路径是带 DCP 的 RAW develop。按新原则，私有算子测试不复制；有产品语义
+但缺公开夹具的保持 open。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `a_profile_with_no_tables_is_not_a_stage_whatever_tone_it_states` | `drop` | 私有 Stage 构造；无色彩表的 profile 是 no-op，已由 neutral render 覆盖 |
+| `the_reference_round_trip_returns_the_colour_it_was_given` | `drop` | 私有矩阵往返；无公开 seam |
+| `a_saturation_scale_of_zero_renders_the_frame_grey` | `open` | B&W profile 的产品行为；需要合成 DCP 经公开 render |
+| `a_hue_shift_turns_the_colour_by_that_many_degrees` | `open` | 创意/profile hue shift 的产品行为；同一 DCP 夹具 |
+| `the_calibrations_blend_by_the_frames_own_white_balance` | `drop` | 私有双光源混合 |
+| `the_hsv_round_trip_survives_grey_black_and_the_hue_wrap` | `drop` | 纯内部 HSV 数学 |
+| `robertsons_method_reads_illuminant_a_and_d65_at_their_temperatures` | `drop` | 公开公式校验，不是独立产品行为 |
+| `the_bradford_adaptation_maps_white_to_white` | `drop` | 内部色彩适应 |
+| `a_profile_with_a_forward_matrix_owns_the_transform_and_keeps_grey_grey` | `open` | 产品行为：ForwardMatrix profile 让白平衡灰保持灰；需要 DCP 夹具 |
+| `the_white_is_solved_from_the_neutral_and_the_weight_is_monotone_in_temperature` | `drop` | 私有 white solver；产品契约是上面的灰保持灰 |
+| `the_installed_profile_solves_a_d65_neutral_and_keeps_it_neutral` | `external-gate` | 需要安装 Camera Raw 与 Sony ILCE-7RM4A Adobe Standard；显式 gate |
+| `a_creative_table_goes_on_after_the_profiles_look_table` | `open` | 产品行为：creative look 叠在 profile look 上；需要 DCP 夹具 |
+| `a_temperature_and_tint_name_a_white_on_its_isotherm` | `drop` | 内部色彩科学；公开 Temp/Tint 已由 WB/render 覆盖 |
+| `a_white_named_by_temperature_and_tint_reads_back_as_them` | `drop` | 内部互逆对，无公开 seam |
+
+本批裁决：4 `open`、9 `drop`、1 `external-gate`。
+
+四个 open 的共同阻塞：合成 DCP 必须经公开 `render_to_image`，而 `dcp::index()` 是
+进程级 `OnceLock`，第一次 `find` 后不再读环境。可行方案是在子进程里设置
+`AUTOSHADE_DCP_DIR` 后运行同一测试二进制，不依赖测试顺序；这不需要改生产代码。
 
 ## 当前公开引擎基线
 
