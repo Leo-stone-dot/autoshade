@@ -2,12 +2,14 @@ use std::collections::BTreeSet;
 
 use autoshade::advisor::PixelTool;
 use autoshade::advisor::catalogue::{
-    COLOR_GRADE_CRS, CONTROL_FAMILIES, DOT_EXEMPT, HSL_AXES, HSL_AXIS_HUE, LOCAL_CONTROLS,
-    NOT_A_TOOL, RECIPE_CONTROLS, color_grade_value, color_grade_value_mut, edit_recipe_schema,
-    family_is_active, form_controls, global_control, global_value, hsl_value, hsl_value_mut,
-    local_value, prompt_catalogue, think_envelope_schema, wheel_saturation_of,
+    CARRIED_ONLY_GLOBAL, CARRIED_ONLY_LOCAL, COLOR_GRADE_CRS, CONTROL_FAMILIES, DOT_EXEMPT,
+    HSL_AXES, HSL_AXIS_HUE, LOCAL_CONTROLS, NOT_A_TOOL, RECIPE_CONTROLS, Shape, Tier,
+    color_grade_value, color_grade_value_mut, edit_recipe_schema, family_is_active,
+    form_controls, global_control, global_value, hsl_value, hsl_value_mut, local_value,
+    prompt_catalogue, think_envelope_schema, wheel_saturation_of,
 };
 use autoshade::recipe::{ColorGrade, EditRecipe, Hsl};
+use serde_json::Value;
 
 fn names(controls: &[autoshade::advisor::catalogue::Control], engine_only: Option<bool>) -> BTreeSet<String> {
     controls
@@ -28,6 +30,19 @@ fn assert_same(what: &str, left: (&str, &BTreeSet<String>), right: (&str, &BTree
         right.0,
         left.0,
     );
+}
+
+fn serde_keys(v: &Value) -> BTreeSet<String> {
+    v.as_object().expect("struct serialises to an object").keys().cloned().collect()
+}
+
+fn required_keys(schema: &Value) -> BTreeSet<String> {
+    schema["required"]
+        .as_array()
+        .expect("strict schema lists every property in `required`")
+        .iter()
+        .map(|k| k.as_str().expect("required entries are strings").to_string())
+        .collect()
 }
 
 #[test]
@@ -230,4 +245,127 @@ fn the_think_envelope_nests_the_recipe_schema_unchanged() {
             .collect::<Vec<_>>(),
         PixelTool::ALL.iter().map(|(n, _)| *n).collect::<Vec<_>>()
     );
+}
+
+#[test]
+fn registry_serde_and_schema_agree_on_both_mirrors() {
+    let schema = edit_recipe_schema();
+    let probe = EditRecipe {
+        quarter_turns: 1,
+        colour_field: Some(autoshade::recipe::ColourField::default()),
+        lens_blur: Some(autoshade::render::LensBlur::default()),
+        explicit_zero: vec!["sharpen_detail".to_string()],
+        param_shadows: 1.0,
+        param_darks: 1.0,
+        param_lights: 1.0,
+        param_highlights: 1.0,
+        param_shadow_split: 30.0,
+        param_midtone_split: 55.0,
+        param_highlight_split: 80.0,
+        camera_profile: "Adobe Standard".to_string(),
+        look: Some(autoshade::recipe::CreativeLook {
+            name: "Adobe Color".to_string(),
+            amount: 1.0,
+            ..Default::default()
+        }),
+        cal_shadow_tint: 1.0,
+        cal_red_hue: 1.0,
+        cal_red_sat: 1.0,
+        cal_green_hue: 1.0,
+        cal_green_sat: 1.0,
+        cal_blue_hue: 1.0,
+        cal_blue_sat: 1.0,
+        convert_to_grayscale: true,
+        gray_red: 1.0,
+        gray_orange: 1.0,
+        gray_yellow: 1.0,
+        gray_green: 1.0,
+        gray_aqua: 1.0,
+        gray_blue: 1.0,
+        gray_purple: 1.0,
+        gray_magenta: 1.0,
+        point_colors: vec![autoshade::recipe::PointColor::default()],
+        hdr_edit: true,
+        hdr_max_ev: 1.0,
+        sdr_blend: 1.0,
+        sdr_brightness: 1.0,
+        sdr_contrast: 1.0,
+        sdr_highlights: 1.0,
+        sdr_shadows: 1.0,
+        sdr_whites: 1.0,
+        sdr_clarity: 1.0,
+        ..EditRecipe::default()
+    };
+    let recipe = serde_keys(&serde_json::to_value(probe).unwrap());
+    assert_same("EditRecipe", ("the registry", &names(&RECIPE_CONTROLS, None)), ("the recipe's serde shape", &recipe));
+    assert_same(
+        "EditRecipe",
+        ("the registry's AI-visible rows", &names(&RECIPE_CONTROLS, Some(false))),
+        ("the schema's required", &required_keys(&schema)),
+    );
+
+    let local_schema = &schema["properties"]["masks"]["items"];
+    let local = serde_keys(&serde_json::to_value(autoshade::recipe::LocalAdjustment::default()).unwrap());
+    assert_same("LocalAdjustment", ("the registry", &names(&LOCAL_CONTROLS, None)), ("the adjustment's serde shape", &local));
+    assert_same(
+        "LocalAdjustment",
+        ("the registry's AI-visible rows", &names(&LOCAL_CONTROLS, Some(false))),
+        ("the nested schema's required", &required_keys(local_schema)),
+    );
+
+    let ai_order: Vec<&str> = RECIPE_CONTROLS.iter().filter(|c| !c.engine_only).map(|c| c.name).collect();
+    let schema_order: Vec<&str> = schema["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert_eq!(ai_order, schema_order, "required order follows the registry order");
+}
+
+#[test]
+fn every_tier_matches_the_sidecar_shape_the_writer_gives_it() {
+    for (label, rows, allow) in [
+        ("EditRecipe", RECIPE_CONTROLS.as_slice(), CARRIED_ONLY_GLOBAL),
+        ("LocalAdjustment", LOCAL_CONTROLS.as_slice(), CARRIED_ONLY_LOCAL),
+    ] {
+        for c in rows {
+            match c.tier {
+                Some(t) => assert_eq!(
+                    t.owns_crs_key(),
+                    c.crs.is_owned(),
+                    "{label}.{}: tier {t:?} and crs {:?} disagree",
+                    c.name,
+                    c.crs
+                ),
+                None => assert!(!c.crs.is_owned(), "{label}.{} has a sidecar property but no tier", c.name),
+            }
+            if c.tier == Some(Tier::CarriedOnly) {
+                assert!(
+                    allow.iter().any(|(n, _)| *n == c.name),
+                    "{label}.{} is CarriedOnly but not on the allow-list",
+                    c.name
+                );
+            }
+        }
+        for (n, why) in allow {
+            let c = rows.iter().find(|c| c.name == *n).unwrap_or_else(|| panic!("{label}: unknown control {n}"));
+            assert_eq!(c.tier, Some(Tier::CarriedOnly), "{label}.{n} is not CarriedOnly");
+            assert!(!why.trim().is_empty(), "{label}.{n} has no stated reason");
+        }
+    }
+    let pass_through: Vec<&str> = RECIPE_CONTROLS
+        .iter()
+        .chain(LOCAL_CONTROLS.iter())
+        .filter(|c| c.tier == Some(Tier::PassThrough))
+        .map(|c| c.name)
+        .collect();
+    assert_eq!(pass_through, vec!["passthrough"], "PassThrough has one member");
+    for c in RECIPE_CONTROLS.iter().chain(LOCAL_CONTROLS.iter()) {
+        if c.tier != Some(Tier::PassThrough) {
+            continue;
+        }
+        assert_eq!(c.shape, Shape::EngineCarrier, "{} must not be askable", c.name);
+        assert!(c.crs.is_owned(), "{} must carry a sidecar key", c.name);
+    }
 }
