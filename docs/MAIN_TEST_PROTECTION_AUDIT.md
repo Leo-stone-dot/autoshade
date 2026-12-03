@@ -36,9 +36,9 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，642 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、136 条 `drop`、33 条 `external-gate`、1,408 条 `open`、
-60 条 `blocked`。
+当前校验结果：2,281 行与 main snapshot 精确一致，645 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、216 条 `drop`、33 条 `external-gate`、1,302 条 `open`、
+83 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5405,6 +5405,49 @@ bitmap tile、inert/unmeasurable refusal 与 refined mask recheck。
 本批裁决：4 `blocked`、1 `external-gate`、22 `drop`。
 
 本批没有新增 mutation：保留的公开 fit/XMP 行为缺 fixture；私有 tile/boundary 断言不复制。
+
+## Fit：zoned fit（106 条）
+
+这是 Fit 最大的单文件。公开 `fit_workflow` zoned suite 已覆盖 orchestration、attachment、
+fallback、range 与 XMP；本文件其余是私有 zone/rim/field 数学。裁决为 3 rewritten、
+23 blocked、80 drop。
+
+`rewritten`（公开 zoned fit 执行者）：
+
+- `zoned_orchestration_attaches_the_sky_mask_and_improves_the_zone` → `a_successful_zoned_fit_attaches_a_sky_mask_to_the_delivered_recipe`；
+- `zoned_fit_degrades_gracefully_without_python` → `an_unavailable_segmentation_sidecar_delivers_a_global_fit_and_releases_its_claimed_mask`；
+- `release_unselected_rasters_keeps_exactly_what_the_kept_recipe_references` → 同一 fallback 测试的 claim release。
+
+`blocked`（有产品语义，缺公开 zone fixture）：
+
+- `a_strictly_better_zone_attaches_and_publishes_its_own_arm`
+- `a_colour_move_the_quality_gate_refuses_leaves_the_tone_to_ship_alone`
+- `an_improving_atmosphere_zone_keeps_do_no_harm_and_never_the_absolute_arm`
+- `a_strictly_better_zone_is_refused_when_the_frame_pays`
+- `a_shrunk_correction_is_held_to_do_no_harm_not_to_the_arms`
+- `refuse_shrunk_zones_judges_each_zone_against_the_shipped_set_without_it`
+- `the_zone_gate_halves_or_lands_matched`
+- `the_strictly_better_arm_buys_a_gain_the_ratio_arms_refuse`
+- `the_strictly_better_arm_charges_an_absolute_floor_and_a_still_frame`
+- `the_absolute_arm_never_reaches_an_atmosphere_zone`
+- `the_distribution_arm_buys_a_reshape_the_moments_arms_cannot_see`
+- `the_skip_line_sits_below_the_acceptance_floor`
+- `an_already_matched_zone_is_left_alone_and_says_so`
+- `a_rescored_zoned_report_still_carries_every_note_its_producers_wrote`
+- `zoned_orchestration_corrects_the_land_through_the_inverted_raster`
+- `zoned_fit_survives_a_composition_share_mismatch`
+- `zoned_orchestration_skips_a_degenerate_sky`
+- `multi_segmentation_failure_keeps_the_legacy_zones_with_its_own_note`
+- `empty_semantic_region_set_hands_off_to_the_seeded_legacy_route`
+- `unrepresented_note_is_derived_from_the_finished_zoned_render`
+- `the_tint_read_returns_the_tint_a_target_was_made_with`
+- `a_zone_whose_target_is_one_tint_away_ships_that_tint_and_both_populations_converge`
+- `a_zone_whose_target_is_a_gains_recolour_does_not_read_as_a_tint`
+
+`drop`：其余 80 条是 joint family、zone moments/dials、zoned colour gains、atmosphere
+shrink、rim/boundary readings、quality-gate 数学、field/confidence、segmentation input
+prep、loopback arbitration、tint 读数与 pinned-field 的私有求解器断言；公开 zoned fit
+只验收 attach/refuse 的粗结果。
 
 ## 当前公开引擎基线
 

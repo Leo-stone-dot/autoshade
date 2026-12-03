@@ -873,113 +873,113 @@ src/fit_zoned/subzones.rs	1348	a_residual_earns_alternative_partitions_until_ren
 src/fit_zoned/subzones.rs	1364	bands_are_still_tried_when_both_single_zones_were_refused	6	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
 src/fit_zoned/subzones.rs	1403	a_vertical_warm_cool_sky_earns_bands_that_replace_the_single_correction	5	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
 src/fit_zoned/subzones.rs	1425	the_bands_replace_the_single_zones_account_too	6	explicit-or-feature	blocked		Product behaviour of the public fit output (subzone bands replacing/disclosing the single zone); needs a public fit fixture that produces these bands.
-src/fit_zoned/tests.rs	24	the_joint_buckets_partition_unity	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	50	the_joint_family_matches_by_value_not_by_position	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	73	the_joint_family_abstains_without_evidence	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	87	joint_far_classification_keeps_refusals_out_of_the_miss_note	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	119	zone_moments_sample_on_the_renders_own_grid	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	128	zone_moments_use_only_the_weighted_pixels	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	157	zone_dials_recover_a_known_channel_transform	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	202	zone_dials_are_neutral_for_matching_zones	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	217	zone_dials_turn_a_pale_sky_golden_through_the_engine	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	401	zoned_color_gains_move_a_zero_evidence_hue_band_only_where_the_regions_cells_vouch_it	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	455	a_region_whose_cells_ask_for_opposite_moves_keeps_its_colour_refusal	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	503	a_move_the_cells_refuse_only_for_its_size_ships_at_the_share_they_vouch	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	609	zoned_color_gains_move_a_one_sided_hue_band_where_the_regions_own_pixels_vouch_it	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	672	a_region_of_only_unsupported_pixels_abstains_and_the_refusal_stands	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	871	full_zone_in_atmosphere_frame_reads_structural_evidence	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1027	layered_disabled_is_byte_identical_to_current_zoned_fit	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1195	export_layered_head_equivalence_artifacts	1	default	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1274	the_colour_field_ships_from_the_default_strength_and_not_below	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1377	field_disabled_layer_is_byte_identical	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1414	field_stop_rule_skips_the_tile_producer_and_names_it	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1454	calibration_local_field_discloses_ceiling_and_realized_share	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1571	zone_divergence_uses_the_same_source_mask_on_both_sides	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1641	atmosphere_zone_shrinks_gains_toward_unity_but_keeps_their_direction	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1711	a_divergent_zone_is_still_attached_in_atmosphere_mode_and_its_colour_follows_its_cells	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1745	atmosphere_zone_skips_the_within_zone_cdf_solve	0	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1778	a_matching_zone_next_to_a_divergent_one_keeps_full_mode	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	1808	semantic_regions_select_independent_modes_and_worst_confidence	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2061	a_withheld_channel_is_exactly_unity_under_every_shrink	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2155	boundary_rim_is_measured_across_the_mask_transition_band	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2169	opposite_sign_zone_pair_exceeds_the_rim_budget_before_shrinking	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2181	rim_shrink_keeps_each_zones_direction_and_lands_inside_the_budget	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2237	same_sign_zone_pair_needs_no_shrink	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2284	every_accepted_fixture_zone_still_passes_the_boundary_gate	12	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2521	a_zero_dialled_mask_that_is_not_a_render_no_op_is_dropped_with_its_own_note	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2567	boundary_gate_discloses_the_applied_shrink_and_measured_rim	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2615	a_region_inside_its_admitted_frame_budget_is_kept_by_the_boundary_gate	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2676	the_boundary_gate_charges_the_correction_and_not_the_scene	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2722	a_rim_the_correction_introduced_is_charged_even_where_the_scene_hides_it	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2770	one_multiply_over_the_whole_frame_introduces_no_rim	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2826	an_unchanged_render_introduces_exactly_zero_rim	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2844	the_rim_is_one_argmax_on_the_difference_not_two_independent_maxima	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2882	the_rim_percentile_ranks_by_magnitude_so_a_dark_seam_cannot_hide	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	2929	an_inert_zoned_correction_is_refused_rather_than_attached	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3095	a_step_the_target_itself_carries_is_not_charged_as_a_seam	16	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3184	the_unasked_part_of_a_step_is_its_excess_over_what_the_target_carries	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3199	a_cell_share_needs_a_quorum_a_mean_its_noise_cannot_hide_and_a_code	11	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3254	an_alpha_dip_inside_the_zone_is_not_read_as_a_boundary	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3287	a_one_code_colour_step_at_the_floor_budget_is_rounding_and_charges_nothing	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3306	a_cell_share_is_read_from_footed_transitions_only	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3343	a_target_referenced_cell_gap_reads_the_band_shape_not_the_texture	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3397	a_narrow_feather_over_haze_is_charged_against_its_own_flat_context	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3458	a_hard_scene_edge_under_the_feather_saturates_the_budget_and_charges_nothing	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3492	widening_the_feather_first_buys_back_the_charge_the_budget_takes	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3566	a_luma_preserving_colour_zone_is_a_seam_the_luma_ruler_cannot_see	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3621	a_pure_exposure_zone_reads_the_same_in_colour_as_in_luma	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3637	local_quality_gate_rejects_texture_amplification_and_crushing	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3672	local_quality_gate_reads_a_pure_lift_as_unchanged_texture	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3692	local_quality_gate_passes_every_accepted_fixture_zone	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3841	a_strictly_better_zone_attaches_and_publishes_its_own_arm	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3899	a_colour_move_the_quality_gate_refuses_leaves_the_tone_to_ship_alone	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	3943	an_improving_atmosphere_zone_keeps_do_no_harm_and_never_the_absolute_arm	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4012	a_strictly_better_zone_is_refused_when_the_frame_pays	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4099	a_shrunk_correction_is_held_to_do_no_harm_not_to_the_arms	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4153	refuse_shrunk_zones_judges_each_zone_against_the_shipped_set_without_it	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4238	the_zone_gate_halves_or_lands_matched	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4293	the_strictly_better_arm_buys_a_gain_the_ratio_arms_refuse	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4334	the_strictly_better_arm_charges_an_absolute_floor_and_a_still_frame	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4373	the_absolute_arm_never_reaches_an_atmosphere_zone	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4398	the_distribution_arm_buys_a_reshape_the_moments_arms_cannot_see	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4426	the_skip_line_sits_below_the_acceptance_floor	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4442	an_already_matched_zone_is_left_alone_and_says_so	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4481	a_rescored_zoned_report_still_carries_every_note_its_producers_wrote	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4545	zoned_orchestration_attaches_the_sky_mask_and_improves_the_zone	16	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit_zoned/tests.rs	24	the_joint_buckets_partition_unity	4	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	50	the_joint_family_matches_by_value_not_by_position	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	73	the_joint_family_abstains_without_evidence	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	87	joint_far_classification_keeps_refusals_out_of_the_miss_note	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	119	zone_moments_sample_on_the_renders_own_grid	1	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	128	zone_moments_use_only_the_weighted_pixels	8	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	157	zone_dials_recover_a_known_channel_transform	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	202	zone_dials_are_neutral_for_matching_zones	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	217	zone_dials_turn_a_pale_sky_golden_through_the_engine	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	401	zoned_color_gains_move_a_zero_evidence_hue_band_only_where_the_regions_cells_vouch_it	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	455	a_region_whose_cells_ask_for_opposite_moves_keeps_its_colour_refusal	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	503	a_move_the_cells_refuse_only_for_its_size_ships_at_the_share_they_vouch	9	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	609	zoned_color_gains_move_a_one_sided_hue_band_where_the_regions_own_pixels_vouch_it	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	672	a_region_of_only_unsupported_pixels_abstains_and_the_refusal_stands	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	871	full_zone_in_atmosphere_frame_reads_structural_evidence	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1027	layered_disabled_is_byte_identical_to_current_zoned_fit	4	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1195	export_layered_head_equivalence_artifacts	1	default	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1274	the_colour_field_ships_from_the_default_strength_and_not_below	10	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1377	field_disabled_layer_is_byte_identical	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1414	field_stop_rule_skips_the_tile_producer_and_names_it	4	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1454	calibration_local_field_discloses_ceiling_and_realized_share	7	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1571	zone_divergence_uses_the_same_source_mask_on_both_sides	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1641	atmosphere_zone_shrinks_gains_toward_unity_but_keeps_their_direction	7	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1711	a_divergent_zone_is_still_attached_in_atmosphere_mode_and_its_colour_follows_its_cells	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1745	atmosphere_zone_skips_the_within_zone_cdf_solve	0	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1778	a_matching_zone_next_to_a_divergent_one_keeps_full_mode	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	1808	semantic_regions_select_independent_modes_and_worst_confidence	4	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2061	a_withheld_channel_is_exactly_unity_under_every_shrink	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2155	boundary_rim_is_measured_across_the_mask_transition_band	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2169	opposite_sign_zone_pair_exceeds_the_rim_budget_before_shrinking	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2181	rim_shrink_keeps_each_zones_direction_and_lands_inside_the_budget	10	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2237	same_sign_zone_pair_needs_no_shrink	8	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2284	every_accepted_fixture_zone_still_passes_the_boundary_gate	12	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2521	a_zero_dialled_mask_that_is_not_a_render_no_op_is_dropped_with_its_own_note	7	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2567	boundary_gate_discloses_the_applied_shrink_and_measured_rim	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2615	a_region_inside_its_admitted_frame_budget_is_kept_by_the_boundary_gate	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2676	the_boundary_gate_charges_the_correction_and_not_the_scene	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2722	a_rim_the_correction_introduced_is_charged_even_where_the_scene_hides_it	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2770	one_multiply_over_the_whole_frame_introduces_no_rim	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2826	an_unchanged_render_introduces_exactly_zero_rim	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2844	the_rim_is_one_argmax_on_the_difference_not_two_independent_maxima	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2882	the_rim_percentile_ranks_by_magnitude_so_a_dark_seam_cannot_hide	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	2929	an_inert_zoned_correction_is_refused_rather_than_attached	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3095	a_step_the_target_itself_carries_is_not_charged_as_a_seam	16	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3184	the_unasked_part_of_a_step_is_its_excess_over_what_the_target_carries	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3199	a_cell_share_needs_a_quorum_a_mean_its_noise_cannot_hide_and_a_code	11	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3254	an_alpha_dip_inside_the_zone_is_not_read_as_a_boundary	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3287	a_one_code_colour_step_at_the_floor_budget_is_rounding_and_charges_nothing	4	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3306	a_cell_share_is_read_from_footed_transitions_only	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3343	a_target_referenced_cell_gap_reads_the_band_shape_not_the_texture	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3397	a_narrow_feather_over_haze_is_charged_against_its_own_flat_context	9	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3458	a_hard_scene_edge_under_the_feather_saturates_the_budget_and_charges_nothing	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3492	widening_the_feather_first_buys_back_the_charge_the_budget_takes	7	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3566	a_luma_preserving_colour_zone_is_a_seam_the_luma_ruler_cannot_see	8	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3621	a_pure_exposure_zone_reads_the_same_in_colour_as_in_luma	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3637	local_quality_gate_rejects_texture_amplification_and_crushing	4	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3672	local_quality_gate_reads_a_pure_lift_as_unchanged_texture	2	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3692	local_quality_gate_passes_every_accepted_fixture_zone	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	3841	a_strictly_better_zone_attaches_and_publishes_its_own_arm	9	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	3899	a_colour_move_the_quality_gate_refuses_leaves_the_tone_to_ship_alone	6	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	3943	an_improving_atmosphere_zone_keeps_do_no_harm_and_never_the_absolute_arm	3	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4012	a_strictly_better_zone_is_refused_when_the_frame_pays	10	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4099	a_shrunk_correction_is_held_to_do_no_harm_not_to_the_arms	6	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4153	refuse_shrunk_zones_judges_each_zone_against_the_shipped_set_without_it	5	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4238	the_zone_gate_halves_or_lands_matched	8	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4293	the_strictly_better_arm_buys_a_gain_the_ratio_arms_refuse	4	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4334	the_strictly_better_arm_charges_an_absolute_floor_and_a_still_frame	5	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4373	the_absolute_arm_never_reaches_an_atmosphere_zone	2	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4398	the_distribution_arm_buys_a_reshape_the_moments_arms_cannot_see	9	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4426	the_skip_line_sits_below_the_acceptance_floor	5	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4442	an_already_matched_zone_is_left_alone_and_says_so	4	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4481	a_rescored_zoned_report_still_carries_every_note_its_producers_wrote	4	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	4545	zoned_orchestration_attaches_the_sky_mask_and_improves_the_zone	16	explicit-or-feature	rewritten	tests/fit_workflow.rs::a_successful_zoned_fit_attaches_a_sky_mask_to_the_delivered_recipe	Public zoned-fit workflow covers the orchestration/attachment/fallback outcome.
 src/fit_zoned/tests.rs	4713	a_zone_survives_the_sidecar_round_trip_byte_for_byte	7	explicit-or-feature	rewritten	tests/fit_workflow.rs::a_fitted_zone_survives_xmp_as_the_same_delivered_pixels	The public XMP round trip asserts the fitted zone returns as the same delivered pixels.
-src/fit_zoned/tests.rs	4850	a_full_zone_whose_pixels_do_not_pair_solves_its_tone_from_its_own_population	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	4947	synthetic_zone_survives_luminance_with_one_sided_hue_refusal	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5028	synthetic_zone_tone_verdict_is_named_by_luma_evidence_and_matches_the_recipe	12	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5163	an_identity_or_abstaining_field_leaves_the_zone_verdicts_unchanged	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5267	a_zone_that_cannot_support_a_tone_solve_says_so	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5406	a_paired_tone_map_that_squeezes_the_zone_is_replaced_by_the_distribution_match	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5466	a_zone_is_judged_by_its_own_members_not_the_frames_bins	14	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5518	a_ground_zone_is_not_vetoed_by_the_sky_it_does_not_touch	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5581	calibration_land_zone_is_withheld_by_its_own_rerendered_mid_tones	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5724	a_zones_scoped_hue_verdict_is_its_own_not_the_frames	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5775	the_neutral_solution_exit_is_reached_when_every_class_is_withheld	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5883	the_multi_region_reject_branch_discloses_the_comparison_it_lost	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	5995	the_neutral_solution_note_makes_no_claim_about_matching	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6052	a_zone_whose_movable_class_already_matches_is_left_alone	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6117	a_zoned_fits_confidence_is_read_on_the_render_that_ships	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6154	calibration_sky_zone_survives_luminance_with_partial_chroma_refusal	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6303	a_zoned_fits_confidence_comes_from_the_zones_it_accepted	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6330	zoned_orchestration_corrects_the_land_through_the_inverted_raster	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6429	zoned_fit_survives_a_composition_share_mismatch	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6484	zoned_orchestration_skips_a_degenerate_sky	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6503	zoned_fit_degrades_gracefully_without_python	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6609	segmentation_input_downscales_only_above_the_edge	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6629	multi_and_single_class_inputs_are_prepared_identically	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6680	multi_segmentation_failure_keeps_the_legacy_zones_with_its_own_note	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6795	empty_semantic_region_set_hands_off_to_the_seeded_legacy_route	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6841	release_unselected_rasters_keeps_exactly_what_the_kept_recipe_references	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	6929	loopback_multi_run_arbitrates_against_the_seeded_two	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	7024	unrepresented_note_is_derived_from_the_finished_zoned_render	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	7178	the_tint_read_returns_the_tint_a_target_was_made_with	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	7218	a_zone_whose_target_is_one_tint_away_ships_that_tint_and_both_populations_converge	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	7294	a_zone_whose_target_is_a_gains_recolour_does_not_read_as_a_tint	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	7342	a_zone_the_colour_field_regresses_is_pinned_and_the_field_still_ships	0	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/tests.rs	7352	a_pinned_zone_is_heard_at_full_weight_by_both_field_solves	0	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit_zoned/tests.rs	4850	a_full_zone_whose_pixels_do_not_pair_solves_its_tone_from_its_own_population	7	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	4947	synthetic_zone_survives_luminance_with_one_sided_hue_refusal	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5028	synthetic_zone_tone_verdict_is_named_by_luma_evidence_and_matches_the_recipe	12	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5163	an_identity_or_abstaining_field_leaves_the_zone_verdicts_unchanged	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5267	a_zone_that_cannot_support_a_tone_solve_says_so	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5406	a_paired_tone_map_that_squeezes_the_zone_is_replaced_by_the_distribution_match	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5466	a_zone_is_judged_by_its_own_members_not_the_frames_bins	14	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5518	a_ground_zone_is_not_vetoed_by_the_sky_it_does_not_touch	4	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5581	calibration_land_zone_is_withheld_by_its_own_rerendered_mid_tones	7	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5724	a_zones_scoped_hue_verdict_is_its_own_not_the_frames	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5775	the_neutral_solution_exit_is_reached_when_every_class_is_withheld	5	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5883	the_multi_region_reject_branch_discloses_the_comparison_it_lost	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	5995	the_neutral_solution_note_makes_no_claim_about_matching	8	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	6052	a_zone_whose_movable_class_already_matches_is_left_alone	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	6117	a_zoned_fits_confidence_is_read_on_the_render_that_ships	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	6154	calibration_sky_zone_survives_luminance_with_partial_chroma_refusal	8	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	6303	a_zoned_fits_confidence_comes_from_the_zones_it_accepted	3	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	6330	zoned_orchestration_corrects_the_land_through_the_inverted_raster	4	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	6429	zoned_fit_survives_a_composition_share_mismatch	3	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	6484	zoned_orchestration_skips_a_degenerate_sky	2	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	6503	zoned_fit_degrades_gracefully_without_python	4	explicit-or-feature	rewritten	tests/fit_workflow.rs::an_unavailable_segmentation_sidecar_delivers_a_global_fit_and_releases_its_claimed_mask	Public zoned-fit workflow covers the orchestration/attachment/fallback outcome.
+src/fit_zoned/tests.rs	6609	segmentation_input_downscales_only_above_the_edge	7	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	6629	multi_and_single_class_inputs_are_prepared_identically	6	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	6680	multi_segmentation_failure_keeps_the_legacy_zones_with_its_own_note	10	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	6795	empty_semantic_region_set_hands_off_to_the_seeded_legacy_route	7	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	6841	release_unselected_rasters_keeps_exactly_what_the_kept_recipe_references	8	explicit-or-feature	rewritten	tests/fit_workflow.rs::an_unavailable_segmentation_sidecar_delivers_a_global_fit_and_releases_its_claimed_mask	Public zoned-fit workflow covers the orchestration/attachment/fallback outcome.
+src/fit_zoned/tests.rs	6929	loopback_multi_run_arbitrates_against_the_seeded_two	9	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	7024	unrepresented_note_is_derived_from_the_finished_zoned_render	5	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	7178	the_tint_read_returns_the_tint_a_target_was_made_with	5	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	7218	a_zone_whose_target_is_one_tint_away_ships_that_tint_and_both_populations_converge	8	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	7294	a_zone_whose_target_is_a_gains_recolour_does_not_read_as_a_tint	3	explicit-or-feature	blocked		Product zone acceptance/orchestration behaviour; needs a public zoned-fit fixture that exercises this arm.
+src/fit_zoned/tests.rs	7342	a_zone_the_colour_field_regresses_is_pinned_and_the_field_still_ships	0	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
+src/fit_zoned/tests.rs	7352	a_pinned_zone_is_heard_at_full_weight_by_both_field_solves	0	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
 src/fit/tests.rs	7	a_degenerate_pair_refuses_to_fit_and_says_why	3	explicit-or-feature	rewritten	tests/fit_behavior.rs::a_degenerate_pair_refuses_to_fit_and_discloses_the_refusal	The public fit result stays neutral, emits no tone curve, and carries the typed refusal note; each assertion has mutation evidence.
 src/fit/tests.rs	27	fit_budget_scales_monotonically_with_strength	13	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	54	fit_budget_default_is_byte_identical_to_pre_f1	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
