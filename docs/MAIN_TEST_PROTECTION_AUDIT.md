@@ -4695,6 +4695,28 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 至此该文件 21 条中：17 条 `rewritten`（含此前 2 条）、2 条 `drop`、2 条 `open`。
 
+## Render：去雾（第一批）
+
+`dehaze_texture_clarity.rs` 共 22 条，其中 3 条此前已改写。本轮先关 7 条：
+
+- `dehaze_zero_is_exact_identity` → `rewritten`：公开 `develop_preview` 下 dehaze 0 与中性
+  配方逐字节相同。模型对滑杆是线性的，零处恒等是结构性的，单层 mutant 翻不动——记录为
+  多重决定，而不是声称已杀。
+- `dehaze_protects_bright_sky_channel_order` → `rewritten`：亮淡蓝天空在 +75 下通道顺序
+  不变、不爆白、位移小于 38 码。把气光权重强制成 1 即红。
+- `dehaze_negative_adds_a_veil_without_clipping` → `rewritten`：−50 下黑点抬升、斜坡单调
+  且保留跨度、不裁切、彩色帧失去彩度。把强度夹到非负即红。
+- `dehaze_is_gentle_on_a_clean_image` → `rewritten`：干净饱和中间调在 +50 下位移小于
+  13 码。同一个气光权重 mutant 即红。
+- `dehaze_airlight_does_not_phase_lock_to_any_small_period` → `rewritten`：1024×512 的
+  列条纹与棋盘格上，一像素平移后同一输入映射到同一输出。恢复平坦 `step_by` 采样即红。
+- 两条 `drop`：`box_blur_preserves_uniform_plane`（任何归一化模糊都满足，翻不动）；
+  `dehaze_split_is_bit_identical_to_the_pre_split_golden`（f32 帧的 FNV 哈希，且按平台
+  gate——实现钉，不是产品行为）。
+
+余下 12 条（预览 WB、镜面高光诊断、S 曲线、四区色调、掩膜与全局的清晰度/纹理等价、
+纹理负向锚点与高频架、纹理 sigma 随短边、掩膜曲线等价、纹理光环窄于清晰度）留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

@@ -999,3 +999,130 @@ fn the_clarity_radius_scales_with_the_frame_not_with_pixels() {
         );
     }
 }
+
+fn linear(v: f32) -> f32 {
+    if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+}
+
+fn encode(v: f32) -> f32 {
+    if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
+}
+
+fn hazy(width: u32, height: u32) -> RgbImage {
+    RgbImage::from_fn(width, height, |x, y| {
+        let l = x as f32 / (width - 1) as f32;
+        let p = match y * 4 / height {
+            0 => [l, l, l],
+            1 => [l, l * 0.6, l * 0.2],
+            2 => [l * 0.2, l * 0.7, l],
+            _ => [l * 0.3, l, l * 0.4],
+        };
+        let q = p.map(|c| encode(linear(c) * 0.55 + 0.90 * 0.45));
+        Rgb(q.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8))
+    })
+}
+
+fn render_with(source: &RgbImage, recipe: &EditRecipe) -> RgbImage {
+    develop_preview(&DynamicImage::ImageRgb8(source.clone()), recipe).to_rgb8()
+}
+
+#[test]
+fn dehaze_zero_is_an_exact_identity() {
+    let source = hazy(64, 32);
+    let control = render_with(&source, &EditRecipe::default());
+    let zero = render_with(&source, &EditRecipe { dehaze: 0.0, ..EditRecipe::default() });
+    assert_eq!(zero.as_raw(), control.as_raw(), "dehaze 0 must be a no-op");
+}
+
+#[test]
+fn dehaze_protects_a_bright_sky_pixel() {
+    let mut source = hazy(64, 32);
+    let sky = Rgb([204u8, 217, 235]);
+    source.put_pixel(32, 0, sky);
+    let out = render_with(&source, &EditRecipe { dehaze: 75.0, ..EditRecipe::default() });
+    let p = out.get_pixel(32, 0).0;
+    assert!(p[2] > p[1] && p[1] > p[0], "the sky channel order flipped: {p:?}");
+    assert!(p[2] < 254, "the sky blew out: {p:?}");
+    let moved = (0..3).map(|c| i32::from(p[c]).abs_diff(i32::from(sky.0[c]))).max().unwrap();
+    assert!(moved < 38, "the near-airlight pixel moved {moved} codes: {p:?}");
+}
+
+#[test]
+fn negative_dehaze_adds_a_veil_without_clipping() {
+    let ramp = RgbImage::from_fn(64, 1, |x, _| {
+        let v = (x as f32 / 63.0 * 178.0).round() as u8;
+        Rgb([v; 3])
+    });
+    let out = render_with(&ramp, &EditRecipe { dehaze: -50.0, ..EditRecipe::default() });
+    assert!(out.get_pixel(0, 0)[0] > 12, "the black point must lift: {}", out.get_pixel(0, 0)[0]);
+    for x in 1..64 {
+        assert!(
+            out.get_pixel(x, 0)[0] >= out.get_pixel(x - 1, 0)[0],
+            "the veiled ramp must stay monotone at {x}"
+        );
+    }
+    assert!(
+        i32::from(out.get_pixel(63, 0)[0]) > i32::from(out.get_pixel(0, 0)[0]) + 40,
+        "the veiled ramp must keep its span: {} -> {}",
+        out.get_pixel(0, 0)[0],
+        out.get_pixel(63, 0)[0]
+    );
+    for (_, _, p) in out.enumerate_pixels() {
+        assert!(p[0] > 0 && p[0] < 255, "the veil must not clip: {p:?}");
+    }
+    // A colour frame loses chroma under the veil.
+    let colour = hazy(64, 32);
+    let spread = |img: &RgbImage| {
+        img.pixels().map(|p| f32::from(p[0].max(p[1]).max(p[2]) - p[0].min(p[1]).min(p[2]))).sum::<f32>()
+            / (img.width() * img.height()) as f32
+    };
+    let veiled = render_with(&colour, &EditRecipe { dehaze: -50.0, ..EditRecipe::default() });
+    let plain = render_with(&colour, &EditRecipe::default());
+    assert!(spread(&veiled) < spread(&plain), "a veil must desaturate: {} vs {}", spread(&veiled), spread(&plain));
+}
+
+#[test]
+fn dehaze_is_gentle_on_an_already_clean_frame() {
+    let source = RgbImage::from_fn(64, 4, |x, y| {
+        let l = x as f32 / 63.0;
+        let p = if y == 0 { [l, l, l] } else { [l, l * 0.5, l * 0.15] };
+        Rgb(p.map(|v| (v * 255.0).round() as u8))
+    });
+    let plain = render_with(&source, &EditRecipe::default());
+    let out = render_with(&source, &EditRecipe { dehaze: 50.0, ..EditRecipe::default() });
+    let probe = (32u32, 1u32);
+    let moved = (0..3)
+        .map(|c| i32::from(out.get_pixel(probe.0, probe.1)[c]).abs_diff(i32::from(plain.get_pixel(probe.0, probe.1)[c])))
+        .max()
+        .unwrap();
+    assert!(moved < 13, "a clean saturated midtone moved {moved} codes");
+}
+
+#[test]
+fn the_dehaze_airlight_does_not_phase_lock_to_a_pattern() {
+    let (w, h) = (1024u32, 512u32);
+    const W: usize = 1024;
+    fn stripes(phase: usize, i: usize) -> bool {
+        (i % W + phase).is_multiple_of(2)
+    }
+    fn checker(phase: usize, i: usize) -> bool {
+        (i % W + i / W + phase).is_multiple_of(2)
+    }
+    for (name, pattern) in [
+        ("columns", stripes as fn(usize, usize) -> bool),
+        ("checkerboard", checker as fn(usize, usize) -> bool),
+    ] {
+        let frame = |phase: usize| {
+            RgbImage::from_fn(w, h, |x, y| {
+                let i = y as usize * w as usize + x as usize;
+                let v = if pattern(phase, i) { 13u8 } else { 217 };
+                Rgb([v; 3])
+            })
+        };
+        let a = render_with(&frame(0), &EditRecipe { dehaze: 50.0, ..EditRecipe::default() });
+        let b = render_with(&frame(1), &EditRecipe { dehaze: 50.0, ..EditRecipe::default() });
+        // One-pixel-shifted copies: the same input value must map the same way.
+        let (pa, pb) = (a.get_pixel(1, 0)[0], b.get_pixel(0, 0)[0]);
+        assert!(pa.abs_diff(pb) <= 2, "{name}: the airlight phase-locked to the pattern: {pa} vs {pb}");
+    }
+}
