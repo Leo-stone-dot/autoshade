@@ -1007,18 +1007,18 @@ src/fit/tests.rs	1009	the_joint_veto_is_wired_at_both_terminal_sites	2	explicit-
 src/fit/tests.rs	1032	a_flat_side_reads_through_the_energy_term_alone	4	explicit-or-feature	drop		Private structure_divergence energy/correlation math.
 src/fit/tests.rs	1060	an_hsl_move_is_not_a_detail_only_companion	3	explicit-or-feature	drop		Private only_detail_and_quantized_companions predicate.
 src/fit/tests.rs	1077	a_rescore_measures_against_the_base_the_caller_names	1	explicit-or-feature	external-gate		Requires the calibration corpus; explicit external gate.
-src/fit/tests.rs	1108	rescoring_round_trips_fractional_strength_and_budget	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1135	rescoring_re_derives_the_high_strength_veto_disclosure_and_its_cap	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1176	cast_admission_disclosure_tracks_strength_budget	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1202	early_exit_atmosphere_report_keeps_the_strength_cap	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1221	confidence_tracks_measured_error_under_the_strength_cap	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1250	unsupported_knots_cannot_pull_the_solve	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1276	the_spline_refinement_follows_a_bend_the_knots_cannot_see	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1314	robust_regression_downweights_invented_target_content	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1358	robust_rejection_reaches_the_disclosure	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1416	p36_fixture_recovers_the_lightroom_exposure_anchor	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1471	p36_full_rescore_round_trip_keeps_structural_evidence_absent	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1516	the_fit_models_the_same_weighted_engine_it_renders_against	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	1108	rescoring_round_trips_fractional_strength_and_budget	3	explicit-or-feature	blocked		Public rescore report must carry the fractional strength note; needs a public fixture.
+src/fit/tests.rs	1135	rescoring_re_derives_the_high_strength_veto_disclosure_and_its_cap	4	explicit-or-feature	blocked		Public rescore report must re-derive the high-strength veto disclosure and confidence cap; needs a public fixture.
+src/fit/tests.rs	1176	cast_admission_disclosure_tracks_strength_budget	3	explicit-or-feature	blocked		Public fit note: cast admission disclosure must track the strength budget; needs a public fixture.
+src/fit/tests.rs	1202	early_exit_atmosphere_report_keeps_the_strength_cap	2	explicit-or-feature	blocked		Public atmosphere report must keep the strength confidence cap and note; needs a public fixture.
+src/fit/tests.rs	1221	confidence_tracks_measured_error_under_the_strength_cap	2	explicit-or-feature	blocked		Public fit confidence must track measured error under the strength cap; needs a public fixture.
+src/fit/tests.rs	1250	unsupported_knots_cannot_pull_the_solve	2	explicit-or-feature	drop		Private fit_tone_sliders_supported knot-gate math.
+src/fit/tests.rs	1276	the_spline_refinement_follows_a_bend_the_knots_cannot_see	3	explicit-or-feature	drop		Private refine_tone_sliders_on spline math.
+src/fit/tests.rs	1314	robust_regression_downweights_invented_target_content	3	explicit-or-feature	drop		Private paired_robust_tone estimator.
+src/fit/tests.rs	1358	robust_rejection_reaches_the_disclosure	1	explicit-or-feature	blocked		Public fit note: robust rejection must reach the disclosure with its percentage; needs a public fixture.
+src/fit/tests.rs	1416	p36_fixture_recovers_the_lightroom_exposure_anchor	4	explicit-or-feature	external-gate		Requires the p36 calibration corpus; explicit external gate.
+src/fit/tests.rs	1471	p36_full_rescore_round_trip_keeps_structural_evidence_absent	5	explicit-or-feature	external-gate		Requires the p36 calibration corpus; explicit external gate.
+src/fit/tests.rs	1516	the_fit_models_the_same_weighted_engine_it_renders_against	1	explicit-or-feature	drop		Private tone-knot weighted model objective.
 src/fit/tests.rs	1653	content_divergence_fires_on_flat_sky_to_cloud_deck	2	explicit-or-feature	rewritten	tests/fit_workflow.rs::a_changed_sky_structure_is_disclosed_as_unrecoverable	The public fit workflow asserts Atmosphere selection and the unrecoverable-structure disclosure.
 src/fit/tests.rs	1686	content_divergence_is_calibrated_on_every_shipped_showcase_asset	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	1736	the_coarse_reading_is_a_second_scale_not_a_more_forgiving_one	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.

@@ -37,8 +37,8 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，645 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、229 条 `drop`、34 条 `external-gate`、1,275 条 `open`、
-96 条 `blocked`。
+`equivalent`、1 条 `lint`、233 条 `drop`、36 条 `external-gate`、1,263 条 `open`、
+102 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5455,7 +5455,7 @@ prep、loopback arbitration、tint 读数与 pinned-field 的私有求解器断�
 engine round trip、hazy、warm rocks、illuminant change、structure disclosure、bands
 与 calibration base 的交付结果；本文件逐条映射尚未完成，不能按批次默认 `drop`。
 
-已裁决 13 条 `blocked`：
+已裁决 19 条 `blocked`：
 
 - `a_full_mode_white_balance_ships_only_where_the_target_cells_vouch_it`：公开 illuminant-change 测试覆盖 WB move；cell-vouch 限制需要能区分 vouch/refuse 的公开 fixture。
 - `hazy_to_clean_fit_stays_sane`：公开 hazy 测试覆盖交付改进；极值滑杆与 per-band 约束需要公开 fixture。
@@ -5470,12 +5470,18 @@ engine round trip、hazy、warm rocks、illuminant change、structure disclosure
 - `the_grade_wheels_obey_the_strength_budget`：grade-wheel saturation 应遵守 strength budget；需要公开 fixture。
 - `high_strength_discloses_instead_of_withholding`：高 strength 应披露 veto 而非 withhold；需要公开 fixture。
 - `frame_regression_law_holds_at_strength_one`：strength 1 不应让 frame 变差；需要公开 fixture。
+- `rescoring_round_trips_fractional_strength_and_budget`：rescore 应携带 fractional strength note；需要公开 fixture。
+- `rescoring_re_derives_the_high_strength_veto_disclosure_and_its_cap`：rescore 应重导 veto disclosure 与 confidence cap；需要公开 fixture。
+- `cast_admission_disclosure_tracks_strength_budget`：cast admission note 应跟随 strength budget；需要公开 fixture。
+- `early_exit_atmosphere_report_keeps_the_strength_cap`：atmosphere report 应保留 strength cap/note；需要公开 fixture。
+- `confidence_tracks_measured_error_under_the_strength_cap`：confidence 应随 measured error 并受 cap；需要公开 fixture。
+- `robust_rejection_reaches_the_disclosure`：robust rejection 应带百分比进 note；需要公开 fixture。
 
-已裁决 13 条 `drop`：前三条是私有 budget/estimator；另加 `a_sliver_the_other_way_does_not_veto_the_white_balance`、`the_white_balance_takes_only_the_colour_change_every_tonal_region_shares`、`global_cast_is_measured_when_every_band_is_one_sided_and_consistent`、`opposed_band_rotation_is_still_withheld`、`cast_ratio_is_pinned_to_head_at_default`、`wb_rotation_budget_opens_linearly_with_strength`、`synthetic_full_region_wb_rotation_exceeds_seventy_percent_budget`、`the_joint_veto_is_wired_at_both_terminal_sites`（源码扫描）、`a_flat_side_reads_through_the_energy_term_alone`、`an_hsl_move_is_not_a_detail_only_companion`。
+已裁决 17 条 `drop`：前三条是私有 budget/estimator；另加 `a_sliver_the_other_way_does_not_veto_the_white_balance`、`the_white_balance_takes_only_the_colour_change_every_tonal_region_shares`、`global_cast_is_measured_when_every_band_is_one_sided_and_consistent`、`opposed_band_rotation_is_still_withheld`、`cast_ratio_is_pinned_to_head_at_default`、`wb_rotation_budget_opens_linearly_with_strength`、`synthetic_full_region_wb_rotation_exceeds_seventy_percent_budget`、`the_joint_veto_is_wired_at_both_terminal_sites`（源码扫描）、`a_flat_side_reads_through_the_energy_term_alone`、`an_hsl_move_is_not_a_detail_only_companion`、`unsupported_knots_cannot_pull_the_solve`、`the_spline_refinement_follows_a_bend_the_knots_cannot_see`、`robust_regression_downweights_invented_target_content`、`the_fit_models_the_same_weighted_engine_it_renders_against`。
 
-1 条 `external-gate`：`a_rescore_measures_against_the_base_the_caller_names`（calibration corpus）。
+3 条 `external-gate`：`a_rescore_measures_against_the_base_the_caller_names`、`p36_fixture_recovers_the_lightroom_exposure_anchor`、`p36_full_rescore_round_trip_keeps_structural_evidence_absent`（calibration corpus）。
 
-其余 132 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
+其余 120 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
 quantile/rank 等私有求解器与校准断言。下一步按公开 fit_workflow 的 8 条交付测试逐条
 映射；能映射的改 `rewritten`，纯私有数学 `drop`，只有公开测试确实没覆盖的产品行为
 才留 `blocked`。不在没有逐条证据时批量删除。
