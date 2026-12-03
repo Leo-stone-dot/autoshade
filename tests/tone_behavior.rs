@@ -200,3 +200,82 @@ fn highlights_never_move_the_white_point() {
         );
     }
 }
+
+fn render_one(recipe: &EditRecipe, colour: [u8; 3]) -> [u8; 3] {
+    let source = DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb(colour)));
+    develop_preview(&source, recipe).to_rgb8().get_pixel(0, 0).0
+}
+
+fn overcooked() -> EditRecipe {
+    EditRecipe {
+        highlights: -78.81,
+        shadows: 36.56,
+        whites: 10.27,
+        blacks: -14.59,
+        contrast: 4.68,
+        exposure_ev: -0.177,
+        vibrance: 11.19,
+        saturation: 2.9,
+        ..EditRecipe::default()
+    }
+}
+
+#[test]
+fn a_tempered_recipe_keeps_foam_light_and_water_turquoise() {
+    let mut recipe = overcooked();
+    recipe.clamp();
+    recipe.temper(autoshade::recipe::GradeStrength::calibrated());
+    let foam = render_one(&recipe, [230, 237, 245]);
+    let foam_luma = 0.299 * f64::from(foam[0]) + 0.587 * f64::from(foam[1]) + 0.114 * f64::from(foam[2]);
+    assert!(foam_luma > 0.80 * 255.0, "foam crushed: {foam:?} luma {foam_luma:.0}");
+    let water = render_one(&recipe, [89, 158, 168]);
+    assert!(
+        water[1] > water[0] + 20 && water[2] > water[0] + 20,
+        "water lost its turquoise: {water:?}"
+    );
+}
+
+#[test]
+fn an_overcooked_tone_curve_stays_monotone_and_keeps_the_midtones_apart() {
+    let source = DynamicImage::ImageRgb8(RgbImage::from_fn(256, 1, |x, _| Rgb([x as u8; 3])));
+    let out = develop_preview(&source, &overcooked()).to_rgb8();
+    let at = |x: u32| i32::from(out.get_pixel(x, 0)[0]);
+    for x in 1..256 {
+        assert!(at(x) + 1 >= at(x - 1), "the tone curve inverts at {x}: {} then {}", at(x - 1), at(x));
+    }
+    assert!(at(168) - at(128) > 12, "midtone separation crushed: {}..{}", at(128), at(168));
+    assert!(at(128) > 115, "the midtone is crushed into shadow: {}", at(128));
+}
+
+#[test]
+fn aggressive_highlights_do_not_grey_saturated_water() {
+    let source = [70u8, 200, 215];
+    let water = render_one(&overcooked(), source);
+    let plain = render_one(&EditRecipe::default(), source);
+    let [r, g, b] = water;
+    assert!(g > r + 60 && b > r + 60, "the water greyed out: {water:?}");
+    let spread = |p: [u8; 3]| i32::from(p[0].max(p[1]).max(p[2]) - p[0].min(p[1]).min(p[2]));
+    assert!(
+        spread(water) * 10 >= spread(plain) * 6,
+        "the channels converged toward grey: {} against {} untouched",
+        spread(water),
+        spread(plain)
+    );
+}
+
+#[test]
+fn a_red_point_curve_moves_red_only_and_naming_a_profile_changes_nothing() {
+    let curve = vec![
+        CurvePoint { input: 0, output: 0 },
+        CurvePoint { input: 128, output: 180 },
+        CurvePoint { input: 255, output: 255 },
+    ];
+    let recipe = EditRecipe { red_curve: curve, ..EditRecipe::default() };
+    let plain = render_one(&recipe, [128, 128, 128]);
+    let untuned = render_one(&EditRecipe::default(), [128, 128, 128]);
+    assert!(plain[0] > untuned[0] + 20, "the red curve did not lift red: {plain:?}");
+    assert!(plain[1].abs_diff(untuned[1]) <= 1 && plain[2].abs_diff(untuned[2]) <= 1,
+        "the red curve moved another channel: {plain:?} vs {untuned:?}");
+    let named = EditRecipe { camera_profile: "Adobe Standard".into(), ..recipe.clone() };
+    assert_eq!(render_one(&named, [128, 128, 128]), plain, "the profile changed the curve law");
+}

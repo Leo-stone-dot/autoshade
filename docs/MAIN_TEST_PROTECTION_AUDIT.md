@@ -4561,6 +4561,26 @@ develop 上”不可公开观测（几何路径对 Bayer 的渲染结果相同�
 余下 10 条（掩膜族采样、tempered recipe、参数曲线、校准原色、黑白、点色吸管、区间绑定、
 tone LUT 单调、强高光保饱和、点曲线单一法则）留待下一批。
 
+### 第二批：过曝配方、单调性与点曲线
+
+- `tempered_recipe_renders_foam_light_and_water_saturated` → `rewritten`：
+  `a_tempered_recipe_keeps_foam_light_and_water_turquoise`。公开 `develop_preview` 上，
+  泡沫保持 0.80 以上亮度、水保持绿蓝高于红。tone LUT 乘 0.7 即红。
+- `tone_lut_is_monotonic_and_keeps_midtone_separation` → `rewritten`：
+  `an_overcooked_tone_curve_stays_monotone_and_keeps_the_midtones_apart`。256 级斜坡上
+  响应不反转、0.50 与 0.66 相隔 12 码以上、中间调不塌进阴影。同一个 LUT 乘 0.7 的
+  mutant 即红。
+- `aggressive_highlights_keep_saturated_water_from_greying` → `rewritten`：
+  `aggressive_highlights_do_not_grey_saturated_water`。饱和青色在过曝配方下绿蓝仍高出
+  红 60 码，且保留至少 60% 的未处理通道跨度。把 tone 改成逐通道应用即红（跨度 71 对
+  145）。
+- `a_point_curve_is_one_law_whatever_profile_the_recipe_names` → `rewritten`：
+  `a_red_point_curve_moves_red_only_and_naming_a_profile_changes_nothing`。红曲线只抬红
+  （绿蓝 1 码内），且命名相机 profile 不改变任何像素。把红曲线串到绿通道即红。
+
+至此 `tone_and_colour.rs` 的 21 条中已裁决 11 条，剩 6 条待做：掩膜族采样、参数曲线、
+校准原色、黑白混合、点色吸管、区间绑定。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

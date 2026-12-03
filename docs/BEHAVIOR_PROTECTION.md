@@ -274,6 +274,7 @@
 - 覆盖与斜坡：覆盖图量化改成 200、线性度量退回归一化、measured 斜坡换成线性、Shaped 忽略表、封顶渲染加 0.02 偏置，分别让 `the_coverage_overlay_reports_the_engine_weight`（并连带五条）、`an_angled_linear_mask_measures_in_pixels_not_in_normalised_units`、`a_linear_mask_is_eased_and_monotone_from_end_to_end`、`a_shaped_gradient_reads_its_own_falloff_along_the_handles`、`a_capped_render_keeps_the_frames_level` 红。均已恢复。
 - 裁剪与色调：宽高来源对调、删掉零尺寸守卫、区域权重乘 blending/50、重复控制点改成后到者获胜、tone LUT 乘 0.98，分别让 `the_exported_crop_rectangle_is_origin_plus_extent_on_the_baked_path`、`a_zero_size_frame_survives_straighten_and_develop`、`grading_blending_shapes_the_region_split_not_the_amplitude`、`a_duplicate_curve_point_does_not_cliff`、`highlights_never_move_the_white_point` 红。均已恢复。
 - 未被单层 mutant 翻动的两条：退化裁剪（recipe 夹取、`apply_crop` 守卫与 image 边界三重决定）与导出失败后的暂存清理（`durable_replace` 自己会删），已记录为「多重守卫」而非声称已杀。
+- 过曝配方与点曲线：tone LUT 乘 0.7、tone 改成逐通道、红曲线串到绿通道，分别让 `a_tempered_recipe_keeps_foam_light_and_water_turquoise` 与 `an_overcooked_tone_curve_stays_monotone_and_keeps_the_midtones_apart`、`aggressive_highlights_do_not_grey_saturated_water`、`a_red_point_curve_moves_red_only_and_naming_a_profile_changes_nothing` 红。均已恢复。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 
