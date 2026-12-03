@@ -4673,6 +4673,28 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 至此该文件 21 条中已裁决 15 条，剩 6 条：广色域开发（四条）、按尺寸导出、开发半径按比例。
 
+### 第四批：广色域 profile、按尺寸导出与开发半径
+
+- `exports_embed_the_selected_wide_gamut_profile` → `rewritten`：公开 `render_to_file`
+  配 `ExportOpts.color_space`，jpg/png/tif 都带 ICC 标记，PNG 的 profile 描述在 DisplayP3
+  下是 `sP3`、AdobeRGB 下是 `ADBE`。把两个广色域都写成 sRGB profile 即红。
+- `export_at_size_is_exactly_a_downscale_of_the_full_render` → `rewritten`：公开
+  `render_to_file` 上 800×600、锐化 60 / 清晰度 40 / 纹理 50 的夹具，长边 400 与 200 的
+  输出等于全尺寸渲染的 Lanczos3 缩放（2 码内）。把导出滤波换成 Triangle 即红。
+- `the_develop_radius_is_a_fraction_of_the_frame_not_a_pixel_count` → `rewritten`：
+  公开 `develop_preview` 在 1600×1200 与 800×600 上，清晰度光环宽度接近 2:1，且落在
+  “短边 2% 的三次盒式可达距离”的 60%–100% 区间。把半径固定成 24 px 即红。
+- `adobe_trc_transcode_matches_the_conversion_path_on_neutrals` → `drop`：在灰上比较两条
+  内部 Adobe 路径（矩阵在灰上是恒等，只剩 TRC）；该产品主张由
+  `the_gamut_transform_is_colorimetric_not_a_tag_swap` 的灰断言执行。
+- `wide_develop_calibration_agrees_with_the_export_matrix` 与
+  `wide_develop_keeps_out_of_srgb_camera_colors_and_neutral_parity` → 保持 `open`：
+  两条的公开执行者都需要一个“原生空间为 sRGB / P3”的合成相机 DNG。夹具能写
+  ColorMatrix1，但期望值会由测试自己正在检查的那个矩阵逆生成，等于自证；执行者尚未
+  建立。导出侧的颜色主张已由色域变换与广色域 profile 两条覆盖。
+
+至此该文件 21 条中：17 条 `rewritten`（含此前 2 条）、2 条 `drop`、2 条 `open`。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

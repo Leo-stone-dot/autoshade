@@ -281,6 +281,8 @@
 - 两条 8 位无法分辨的删除：6600 K 接缝跳变（绿色 1.3%）与规范光源映射（私有反解不是公开答案的执行者），已记录理由而非声称覆盖。
 - 局部处理：局部降噪无视权重、`range_weight` 恒为 1、局部温度符号取反、暗角退化成均匀增益，分别让 `local_noise_reduction_smooths_only_inside_the_mask`、`a_luminance_range_gates_the_mask_by_pixel_brightness` 与 `a_colour_range_selects_chroma_not_brightness`、`a_full_frame_local_white_balance_matches_the_global_stage`、`the_vignette_gain_is_radial_and_keeps_the_centre` 红。均已恢复。
 - 导出：`tag_icc` 直接返回、P3 绿蓝原色对调、忽略 long_edge 与锐化，分别让 `every_export_format_carries_an_srgb_profile`、`the_gamut_transform_is_colorimetric_not_a_tag_swap`、`export_options_control_size_quality_and_output_sharpening` 红。均已恢复。
+- 广色域与尺寸：两个广色域都写 sRGB profile、导出滤波换 Triangle、清晰度半径固定 24 px，分别让 `a_wide_gamut_export_embeds_the_selected_profile`、`an_export_at_a_long_edge_is_exactly_a_downscale_of_the_full_render`、`the_clarity_radius_scales_with_the_frame_not_with_pixels` 红。均已恢复。
+- 仍未关闭：广色域开发的两条（`wide_develop_calibration_agrees_with_the_export_matrix`、`wide_develop_keeps_out_of_srgb_camera_colors_and_neutral_parity`）需要一个原生空间为 sRGB/P3 的合成相机 DNG；用现有夹具写出的期望值会由被检矩阵自身生成，执行者尚未建立。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 

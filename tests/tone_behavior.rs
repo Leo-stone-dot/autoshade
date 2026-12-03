@@ -891,3 +891,111 @@ fn export_options_control_size_quality_and_output_sharpening() {
         assert!(sharp[c] > flat[c], "output sharpening must raise edge energy on channel {c}: {sharp:?} vs {flat:?}");
     }
 }
+
+#[test]
+fn a_wide_gamut_export_embeds_the_selected_profile() {
+    use autoshade::render::{ExportColorSpace, ExportOpts};
+    let tree = support::TempTree::new("wide-profile");
+    let source = png(&tree, "src.png", &RgbImage::from_fn(32, 16, |x, y| Rgb([(x * 8) as u8, (y * 16) as u8, 128])));
+    for space in [ExportColorSpace::DisplayP3, ExportColorSpace::AdobeRgb] {
+        for name in ["shot.jpg", "shot.png", "shot.tif"] {
+            let out = tree.path().join(format!("{space:?}-{name}"));
+            let opts = ExportOpts { color_space: space, ..ExportOpts::default() };
+            autoshade::render::render_to_file(&source, &EditRecipe::default(), &out, None, Some(&opts), autoshade::diag::silent())
+                .unwrap();
+            let bytes = std::fs::read(&out).unwrap();
+            let marker: &[u8] = match name.rsplit('.').next().unwrap() {
+                "jpg" => b"ICC_PROFILE",
+                "png" => b"iCCP",
+                _ => b"acsp",
+            };
+            assert!(bytes.windows(marker.len()).any(|w| w == marker), "{space:?} {name}: no ICC marker");
+            if name.ends_with(".png") {
+                let mut decoder = image::codecs::png::PngDecoder::new(std::io::BufReader::new(
+                    std::fs::File::open(&out).unwrap(),
+                ))
+                .unwrap();
+                let profile = image::ImageDecoder::icc_profile(&mut decoder).unwrap().expect("profile");
+                let text = String::from_utf8_lossy(&profile);
+                let want = match space {
+                    ExportColorSpace::DisplayP3 => "sP3",
+                    _ => "ADBE",
+                };
+                assert!(text.contains(want), "{space:?} {name}: embedded {text:?} is not {want}");
+                assert!(!text.contains("sRGB") || space == ExportColorSpace::Srgb, "{space:?}: sRGB leaked");
+            }
+        }
+    }
+}
+
+#[test]
+fn an_export_at_a_long_edge_is_exactly_a_downscale_of_the_full_render() {
+    use autoshade::render::ExportOpts;
+    let tree = support::TempTree::new("export-at-size");
+    let source = png(
+        &tree,
+        "src.png",
+        &RgbImage::from_fn(800, 600, |x, y| {
+            let hash = (x * 7919 + y * 104_729) % 251;
+            let wave = (((x as f32 / 37.0).sin() + (y as f32 / 23.0).cos()) * 40.0 + 128.0) as u8;
+            Rgb([hash as u8, wave, ((x + y) % 256) as u8])
+        }),
+    );
+    let recipe = EditRecipe { sharpening: 60.0, clarity: 40.0, texture: 50.0, ..EditRecipe::default() };
+    let full_out = tree.path().join("full.png");
+    autoshade::render::render_to_file(&source, &recipe, &full_out, None, None, autoshade::diag::silent()).unwrap();
+    let full = image::open(&full_out).unwrap().to_rgb16();
+    for edge in [400u32, 200] {
+        let out = tree.path().join(format!("le{edge}.png"));
+        let opts = ExportOpts { long_edge: Some(edge), ..ExportOpts::default() };
+        autoshade::render::render_to_file(&source, &recipe, &out, None, Some(&opts), autoshade::diag::silent()).unwrap();
+        let got = image::open(&out).unwrap().to_rgb16();
+        let want = image::imageops::resize(
+            &full,
+            got.width(),
+            got.height(),
+            image::imageops::FilterType::Lanczos3,
+        );
+        let mut worst = 0i32;
+        for (a, b) in got.pixels().zip(want.pixels()) {
+            for c in 0..3 {
+                worst = worst.max((i32::from(a[c]) - i32::from(b[c])).abs());
+            }
+        }
+        assert_eq!((got.width(), got.height()), (edge, edge * 3 / 4), "long edge {edge}");
+        assert!(worst <= 2, "long edge {edge}: the export differs from a Lanczos3 downscale by {worst} codes");
+    }
+}
+
+#[test]
+fn the_clarity_radius_scales_with_the_frame_not_with_pixels() {
+    let halo = |w: u32, h: u32| -> u32 {
+        let source = DynamicImage::ImageRgb8(RgbImage::from_fn(w, h, |x, _| {
+            let v = if x < w / 2 { 64u8 } else { 191 };
+            Rgb([v; 3])
+        }));
+        let out = develop_preview(&source, &EditRecipe { clarity: 60.0, ..EditRecipe::default() }).to_rgb8();
+        let row = h / 2;
+        let plateau = i32::from(out.get_pixel(0, row)[0]);
+        (0..w / 2)
+            .rev()
+            .take_while(|&x| (i32::from(out.get_pixel(x, row)[0]) - plateau).abs() > 1)
+            .count() as u32
+    };
+    let (big, small) = (halo(1600, 1200), halo(800, 600));
+    assert!(big > 0 && small > 0, "clarity must produce a halo: {big} / {small}");
+    let ratio = f64::from(big) / f64::from(small);
+    assert!(
+        (ratio - 2.0).abs() < 0.35,
+        "clarity's radius must scale with the frame: {big} px at 1600x1200 vs {small} at 800x600 (ratio {ratio:.3})"
+    );
+    for (short, measured) in [(1200u32, big), (600, small)] {
+        let radius = (0.02 * f64::from(short)).round() as u32;
+        let reach = 3 * radius;
+        assert!(
+            measured <= reach && measured * 10 >= reach * 6,
+            "a {short} px short edge gives clarity a {radius} px radius, so the halo must land in {}-{reach} px, measured {measured}",
+            reach * 6 / 10
+        );
+    }
+}
