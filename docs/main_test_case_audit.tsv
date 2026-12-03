@@ -1501,15 +1501,15 @@ src/render/finish/tests.rs	332	a_recipe_with_neither_effect_leaves_every_byte_al
 src/render/finish/tests.rs	346	an_eight_bit_preview_gets_the_same_vignette_as_the_sixteen_bit_render	1	default	open		Awaiting assertion-by-assertion review.
 src/render/finish/tests.rs	381	the_frame_stage_runs_the_lens_then_the_transform_then_the_straighten	4	default	open		Awaiting assertion-by-assertion review.
 src/render/finish/tests.rs	467	constrain_crop_is_a_flag_and_lightrooms_own_answer_is_off	5	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	38	a_fringe_on_an_edge_loses_its_colour_and_keeps_its_brightness	3	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	65	a_saturated_subject_away_from_an_edge_is_never_touched	1	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	74	each_window_only_answers_for_its_own_hue	2	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	97	the_window_sliders_move_the_window	2	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	112	the_amount_is_proportional_and_zero_is_a_no_op	2	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	165	the_solver_reads_a_magnified_channel_in_the_manual_sliders_own_units	2	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	178	the_auto_switch_undoes_the_misalignment_it_measured	4	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	219	a_colour_cast_is_not_a_chromatic_aberration	1	default	open		Awaiting assertion-by-assertion review.
-src/render/lens/tests.rs	231	the_switch_at_rest_borrows_the_recipe_and_a_flat_frame_says_nothing	6	default	open		Awaiting assertion-by-assertion review.
+src/render/lens/tests.rs	38	a_fringe_on_an_edge_loses_its_colour_and_keeps_its_brightness	3	default	rewritten	tests/lens_behavior.rs::a_fringe_on_an_edge_loses_its_colour_and_keeps_its_brightness	The public develop removes more than 90% of the fringe chroma, keeps luma within 1e-3, and leaves the step untouched.
+src/render/lens/tests.rs	65	a_saturated_subject_away_from_an_edge_is_never_touched	1	default	rewritten	tests/lens_behavior.rs::a_saturated_subject_away_from_an_edge_is_never_touched	A flat purple field develops identically with and without the purple de-fringe.
+src/render/lens/tests.rs	74	each_window_only_answers_for_its_own_hue	2	default	rewritten	tests/lens_behavior.rs::each_window_only_answers_for_its_own_hue	Purple sliders leave a green fringe unchanged; green sliders remove its chroma.
+src/render/lens/tests.rs	97	the_window_sliders_move_the_window	2	default	rewritten	tests/lens_behavior.rs::the_window_sliders_move_the_window	A window that no longer covers the hue corrects nothing; a wider window still does.
+src/render/lens/tests.rs	112	the_amount_is_proportional_and_zero_is_a_no_op	2	default	rewritten	tests/lens_behavior.rs::the_amount_is_proportional_and_zero_is_a_no_op	Amount 20 removes more chroma than 10, and 0 matches the default develop.
+src/render/lens/tests.rs	165	the_solver_reads_a_magnified_channel_in_the_manual_sliders_own_units	2	default	drop		Private solve_lateral_ca reading; the public manual-unit correction is covered by manual_ca_units_undo_a_measured_red_magnification, and the auto switch is a separate open case.
+src/render/lens/tests.rs	178	the_auto_switch_undoes_the_misalignment_it_measured	4	default	open		Auto lateral CA is applied only on the export path; needs a synthetic DNG with per-channel magnification to observe the switch.
+src/render/lens/tests.rs	219	a_colour_cast_is_not_a_chromatic_aberration	1	default	open		The auto solver must not mistake a cast for CA; only observable through the export path, same DNG fixture as the auto switch.
+src/render/lens/tests.rs	231	the_switch_at_rest_borrows_the_recipe_and_a_flat_frame_says_nothing	6	default	drop		Cow allocation and the private flat-frame estimate are not product behavior; the public flat-frame no-op is already covered by the develop no-op cases.
 src/render/lr_pack.rs	179	export_lr_pack_renders_for_the_mask_measurement	5	default	open		Awaiting assertion-by-assertion review.
 src/render/lr_pack.rs	343	the_pack_imports_every_active_correction_and_names_only_the_inactive	4	default	open		Awaiting assertion-by-assertion review.
 src/render/lr_pack.rs	394	the_packs_lightroom_rotation_survives_the_import	10	default	open		Awaiting assertion-by-assertion review.

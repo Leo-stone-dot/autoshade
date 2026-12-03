@@ -33,8 +33,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，605 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、33 条 `drop`、18 条 `external-gate`、1,623 条 `open`。
+当前校验结果：2,281 行与 main snapshot 精确一致，610 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、35 条 `drop`、18 条 `external-gate`、1,616 条 `open`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5018,6 +5018,33 @@ Mutation 证据（均先红后恢复，`src/` 无 diff）：
 - `sharpen` 的 gate 恒 1（忽略 Masking）→ `edge_masking_spares_flat_noise_but_still_sharpens_the_edge` 红。
 
 运行：`cargo test --locked --test detail_behavior`。
+
+## Render：Lens / de-fringe（9 条）
+
+`defringe` 是私有算子，但 `develop_preview` 直接运行它；手动 CA 通过公开的
+`geometry_profile` + `apply_lens_geometry` 进入。自动 lateral CA 只在导出路径里
+求解，因此它的三个 case 分开裁决。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `a_fringe_on_an_edge_loses_its_colour_and_keeps_its_brightness` | `rewritten` | 公开 develop 去掉 >90% 的 fringe chroma，luma 漂移 <1e-3，边缘两侧不动 |
+| `a_saturated_subject_away_from_an_edge_is_never_touched` | `rewritten` | 平坦紫场在有/无 purple de-fringe 下逐像素相同 |
+| `each_window_only_answers_for_its_own_hue` | `rewritten` | purple 滑杆不动绿色 fringe；green 滑杆去掉它的 chroma |
+| `the_window_sliders_move_the_window` | `rewritten` | 移出 hue 的窗口不校正；更宽的窗口仍校正 |
+| `the_amount_is_proportional_and_zero_is_a_no_op` | `rewritten` | Amount 20 比 10 去得更多，0 与默认 develop 相同 |
+| `the_solver_reads_a_magnified_channel_in_the_manual_sliders_own_units` | `drop` | 私有 `solve_lateral_ca` 读数；公开手动单位校正由新增 `manual_ca_units_undo_a_measured_red_magnification` 执行 |
+| `the_auto_switch_undoes_the_misalignment_it_measured` | `open` | 自动 CA 只在导出路径应用；需要带逐通道放大的合成 DNG |
+| `a_colour_cast_is_not_a_chromatic_aberration` | `open` | 自动 solver 的负例；同样只能经导出路径观察 |
+| `the_switch_at_rest_borrows_the_recipe_and_a_flat_frame_says_nothing` | `drop` | `Cow` 分配与私有平帧估计不是产品行为；公开平帧 no-op 已由 develop 的零输入 case 执行 |
+
+本批裁决：5 `rewritten`、2 `open`、2 `drop`；另新增 1 条手动 CA 不变量。
+
+Mutation 证据（均先红后恢复，`src/` 无 diff）：
+
+- `defringe` 直接返回 → `a_fringe_on_an_edge_loses_its_colour_and_keeps_its_brightness` 红；
+- `geometry_profile` 忽略 `r.ca_r` → `manual_ca_units_undo_a_measured_red_magnification` 红。
+
+运行：`cargo test --locked --test lens_behavior`。
 
 ## 当前公开引擎基线
 
