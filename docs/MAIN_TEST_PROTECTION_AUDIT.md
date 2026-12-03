@@ -36,8 +36,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，621 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、48 条 `drop`、26 条 `external-gate`、1,555 条 `open`、
+当前校验结果：2,281 行与 main snapshot 精确一致，630 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、50 条 `drop`、26 条 `external-gate`、1,544 条 `open`、
 29 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
@@ -5156,6 +5156,43 @@ Mutation 证据：`LINEAR_FALLOFF_WARP` 改回 1.0 → `a_linear_mask_reaches_ha
 Render 的 321 条已裁决为 `rewritten`/`drop`/`external-gate`/`equivalent`；其中本轮
 新增的公开测试集中在 `tests/perspective_behavior.rs`、`tests/detail_behavior.rs`、
 `tests/lens_behavior.rs`、`tests/finish_behavior.rs` 与 `tests/mask_behavior.rs`。
+
+## Advisor：control catalogue（19 条）
+
+`advisor::catalogue` 的 registry、range、family、prompt 与 schema 都是公开 API；
+9 条已迁入 `tests/advisor_behavior.rs`，8 条较大的 schema/XMP 契约保持 open，2 条
+历史/重构中间态 drop。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `hsl_axis_hue_is_the_first_axis` | `rewritten` | 公开 `HSL_AXES` / `HSL_AXIS_HUE` |
+| `the_mutable_accessors_mirror_their_readers` | `rewritten` | 公开 HSL/ColorGrade 读写镜像一致 |
+| `every_wheel_hue_is_paired_with_its_saturation` | `rewritten` | 公开 `COLOR_GRADE_CRS` / `wheel_saturation_of` |
+| `the_form_controls_state_bands_and_resets` | `rewritten` | 公开 `form_controls` 的 band/reset/唯一性 |
+| `stated_ranges_are_the_ranges_clamp_enforces` | `rewritten` | 全局与局部 scalar 的 stated range 与 `clamp` 一致 |
+| `prompt_catalogue_lists_every_ai_visible_control` | `rewritten` | 公开 prompt 列出每个 AI-visible 控制 |
+| `every_ai_visible_control_belongs_to_exactly_one_family` | `rewritten` | family 成员是 AI-visible 控制的一个划分 |
+| `dot_exempt_names_exist_and_state_a_reason` | `rewritten` | 每个 dot exemption 有名、有理由、且不点亮 family |
+| `the_think_envelope_nests_the_recipe_schema_unchanged` | `rewritten` | think envelope 内嵌的 recipe schema 与默认路径相同 |
+| `registry_serde_and_schema_agree_on_both_mirrors` | `open` | 公开 registry/serde/schema 契约；完整 probe recipe 迁移待做 |
+| `every_tier_matches_the_sidecar_shape_the_writer_gives_it` | `open` | 公开 tier/XMP-shape 契约；迁移待做 |
+| `local_tiers_agree_with_the_engines_own_activity_gate` | `open` | 公开 local tier/activity-gate 契约；迁移待做 |
+| `every_control_the_ai_may_set_is_one_the_engine_renders` | `open` | 公开 AI-visible/renderable 契约；迁移待做 |
+| `engine_carriers_never_reach_the_schema` | `open` | 公开 schema/carrier 契约；迁移待做 |
+| `nested_object_shapes_match_their_serde_keys` | `open` | 公开嵌套 schema/serde 契约；迁移待做 |
+| `every_crs_attribute_is_one_the_xmp_writer_owns` | `open` | 公开 XMP attribute ownership 契约；迁移待做 |
+| `the_unlocked_families_are_planned_with_as_nullable_rows` | `open` | 公开 AI plan/nullable-row 契约；迁移待做 |
+| `nothing_is_carried_any_more_and_every_row_that_left_renders` | `drop` | 注册表历史；24 个 promoted 控制的渲染已由 detail/finish/lens 测试覆盖 |
+| `the_family_dots_match_the_hand_written_predicates_they_replaced` | `drop` | 重构中间态：比较新 dots 与已删除的手写 predicates |
+
+本批裁决：9 `rewritten`、8 `open`、2 `drop`。
+
+Mutation 证据（均先红后恢复，`src/` 无 diff）：
+
+- `exposure_ev` 的 registry range 改成 -4..5 → `stated_ranges_are_the_ranges_clamp_enforces` 红；
+- 把 `exposure_ev` 加进 `presence` family → `every_ai_visible_control_belongs_to_exactly_one_family` 红。
+
+运行：`cargo test --locked --test advisor_behavior`。
 
 ## 当前公开引擎基线
 
