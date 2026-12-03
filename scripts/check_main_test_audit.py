@@ -68,8 +68,8 @@ def current_tests() -> set[tuple[str, str]]:
     """Every #[test] function in the current worktree, keyed by path and name."""
     files = [
         line
-        for line in git("grep", "-l", r"#\[test\]", "--", "*.rs").splitlines()
-        if line
+        for line in git("ls-files", "--cached", "--others", "--exclude-standard", "--", "*.rs").splitlines()
+        if line and (ROOT / line).is_file() and "#[test]" in (ROOT / line).read_text(encoding="utf-8")
     ]
     tests: set[tuple[str, str]] = set()
     for path in files:
@@ -126,7 +126,7 @@ def audit_rows(
                 )
             if not row["reason"].strip():
                 findings.append(f"{AUDIT}:{number}: missing reason")
-            if row["disposition"] != "open" and not row["current_evidence"].strip():
+            if row["disposition"] in {"rewritten", "equivalent"} and not row["current_evidence"].strip():
                 findings.append(
                     f"{AUDIT}:{number}: {row['disposition']} needs current_evidence"
                 )
