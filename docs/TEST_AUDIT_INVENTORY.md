@@ -2,17 +2,20 @@
 
 快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1596、rewritten 621、drop 37、external-gate 25、lint 1、equivalent 1。
 
+生成方式：`python3 scripts/check_main_test_audit.py --allow-open --inventory`。
+本页数字以该命令的输出为准，不手改；分桶规则写在脚本的 `BUCKETS` 里。
+
 ## 按模块分桶
 
 | 模块 | 剩余 open |
 | --- | ---: |
-| Fit/Advisor | 470 |
+| Fit/Advisor | 458 |
 | GUI | 441 |
 | Store/Pipeline/Recipe | 192 |
-| Other | 182 |
-| Decode/Denoise/Segment | 140 |
-| Serve/CLI | 105 |
-| Render | 43 |
+| Other | 220 |
+| Decode/Denoise/Segment | 118 |
+| Serve/CLI | 101 |
+| Render | 41 |
 | XMP/LCP | 25 |
 
 合计 1596 条。
@@ -44,7 +47,6 @@
 | `src/advisor/catalogue.rs` | 19 |
 | `src/fit_zoned/freemask/tests.rs` | 19 |
 | `src/fit_zoned/subzones.rs` | 19 |
-| `src/render/perspective/tests.rs` | 19 |
 | `src/bin/gui/tests/strip_and_landing.rs` | 18 |
 | `src/face.rs` | 18 |
 | `src/bin/gui/tests/panels_and_denoise_prefs.rs` | 17 |
@@ -54,13 +56,14 @@
 | `src/bin/gui/tests/turns_and_layout.rs` | 17 |
 | `src/lib.rs` | 17 |
 | `src/dcp/tests.rs` | 16 |
-| `src/render/detail/tests.rs` | 16 |
 | `src/retouch.rs` | 16 |
 | `src/bin/gui/tests/ai_panel.rs` | 15 |
 | `src/bin/gui/tests/normal.rs` | 15 |
 | `src/bin/gui/tests/prefs_and_workers.rs` | 15 |
 | `src/bin/gui/tests/cards_and_versions.rs` | 14 |
 | `src/correspond.rs` | 14 |
+| `src/render/profile/tests.rs` | 14 |
+| `src/advisor/judge.rs` | 13 |
 
 ## 口径说明
 

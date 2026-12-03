@@ -17,6 +17,15 @@ AUDIT = ROOT / "docs" / "main_test_case_audit.tsv"
 MAIN_SNAPSHOT = "dce7e8a3594850bdaf6d05b2f50eb60dc6804414"
 DISPOSITIONS = {"equivalent", "rewritten", "lint", "drop", "external-gate", "open"}
 GATES = {"default", "explicit-or-feature"}
+BUCKETS = [
+    ("Fit/Advisor", ("src/fit/", "src/fit_zoned/", "src/fit_field/", "src/advisor/")),
+    ("GUI", ("src/bin/gui/",)),
+    ("Store/Pipeline/Recipe", ("src/store/", "src/pipeline.rs", "src/recipe.rs", "src/recipe_library.rs")),
+    ("Decode/Denoise/Segment", ("src/decode", "src/denoise", "src/segment")),
+    ("Serve/CLI", ("src/serve.rs", "src/main.rs", "src/config.rs", "src/lib.rs")),
+    ("XMP/LCP", ("src/xmp", "src/lcp.rs")),
+    ("Render", ("src/render",)),
+]
 FN_AFTER_TEST = re.compile(
     r"(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\("
 )
@@ -151,6 +160,11 @@ def main() -> int:
         action="store_true",
         help="permit unfinished rows while the audit goal is still active",
     )
+    parser.add_argument(
+        "--inventory",
+        action="store_true",
+        help="print the open rows by bucket and file, then exit",
+    )
     args = parser.parse_args()
 
     try:
@@ -159,6 +173,26 @@ def main() -> int:
     except (OSError, RuntimeError) as error:
         print(f"main test audit: {error}", file=sys.stderr)
         return 1
+
+    if args.inventory:
+        open_rows = [row for row in rows.values() if row["disposition"] == "open"]
+        counts = Counter()
+        for row in open_rows:
+            path = row["main_path"]
+            for name, prefixes in BUCKETS:
+                if path.startswith(prefixes):
+                    counts[name] += 1
+                    break
+            else:
+                counts["Other"] += 1
+        print(f"open total: {len(open_rows)}")
+        for name, count in counts.most_common():
+            print(f"{name}\t{count}")
+        print("top files:")
+        files = Counter(row["main_path"] for row in open_rows)
+        for path, count in files.most_common(40):
+            print(f"{count}\t{path}")
+        return 0
 
     missing = sorted(set(expected) - set(rows))
     extra = sorted(set(rows) - set(expected))
