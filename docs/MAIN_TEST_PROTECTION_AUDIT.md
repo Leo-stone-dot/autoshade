@@ -4581,6 +4581,20 @@ tone LUT 单调、强高光保饱和、点曲线单一法则）留待下一批�
 至此 `tone_and_colour.rs` 的 21 条中已裁决 11 条，剩 6 条待做：掩膜族采样、参数曲线、
 校准原色、黑白混合、点色吸管、区间绑定。
 
+### 第三批：采样中心、参数曲线与滑杆约束
+
+- `every_mask_family_samples_at_pixel_centres` → `rewritten`：公开 `mask_coverage` 上
+  径向只覆盖居中的 2×2 且没有半透明 texel，线性斜坡读出 0/52/178/255，2×1 位图两端对称，
+  笔刷 dab 镜像且中心由两个 texel 共享。把 `MASK_SAMPLE_CENTRE` 改成 0 即红。
+- `the_parametric_curve_moves_its_own_region_and_stays_monotone` → `rewritten`：公开
+  `develop_preview` 的 256 级斜坡上，只动 split 不改变任何色调，每个区域滑杆只推动自己
+  那段（≥5 码）且远端变化 ≤3 码，十六种正负组合下响应都不反转。把区域索引反转即红。
+- `a_slider_that_binds_an_interval_no_longer_drags_the_innocent_ones` → `rewritten`：
+  whites −100 时 shadows +50 仍把暗端抬高 10 码以上。把逐滑杆 λ 换成单一 λ（历史缺陷）
+  即红。
+
+至此 `tone_and_colour.rs` 的 21 条中已裁决 14 条，剩 3 条：校准原色、黑白混合、点色吸管。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

@@ -279,3 +279,149 @@ fn a_red_point_curve_moves_red_only_and_naming_a_profile_changes_nothing() {
     let named = EditRecipe { camera_profile: "Adobe Standard".into(), ..recipe.clone() };
     assert_eq!(render_one(&named, [128, 128, 128]), plain, "the profile changed the curve law");
 }
+
+#[test]
+fn every_mask_family_samples_at_pixel_centres() {
+    let flat = DynamicImage::ImageRgb8(RgbImage::from_pixel(4, 4, Rgb([128; 3])));
+    let centred = LocalAdjustment {
+        mask: MaskGeometry::Radial {
+            top: 0.25,
+            left: 0.25,
+            bottom: 0.75,
+            right: 0.75,
+            feather: 0.0,
+            roundness: 0.0,
+            flipped: false,
+            angle: 0.0,
+            midpoint: 50.0,
+            mask_version: 2,
+        },
+        ..LocalAdjustment::default()
+    };
+    let cov = autoshade::render::mask_coverage(&centred, &flat, autoshade::render::MaskFrame::AsRendered);
+    let inside: Vec<(u32, u32)> = (0..4)
+        .flat_map(|y| (0..4).map(move |x| (x, y)))
+        .filter(|&(x, y)| cov.get_pixel(x, y)[0] == 255)
+        .collect();
+    assert_eq!(
+        inside,
+        vec![(1, 1), (2, 1), (1, 2), (2, 2)],
+        "a centred ellipse must cover a centred block"
+    );
+    for (x, y, p) in cov.enumerate_pixels() {
+        assert!(p[0] == 0 || p[0] == 255, "a hard edge has no partial texel at ({x},{y}): {}", p[0]);
+    }
+
+    let ramp = LocalAdjustment {
+        mask: MaskGeometry::Linear { zero_x: 0.5, zero_y: 0.125, full_x: 0.5, full_y: 0.875 },
+        ..LocalAdjustment::default()
+    };
+    let lcov = autoshade::render::mask_coverage(&ramp, &flat, autoshade::render::MaskFrame::AsRendered);
+    let column: Vec<u8> = (0..4).map(|y| lcov.get_pixel(2, y)[0]).collect();
+    assert_eq!(column, vec![0, 52, 178, 255], "the shipped ramp must span its ends exactly");
+
+    let tree = support::TempTree::new("mask-centres");
+    let mut raster = image::GrayImage::new(2, 1);
+    raster.put_pixel(0, 0, image::Luma([0]));
+    raster.put_pixel(1, 0, image::Luma([255]));
+    let raster_path = tree.path().join("two.png");
+    raster.save(&raster_path).unwrap();
+    let bitmap = LocalAdjustment {
+        mask: MaskGeometry::Bitmap { path: raster_path.to_string_lossy().into_owned() },
+        ..LocalAdjustment::default()
+    };
+    let bcov = autoshade::render::mask_coverage(&bitmap, &flat, autoshade::render::MaskFrame::AsRendered);
+    let row: Vec<u8> = (0..4).map(|x| bcov.get_pixel(x, 2)[0]).collect();
+    assert_eq!(row, vec![0, 64, 191, 255], "the bitmap must reach both ends symmetrically");
+    assert_eq!(u16::from(row[0]) + u16::from(row[3]), 255);
+    assert_eq!(u16::from(row[1]) + u16::from(row[2]), 255);
+
+    let square = DynamicImage::ImageRgb8(RgbImage::from_pixel(16, 16, Rgb([128; 3])));
+    let brush = LocalAdjustment {
+        mask: MaskGeometry::Brush {
+            name: "Brush 1".into(),
+            blend_mode: 0,
+            value: 1.0,
+            inverted: false,
+            strokes: vec![autoshade::recipe::BrushStroke {
+                value: 1.0,
+                radius: 0.25,
+                flow: 1.0,
+                center_weight: 0.5,
+                dabs: "d 0.5 0.5".into(),
+                ..autoshade::recipe::BrushStroke::default()
+            }],
+        },
+        ..LocalAdjustment::default()
+    };
+    let gcov = autoshade::render::mask_coverage(&brush, &square, autoshade::render::MaskFrame::AsRendered);
+    for i in 0..16u32 {
+        assert_eq!(gcov.get_pixel(i, 7)[0], gcov.get_pixel(15 - i, 7)[0], "the dab is not mirrored in x at {i}");
+        assert_eq!(gcov.get_pixel(7, i)[0], gcov.get_pixel(7, 15 - i)[0], "the dab is not mirrored in y at {i}");
+    }
+    assert!(gcov.get_pixel(7, 7)[0] > 230, "premise: the dab covers the centre");
+    assert_eq!(gcov.get_pixel(7, 7)[0], gcov.get_pixel(8, 8)[0], "the centre must be shared");
+    assert_eq!(gcov.get_pixel(0, 7)[0], 0, "the dab still ends");
+}
+
+#[test]
+fn each_parametric_region_slider_moves_its_own_tones_only() {
+    let ramp = DynamicImage::ImageRgb8(RgbImage::from_fn(256, 1, |x, _| Rgb([x as u8; 3])));
+    let render = |recipe: &EditRecipe| develop_preview(&ramp, recipe).to_rgb8();
+    let base = render(&EditRecipe::default());
+    let at = |img: &RgbImage, x: u32| i32::from(img.get_pixel(x, 0)[1]);
+    // A split move alone changes nothing.
+    let split_only = render(&EditRecipe { param_midtone_split: 70.0, ..EditRecipe::default() });
+    for x in [32u32, 96, 160, 224] {
+        assert!(at(&split_only, x).abs_diff(at(&base, x)) <= 1, "a split moved tone at {x}");
+    }
+    for (label, recipe, centre, far, sign) in [
+        ("shadows", EditRecipe { param_shadows: 100.0, ..EditRecipe::default() }, 32u32, 224u32, 1),
+        ("darks", EditRecipe { param_darks: 100.0, ..EditRecipe::default() }, 96, 224, 1),
+        ("lights", EditRecipe { param_lights: -100.0, ..EditRecipe::default() }, 160, 32, -1),
+        ("highlights", EditRecipe { param_highlights: -100.0, ..EditRecipe::default() }, 224, 32, -1),
+    ] {
+        let out = render(&recipe);
+        let moved = at(&out, centre) - at(&base, centre);
+        assert!(moved * sign > 5, "{label}: its own region moved {moved}");
+        assert!(at(&out, far).abs_diff(at(&base, far)) <= 3, "{label}: the far end moved");
+    }
+    // Monotone at every extreme.
+    for signs in 0..16u32 {
+        let pick = |k: u32| if (signs >> k) & 1 == 1 { 100.0 } else { -100.0 };
+        let out = render(&EditRecipe {
+            param_shadows: pick(0),
+            param_darks: pick(1),
+            param_lights: pick(2),
+            param_highlights: pick(3),
+            ..EditRecipe::default()
+        });
+        for x in 1..256 {
+            assert!(
+                at(&out, x) + 1 >= at(&out, x - 1),
+                "signs {signs:04b}: the curve inverts at {x}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_binding_white_slider_does_not_drag_the_shadow_slider_down() {
+    // Whites -100 alone closes the top interval; shadows +50 was not involved
+    // and must keep its lift. Before the per-slider limit the shadow lift
+    // rendered at 22.5 instead of 50.
+    let ramp = DynamicImage::ImageRgb8(RgbImage::from_fn(256, 1, |x, _| Rgb([x as u8; 3])));
+    let render = |shadows: f32| {
+        develop_preview(&ramp, &EditRecipe { shadows, whites: -100.0, ..EditRecipe::default() })
+            .to_rgb8()
+    };
+    let lifted = render(50.0);
+    let neutral = render(0.0);
+    let at = |img: &RgbImage| i32::from(img.get_pixel(32, 0)[1]);
+    assert!(
+        at(&lifted) - at(&neutral) > 10,
+        "the shadow lift was dragged down by the binding whites: {} against {}",
+        at(&lifted),
+        at(&neutral)
+    );
+}
