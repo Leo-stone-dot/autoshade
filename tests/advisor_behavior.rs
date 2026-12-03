@@ -495,3 +495,147 @@ fn every_tier_matches_the_sidecar_shape_the_writer_gives_it() {
         assert!(c.crs.is_owned(), "{} must carry a sidecar key", c.name);
     }
 }
+
+
+#[test]
+fn engine_carriers_never_reach_the_schema() {
+    for c in RECIPE_CONTROLS.iter().chain(LOCAL_CONTROLS.iter()) {
+        if c.shape == Shape::EngineCarrier {
+            assert!(c.engine_only, "{} is a carrier shape but not engine_only", c.name);
+        }
+        if !c.engine_only {
+            assert!(c.shape.schema().is_some(), "{} is in the schema with no shape", c.name);
+        }
+    }
+    let expected: Vec<&str> = vec![
+    "as_shot_k",
+    "as_shot_tint",
+    "auto_lateral_ca",
+    "base_curve",
+    "ca_b",
+    "ca_r",
+    // v1.5.0 put the Calibration panel, the B&W treatment and the
+    // point colours here on the parametric curve's ground;
+    // 2026-10-21 unlocked the first two (and the nine effects) as
+    // NULLABLE rows, so only the swatches remain.
+    // v1.5.0 F7, the fifth kind again — nothing to ask. A camera
+    // profile is a FILE on the photographer's machine and a Look
+    // is Adobe's own creative block; a model that named one would
+    // be naming something it cannot see and cannot check.
+    "camera_profile",
+    "color_nr",
+    "color_nr_detail",
+    "color_nr_smooth",
+    // R33 §G, a SIXTH kind and the first that is an EDIT: the
+    // model cannot state ninety-six grid vertices, and a required
+    // schema field would return an empty grid and delete a solved
+    // field on every Refine.
+    "colour_field",
+    "coord_era",
+    // v1.5.0 F6. `crop_constrain_to_warp` is a FLAG about the
+    // frame, not a look, and `upright_transform` is Adobe's own
+    // measurement of this photograph — the first kind, like
+    // `lens_profile`.
+    "crop_constrain_to_warp",
+    "defringe_green",
+    "defringe_green_hi",
+    "defringe_green_lo",
+    "defringe_purple",
+    "defringe_purple_hi",
+    "defringe_purple_lo",
+    // v1.5.0: bookkeeping about the companions above, riding a
+    // Refine with them — a model has no view on which zeros are
+    // meant.
+    "explicit_zero",
+    // v1.5.0 F8, the first kind again: a declaration ABOUT the
+    // capture's range and about the rendition it is published
+    // through, neither of which a model can see in a preview that
+    // has already been mapped into SDR.
+    "hdr_edit",
+    "hdr_max_ev",
+    // 2026-10-13: a depth map measured from this photo's pixels.
+    "lens_blur",
+    "lens_profile",
+    // v1.5.0 F5: the profile correction strengths. They scale
+    // MEASURED optics — the camera's own knots, or an Adobe `.lcp` on
+    // this machine — and the model sees a JPEG.
+    "lens_profile_distortion_scale",
+    "lens_profile_vignetting_scale",
+    // v1.5.0 F7: the creative profile's baked half. Engine-only for
+    // the same reason `camera_profile` is — Adobe's own block, not
+    // a number to ask a model for.
+    "look",
+    "nr_contrast",
+    "nr_detail",
+    // v1.5.0: the parametric curve, on the second kind's ground —
+    // a required field would return zeros over the photographer's
+    // own curve on every Refine — with the point curve as the
+    // model's own spelling of the move.
+    "param_darks",
+    "param_highlight_split",
+    "param_highlights",
+    "param_lights",
+    "param_midtone_split",
+    "param_shadow_split",
+    "param_shadows",
+    // R25 B4, the fifth kind: nothing to ask, nothing to answer.
+    "passthrough",
+    // v1.5.0 F6: Lightroom's Transform panel. Engine-only for the
+    // Calibration panel's pair of reasons — a required field would
+    // return zeros over the photographer's own keystone, and a
+    // ~1024 px preview is not where a building's verticals get
+    // judged.
+    "perspective_aspect",
+    "perspective_horizontal",
+    "perspective_rotate",
+    "perspective_scale",
+    "perspective_upright",
+    "perspective_vertical",
+    "perspective_x",
+    "perspective_y",
+    // 2026-10-01: a fill layer is pixels a model made on THIS
+    // card; a model asked to state it could only delete it.
+    "pixel_layers",
+    "point_colors",
+    // R27 adds a SIXTH kind: `quarter_turns` is the
+    // photographer's own hand on the frame. The model is shown the
+    // photo ALREADY in its display frame, so "how far should this
+    // be turned" is a question it can only answer by guessing —
+    // and a required schema field would answer 0 on every Refine,
+    // silently un-rotating the photo AND leaving the crop and the
+    // masks turned. Which way is up is a toolbar button.
+    "quarter_turns",
+    // v1.5.0 F9, the sixth kind again and the second EDIT on it:
+    // a retouch area is a geometry read off the photographer's own
+    // Lightroom file. A model cannot state where somebody else
+    // removed something, and a required field would return an
+    // empty list and delete all 121 of the library's removals on
+    // every Refine.
+    "retouch",
+    // R25 P8: `schema_era` joins for `coord_era`'s reason exactly
+    // — a declaration ABOUT the file the recipe came from, which
+    // the model has never seen and could only guess at. A wrong
+    // guess here decides whether an XMP merge strips a key or
+    // leaves it, so the guess would be a data question.
+    "schema_era",
+    "sdr_blend",
+    "sdr_brightness",
+    "sdr_clarity",
+    "sdr_contrast",
+    "sdr_highlights",
+    "sdr_shadows",
+    "sdr_whites",
+    "sharpen_detail",
+    "sharpen_mask",
+    "sharpen_radius",
+    "upright_transform",
+];
+    assert_eq!(names(&RECIPE_CONTROLS, Some(true)).into_iter().collect::<Vec<_>>(), expected);
+    for (n, _) in CARRIED_ONLY_GLOBAL {
+        assert!(global_control(n).is_some_and(|c| c.engine_only), "{n} is CarriedOnly but still in the schema");
+    }
+    assert_eq!(
+        names(&LOCAL_CONTROLS, Some(true)).into_iter().collect::<Vec<_>>(),
+        vec!["color_gains", "components", "enabled", "role"]
+    );
+}
