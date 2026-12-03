@@ -1715,3 +1715,52 @@ fn a_centred_radial_reaches_camera_raws_edge_under_lens_geometry() {
         "the radial must end where Camera Raw's does: edge {edge:.4} against {CAMERA_RAW_EDGE}"
     );
 }
+
+#[test]
+fn the_mask_warp_point_map_round_trips() {
+    use autoshade::render::{lr_mask_unwarp_norm, lr_mask_warp_norm};
+    let dims = (9504.0f32, 6336.0f32);
+    let profile = autoshade::recipe::LensProfile {
+        mask_warp: (0..16).map(|i| 1.0 - 0.05 * (i as f32 / 15.0).powi(2)).collect(),
+        mask_warp_src: autoshade::recipe::MaskWarpSource::Lcp,
+        ..autoshade::recipe::LensProfile::default()
+    };
+    let mut moved = 0.0f32;
+    for i in 0..=10 {
+        for j in 0..=10 {
+            let (nx, ny) = (i as f32 / 10.0, j as f32 / 10.0);
+            let (wx, wy) = lr_mask_warp_norm(nx, ny, dims, &profile);
+            let (bx, by) = lr_mask_unwarp_norm(wx, wy, dims, &profile);
+            assert!((bx - nx).abs() < 1e-4 && (by - ny).abs() < 1e-4, "({nx},{ny}) -> ({bx},{by})");
+            moved = moved.max(((wx - nx) * dims.0).abs());
+        }
+    }
+    assert!(moved > 50.0, "the map moved at most {moved:.1} px — it is not a warp");
+    assert_eq!(lr_mask_warp_norm(0.5, 0.5, dims, &profile), (0.5, 0.5), "the centre is a fixed point");
+}
+
+#[test]
+fn an_absent_profile_leaves_the_mask_warp_point_map_at_identity() {
+    use autoshade::render::{lr_mask_unwarp_norm, lr_mask_warp_norm};
+    let dims = (9504.0f32, 6336.0f32);
+    let absent = autoshade::recipe::LensProfile::default();
+    assert_eq!(absent.mask_warp_src, autoshade::recipe::MaskWarpSource::Absent);
+    for i in 0..=7 {
+        for j in 0..=7 {
+            let (nx, ny) = (i as f32 / 7.0, j as f32 / 7.0);
+            assert_eq!(lr_mask_warp_norm(nx, ny, dims, &absent), (nx, ny));
+            assert_eq!(lr_mask_unwarp_norm(nx, ny, dims, &absent), (nx, ny));
+        }
+    }
+    // A source that is not SOLVED cannot keep knots: the clamp drops them, so
+    // a hand-edited recipe cannot claim "fisheye refused" and still warp.
+    let mut refused = autoshade::recipe::LensProfile {
+        mask_warp_src: autoshade::recipe::MaskWarpSource::FisheyeRefused,
+        mask_warp: vec![1.02; 16],
+        ..autoshade::recipe::LensProfile::default()
+    };
+    refused.clamp();
+    assert!(refused.mask_warp.is_empty(), "an unsolved source kept knots it has no claim to");
+    assert_eq!(lr_mask_warp_norm(0.3, 0.7, dims, &refused), (0.3, 0.7));
+    assert!(autoshade::render::mask_warp_from_camera_knots(&[], dims, 16).is_empty(), "no data is not a warp of 1.0");
+}

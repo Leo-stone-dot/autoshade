@@ -4861,6 +4861,18 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 11 条留待下一批。
 
+### 第八批：掩膜 warp 点映射
+
+- `the_mask_warp_point_map_round_trips` → `rewritten`：公开
+  `lr_mask_warp_norm`/`lr_mask_unwarp_norm` 在 9504×6336 上、桶形结下：11×11 网格往返
+  误差 1e-4 内，映射至少移动 50 px，中心是不动点。把 unwarp 变成恒等即红。
+- `an_absent_profile_is_an_identity_warp_with_a_named_reason` → `rewritten`：公开两张
+  点映射上，缺席的 profile 是 8×8 网格上的恒等；未解出的来源经 `clamp` 后不保留结且仍是
+  恒等；空相机结不产生 warp。让 clamp 为未解出来源保留结即红。枚举里的说明文字是私有的，
+  不迁移。
+
+余下 9 条留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
