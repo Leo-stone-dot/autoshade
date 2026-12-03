@@ -37,8 +37,8 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，645 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、216 条 `drop`、33 条 `external-gate`、1,302 条 `open`、
-83 条 `blocked`。
+`equivalent`、1 条 `lint`、216 条 `drop`、33 条 `external-gate`、1,299 条 `open`、
+86 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5448,6 +5448,23 @@ fallback、range 与 XMP；本文件其余是私有 zone/rim/field 数学。裁�
 shrink、rim/boundary readings、quality-gate 数学、field/confidence、segmentation input
 prep、loopback arbitration、tint 读数与 pinned-field 的私有求解器断言；公开 zoned fit
 只验收 attach/refuse 的粗结果。
+
+## Fit：main fit suite（159 条）
+
+`fit/tests.rs` 是 fit 的私有求解器/校准大本营。公开 `fit_workflow` 已覆盖 identity、
+engine round trip、hazy、warm rocks、illuminant change、structure disclosure、bands
+与 calibration base 的交付结果；本文件逐条映射尚未完成，不能按批次默认 `drop`。
+
+已裁决 3 条 `blocked`：
+
+- `a_full_mode_white_balance_ships_only_where_the_target_cells_vouch_it`：公开 illuminant-change 测试覆盖 WB move；cell-vouch 限制需要能区分 vouch/refuse 的公开 fixture。
+- `hazy_to_clean_fit_stays_sane`：公开 hazy 测试覆盖交付改进；极值滑杆与 per-band 约束需要公开 fixture。
+- `foreign_hue_veto_measures_real_canyon_reconstruction`：公开 warm-rocks + hazy 覆盖交付结果；unsupported-pixel veto 需要公开反例。
+
+其余 156 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
+quantile/rank 等私有求解器与校准断言。下一步按公开 fit_workflow 的 8 条交付测试逐条
+映射；能映射的改 `rewritten`，纯私有数学 `drop`，只有公开测试确实没覆盖的产品行为
+才留 `blocked`。不在没有逐条证据时批量删除。
 
 ## 当前公开引擎基线
 

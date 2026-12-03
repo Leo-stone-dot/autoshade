@@ -1,6 +1,6 @@
 # 测试审计剩余量盘点
 
-快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1302、blocked 83、rewritten 645、drop 216、external-gate 33、lint 1、equivalent 1。
+快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1299、blocked 86、rewritten 645、drop 216、external-gate 33、lint 1、equivalent 1。
 
 生成方式：`python3 scripts/check_main_test_audit.py --allow-open --inventory`。
 本页数字以该命令的输出为准，不手改；分桶规则写在脚本的 `BUCKETS` 里。
@@ -9,7 +9,7 @@
 
 | 模块 | 剩余未完成 |
 | --- | ---: |
-| Fit/Advisor | 259 |
+| Fit/Advisor | 256 |
 | GUI | 441 |
 | Store/Pipeline/Recipe | 192 |
 | Other | 220 |
