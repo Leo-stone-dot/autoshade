@@ -4425,6 +4425,41 @@ develop 上”不可公开观测（几何路径对 Bayer 的渲染结果相同�
 
 七条 mutation 全部实测后恢复，`src/` 无 diff。
 
+余下九条是配方迁移与位移，同样只走公开入口：
+
+- `rotated_radial_mask_covers_the_rotated_pixels` → `rewritten`：
+  `a_turned_radial_mask_covers_exactly_the_turned_pixels`。201×201 上比较公开
+  `mask_coverage`：转动后的径向在 `orient_point(o, p)` 处的覆盖等于原径向在 p 处的覆盖。
+  去掉镜像的角符号反转即红。
+- `the_engine_renders_the_colour_field_after_the_masks_it_reads` → `rewritten`：
+  `a_colour_field_reads_the_luma_the_masks_produced`。遮罩把右半压进暗 bin，双 bin 场在
+  暗 bin 上 +1 EV，因此右半必须比“只有遮罩”更亮；把场挪到 `apply_masks` 之前即红。
+  私有 `apply_colour_field` 不作为 oracle 复制。
+- `a_quarter_turn_transposes_the_colour_field_and_comes_back` → `rewritten`：
+  `a_turned_colour_field_transposes_its_cells_and_comes_back`。不交换轴长即红。
+- `orient_recipe_coords_moves_geometry_and_round_trips` → `rewritten`：拆成三条——
+  `a_normal_photo_keeps_every_recipe_coordinate`（删掉 Normal 早退即红）、
+  `a_quarter_turn_moves_the_crop_to_the_hand_derived_rectangle`（crop 的 min/max 对调
+  即红）、`a_quarter_turn_and_its_inverse_restore_the_recipe`（Linear 臂强制 Rotate90
+  即红）。
+- `the_straightened_frame_turns_with_the_photo` → `rewritten`：
+  `the_straightened_frame_is_symmetric_under_a_dimension_swap`。把 thin 分支收成单臂即红。
+- `the_straighten_angle_reverses_only_under_a_mirror` → `rewritten`：
+  `only_a_mirror_reverses_the_straighten_angle`。删掉镜像取负即红。
+- `raster_masks_are_left_for_their_owner_to_rewrite` → `rewritten`：
+  `a_raster_mask_path_survives_turns_and_translations`。把 Bitmap 算进可转动坐标即红。
+- `shift_recipe_coords_moves_every_carrier_and_round_trips` → `rewritten`：拆成三条——
+  `a_translation_moves_every_coordinate_carrier_and_keeps_every_length`（top 用 du 平移
+  即红）、`a_translation_moves_brush_dabs_and_resamples_the_colour_field`（跳过 brush
+  重写即红）、`a_translation_round_trips_on_lightrooms_decimal_grid`（range 点只在正向
+  平移即红）。
+- `a_raster_shift_reads_the_picture_where_it_came_from` → `rewritten`：
+  `a_raster_shift_reads_the_picture_where_it_came_from`。整数平移、边缘延续、半像素
+  混合与零平移恒等四条。
+
+至此 `src/render/tests/orientation_and_shift.rs` 的 16 个 main cases 全部裁决：16 条
+`rewritten`，0 条 `open`。`tests/orientation_behavior.rs` 共 20 条公开行为测试。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
