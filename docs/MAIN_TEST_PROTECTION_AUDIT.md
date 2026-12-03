@@ -4460,6 +4460,47 @@ develop 上”不可公开观测（几何路径对 Bayer 的渲染结果相同�
 至此 `src/render/tests/orientation_and_shift.rs` 的 16 个 main cases 全部裁决：16 条
 `rewritten`，0 条 `open`。`tests/orientation_behavior.rs` 共 20 条公开行为测试。
 
+## Render：径向、位图蒙版与光栅工具
+
+`src/render/tests/radial_and_bitmap_masks.rs` 的 18 条里，2 条此前已改写；本轮把余下 16 条
+全部裁决（14 `rewritten`、2 `drop`），落到 `tests/mask_behavior.rs` 的 14 条公开测试。
+
+- `bitmap_masks_gate_by_the_raster_and_fail_inert` → `rewritten`：白半边亮、黑半边不动；
+  丢文件时预览臂保持原样（导出臂则拒绝，见下）。把 Bitmap 覆盖改成恒为 1 即红。
+- `the_pure_pixel_preview_arm_states_that_it_has_no_photograph` → `rewritten`：公开
+  `develop_preview_with` + `Collector`，死光栅只披露一行，subject 是 `PixelOnly`，
+  渲染文本不带归属。把该臂绑到 `Subject::Run` 即红。
+- `the_radial_falloff_reproduces_the_measured_alpha_table` → `rewritten`：通过公开
+  `mask_coverage` 读 187 个已发表 α(ρ) 值；501×501 帧按“一个 0.05 步长 = 8 像素”对齐，
+  实测最大偏差 0.0023，门限 0.003。羽化梯子整体挪一档即红。
+- `the_radial_falloff_table_is_the_generated_artefact` → `drop`：对私有常量做 FNV 摘要，
+  钉的是实现产物的字节，值等价的重新生成也会红；它守护的产品主张由上面那条执行。
+- `the_radial_falloff_beats_the_refuted_ramp_on_every_feather` → `drop`：比较对象是已经
+  不在产品里的旧定律，保留等于在测试里重写它；剩余主张由 α 剖面测试执行。
+- `radial_feather_zero_is_an_exact_hard_edge` → `rewritten`：边界落在像素中心，中心满、
+  边界 0，相邻极小羽化相差不超过 5 码。让 f=0 读表即红。
+- `the_radial_falloff_holds_its_structural_invariants` → `rewritten`：中心恒满、支撑在
+  d≈1.9 与帧边前耗尽、沿 ρ 不回升、椭圆内部羽化单调。把表索引下限改成 0.5 即红。
+- `the_radial_polarity_truth_table_is_closed_on_all_four_cells` → `rewritten`：四格
+  (flipped, inverted) 的明暗方向。去掉径向自身的反转即红。
+- `radial_roundness_is_a_documented_no_op` → `rewritten`：六个 roundness 值下覆盖逐字节
+  相同。让 roundness 缩放椭圆即红。
+- `mask_components_compose_add_subtract_intersect` → `rewritten`：Add 是并集屏、
+  Subtract 挖、Intersect 取交（2 码内），且分量顺序是语义。Add 换成 max 即红；三种模式
+  全按 max 折叠时顺序测试红。
+- `an_inverted_component_without_its_raster_covers_nothing` 与
+  `a_missing_component_raster_makes_the_whole_adjustment_inert` → `rewritten`：公开路径
+  上丢一个分量光栅就是“不出片”——渲染按名字拒绝、覆盖全 0、导出不写文件。关掉严格拒绝
+  即红。
+- `morph_mask_grows_and_shrinks_by_the_given_radius` → `rewritten`：半径固定为 1 即红。
+- `refine_mask_guided_snaps_a_soft_boundary_onto_the_guide_edge` → `rewritten`：把 eps
+  强制成 1e6（退化成方框模糊）即红。
+- `dead_bitmap_rasters_reports_only_unloadable_geometries` → `rewritten`：把所有光栅都
+  报成死即红。
+- `open_mask_bounded_refuses_oversized_headers` → `rewritten`：关掉尺寸门禁即红。
+
+至此该文件 18 个 main cases 全部裁决：16 条 `rewritten`、2 条 `drop`、0 条 `open`。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
