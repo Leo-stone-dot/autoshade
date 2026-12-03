@@ -94,18 +94,92 @@ fn chart(w: u32, h: u32, kv: f32, kh: f32, vertical: bool) -> DynamicImage {
 
 fn mean_period(img: &DynamicImage, y: u32) -> f32 {
     let luma = img.to_luma8();
-    let mut edges = Vec::new();
-    for x in 1..luma.width() {
-        if luma.get_pixel(x - 1, y)[0] < 128 && luma.get_pixel(x, y)[0] >= 128 {
-            edges.push(x as f32);
-        }
-    }
+    let edges = rising_edges(&luma, y);
     assert!(edges.len() >= 4, "row {y} must show at least four bars: {}", edges.len());
     (edges.last().unwrap() - edges.first().unwrap()) / (edges.len() - 1) as f32
 }
 
 fn convergence(img: &DynamicImage) -> f32 {
     (mean_period(img, 40) / mean_period(img, 216) - 1.0).abs()
+}
+
+fn rising_edges(luma: &image::GrayImage, y: u32) -> Vec<f32> {
+    let mut edges = Vec::new();
+    for x in 1..luma.width() {
+        if luma.get_pixel(x - 1, y)[0] < 128 && luma.get_pixel(x, y)[0] >= 128 {
+            edges.push(x as f32);
+        }
+    }
+    edges
+}
+
+/// A bar chart with a pixel-rigid turn and, optionally, a vertical keystone.
+fn chart_turned(w: u32, h: u32, kv: f32, turn_deg: f32, period: f32) -> DynamicImage {
+    let (s, c) = turn_deg.to_radians().sin_cos();
+    let aspect = (w - 1) as f32 / (h - 1) as f32;
+    DynamicImage::ImageRgb8(ImageBuffer::from_fn(w, h, |x, y| {
+        let xd = x as f32 / (w - 1) as f32 - 0.5;
+        let yd = y as f32 / (h - 1) as f32 - 0.5;
+        // Inverse of turn ∘ keystone: undo the turn, then the keystone.
+        let x1 = c * xd + (s / aspect) * yd;
+        let y1 = -s * aspect * xd + c * yd;
+        let (xs, _ys) = if kv != 0.0 {
+            let d = 1.0 - kv * y1;
+            (x1 / d, y1 / d)
+        } else {
+            (x1, y1)
+        };
+        let t = xs + 0.5;
+        let v = if (0.0..=1.0).contains(&t) {
+            0.5 + 0.4 * (t / period * std::f32::consts::TAU).sin()
+        } else {
+            0.5
+        };
+        Rgb([(v * 255.0).round() as u8; 3])
+    }))
+}
+
+/// dx/dy of one tracked bar edge, the pixel-space tilt. Tracking the same edge
+/// row by row keeps this independent of the bar period, which a keystone
+/// changes from top to bottom.
+fn bar_slope(img: &DynamicImage) -> f32 {
+    let luma = img.to_luma8();
+    let mid = luma.height() / 2;
+    let target = luma.width() as f32 / 2.0;
+    let edges = rising_edges(&luma, mid);
+    assert!(!edges.is_empty(), "the mid row must show a bar edge");
+    let start = *edges
+        .iter()
+        .min_by(|a, b| (**a - target).abs().partial_cmp(&(**b - target).abs()).unwrap())
+        .unwrap();
+    let mut points = vec![(mid as f64, start as f64)];
+    for direction in [-1i32, 1] {
+        let mut previous = start;
+        let mut y = mid as i32 + direction;
+        while (0..luma.height() as i32).contains(&y) {
+            let edges = rising_edges(&luma, y as u32);
+            if edges.is_empty() {
+                break;
+            }
+            let next = *edges
+                .iter()
+                .min_by(|a, b| (**a - previous).abs().partial_cmp(&(**b - previous).abs()).unwrap())
+                .unwrap();
+            if (next - previous).abs() > 8.0 {
+                break;
+            }
+            points.push((y as f64, next as f64));
+            previous = next;
+            y += direction;
+        }
+    }
+    assert!(points.len() > 20, "the bar must be trackable across rows");
+    let n = points.len() as f64;
+    let mean_y = points.iter().map(|p| p.0).sum::<f64>() / n;
+    let mean_x = points.iter().map(|p| p.1).sum::<f64>() / n;
+    let numerator: f64 = points.iter().map(|p| (p.1 - mean_x) * (p.0 - mean_y)).sum();
+    let denominator: f64 = points.iter().map(|p| (p.0 - mean_y).powi(2)).sum();
+    (numerator / denominator) as f32
 }
 
 fn picture_width_at(img: &DynamicImage, y: u32) -> u32 {
@@ -542,4 +616,56 @@ fn an_identity_matrix_at_mode_four_falls_through_to_the_solver() {
         convergence(&out) < convergence(&src) * 0.5,
         "the fall-through must actually correct the chart"
     );
+}
+
+#[test]
+fn level_turns_a_turned_chart_without_removing_its_keystone() {
+    let src = chart_turned(256, 256, 0.45, 4.0, 0.125);
+    let before_tilt = bar_slope(&src);
+    let before_convergence = convergence(&src);
+    assert!(before_tilt.abs() > 0.04, "premise: the chart is turned ({before_tilt})");
+    assert!(before_convergence > 0.15, "premise: the chart is keystoned ({before_convergence})");
+    let out = render(
+        &src,
+        &EditRecipe { perspective_upright: 2.0, ..Default::default() },
+    );
+    let after_tilt = bar_slope(&out);
+    assert!(after_tilt.abs() < 0.01, "Level must level the frame: {after_tilt}");
+    assert!(
+        convergence(&out) > before_convergence * 0.5,
+        "Level must leave the photograph's keystone alone: {} vs {before_convergence}",
+        convergence(&out)
+    );
+}
+
+#[test]
+fn level_on_a_three_by_two_frame_keeps_right_angles_right() {
+    let src = chart_turned(384, 256, 0.0, 4.0, 0.125);
+    let before = bar_slope(&src);
+    assert!(before.abs() > 0.04, "premise: the 3:2 chart is turned ({before})");
+    let out = render(
+        &src,
+        &EditRecipe { perspective_upright: 2.0, ..Default::default() },
+    );
+    let after = bar_slope(&out);
+    assert!(after.abs() < 0.01, "Level must be rigid in pixels on a 3:2 frame: {after}");
+}
+
+#[test]
+fn full_squares_a_turned_keystone_with_no_residual_convergence() {
+    let src = chart_turned(384, 256, 0.35, 6.0, 0.125);
+    let before_convergence = convergence(&src);
+    let before_tilt = bar_slope(&src);
+    assert!(before_convergence > 0.1, "premise: the chart converges ({before_convergence})");
+    assert!(before_tilt.abs() > 0.04, "premise: the chart is turned ({before_tilt})");
+    let out = render(
+        &src,
+        &EditRecipe { perspective_upright: 4.0, ..Default::default() },
+    );
+    assert!(
+        convergence(&out) < before_convergence * 0.05,
+        "Full must remove the convergence: {before_convergence} -> {}",
+        convergence(&out)
+    );
+    assert!(bar_slope(&out).abs() < 0.015, "Full must level the turn: {}", bar_slope(&out));
 }

@@ -33,8 +33,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，587 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、33 条 `drop`、18 条 `external-gate`、1,641 条 `open`。
+当前校验结果：2,281 行与 main snapshot 精确一致，589 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、33 条 `drop`、18 条 `external-gate`、1,639 条 `open`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -4946,18 +4946,18 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 | `constrain_crop_shrinks_until_it_fits_and_is_silent_when_it_already_does` | `rewritten` | 滑动帧缩到交付 crop 无 void；已在内部的 crop 尺寸不变 |
 | `the_solver_undoes_a_keystone_it_did_not_put_there` | `rewritten` | `vertical_upright_squares_a_converging_chart`：公开 Vertical 把收敛 chart 的条周期比拉回 1 附近 |
 | `full_and_auto_differ_by_the_damping_and_guided_is_refused` | `rewritten` | Auto 收敛量小于 Full 但大于零；Guided 无矩阵不动作 |
-| `level_turns_the_frame_and_leaves_its_shape_alone` | `open` | 需要转过且带 keystone 的 chart |
+| `level_turns_the_frame_and_leaves_its_shape_alone` | `rewritten` | Level 消除 4° 倾斜，同时保留超过一半的 keystone 收敛 |
 | `a_picture_that_states_no_lines_is_refused_rather_than_warped` | `rewritten` | 平坦帧与平行条都原样返回；帧内消失点/短 buffer 是私有输入形状，公开 recipe 无法设置 |
 | `the_stage_composes_upright_before_the_sliders_and_says_nothing_at_rest` | `rewritten` | 平移 Upright 后接 Scale 落在 0.3 幅宽，证明 Upright 先跑；neutral 逐字节相同 |
 | `a_map_that_cannot_cover_the_frame_is_refused_rather_than_zoomed_forever` | `drop` | `fill_the_frame` 私有，solver 不会交出滑动 map；公开 Offset 的 void 行为已由 `an_offset_slides_the_picture_and_writes_a_white_void` 执行 |
 | `the_inverse_is_an_inverse_and_a_degenerate_map_has_none` | `rewritten` | 零 Scale 原样返回；每次交付 warp 都走 inverse，inverse 错会移动探针 |
 | `vertical_with_no_vertical_point_is_refused_not_answered_sideways` | `rewritten` | 水平条经 Vertical 原样返回，经 Full 则退化到唯一的水平点并产生 warp |
-| `level_on_a_three_by_two_frame_keeps_right_angles_right` | `open` | 需要 3:2 转过 chart 经公开 solver |
+| `level_on_a_three_by_two_frame_keeps_right_angles_right` | `rewritten` | 3:2 chart 转 4° 后 Level 把跟踪条边的斜率压到 0.01 以下，证明像素空间刚性 |
 | `the_keystone_row_converges_the_turned_points_not_the_unturned_ones` | `drop` | 只能调用私有 `null_row_through`/`turned`；端到端行为是仍 open 的 turned-keystone solver case |
-| `full_squares_a_turned_keystone_with_no_residual_convergence` | `open` | 需要转过且带 keystone 的 chart 经公开 solver |
+| `full_squares_a_turned_keystone_with_no_residual_convergence` | `open` | 端到端收敛与水平已覆盖；但“keystone row 使用转过后的点”这一 mutation 在公开探针下存活，私有 row 不变量无法公开区分 |
 | `a_smallest_eigenvalue_a_hair_below_zero_is_rounding_not_a_refusal` | `drop` | 私有 `vanishing_point_of` 的对角 Gram 矩阵，公开输入无法设置；公开拒绝已由平坦/平行 case 执行 |
 
-本批裁决：13 `rewritten`、3 `open`、3 `drop`。
+本批裁决：15 `rewritten`、1 `open`、3 `drop`。
 
 Mutation 证据（每条均先确认对应 case 红，恢复后 `src/` 无 diff）：
 
@@ -4973,6 +4973,10 @@ Mutation 证据（每条均先确认对应 case 红，恢复后 `src/` 无 diff�
 - Auto 去掉 `AUTO_DAMP` → `full_removes_more_convergence_than_auto_but_auto_still_moves` 红；
 - Vertical 在无垂直点时改用水平点 → `vertical_with_no_vertical_point_is_left_untouched_while_full_degrades` 红；
 - `upright_from_sidecar` 接受 identity → `an_identity_matrix_at_mode_four_falls_through_to_the_solver` 红。
+- Level 落进 keystone 分支 → `level_turns_a_turned_chart_without_removing_its_keystone` 红；
+- Level 用普通 box 旋转（去掉 `/aspect` 与 `*aspect`）→ `level_on_a_three_by_two_frame_keeps_right_angles_right` 红。
+
+存活的 mutation：把 `pv/ph` 的 `turned()` 去掉后，`full_squares_a_turned_keystone_with_no_residual_convergence` 仍绿。端到端的条周期比与条边斜率无法区分“row 从转过点构造”与“row 从未转点构造”；main 的专用断言直接调用私有 `null_row_through`/`turned`，不迁移。该 case 保持 `open`，不声称已杀。
 
 运行：`cargo test --locked --test perspective_behavior`。
 
