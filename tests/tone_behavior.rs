@@ -425,3 +425,134 @@ fn a_binding_white_slider_does_not_drag_the_shadow_slider_down() {
         at(&neutral)
     );
 }
+
+#[test]
+fn calibration_turns_its_own_primary_and_keeps_grey_grey() {
+    let chroma = |p: [u8; 3]| i32::from(p[0].max(p[1]).max(p[2]) - p[0].min(p[1]).min(p[2]));
+    for value in [100.0f32, -100.0] {
+        for patch in [51u8, 128, 230] {
+            let recipe = EditRecipe { cal_red_hue: value, cal_blue_sat: value, ..EditRecipe::default() };
+            let out = render_one(&recipe, [patch; 3]);
+            assert!(chroma(out) <= 2, "a grey became coloured under calibration: {out:?}");
+            assert!(out[1].abs_diff(patch) <= 2, "a grey shifted under calibration: {out:?}");
+        }
+    }
+    let red = render_one(&EditRecipe { cal_red_hue: 100.0, ..EditRecipe::default() }, [204, 51, 51]);
+    assert!(red[1] > red[2] + 5, "red hue + must turn red toward yellow: {red:?}");
+    let red = render_one(&EditRecipe { cal_red_hue: -100.0, ..EditRecipe::default() }, [204, 51, 51]);
+    assert!(red[2] > red[1] + 5, "red hue - must turn red toward magenta: {red:?}");
+    let green = render_one(&EditRecipe { cal_green_hue: 100.0, ..EditRecipe::default() }, [51, 204, 51]);
+    assert!(green[2] > green[0] + 5, "green hue + must turn green toward cyan: {green:?}");
+    let blue = render_one(&EditRecipe { cal_blue_hue: 100.0, ..EditRecipe::default() }, [51, 51, 204]);
+    assert!(blue[0] > blue[1] + 5, "blue hue + must turn blue toward magenta: {blue:?}");
+    let plain = render_one(&EditRecipe::default(), [204, 51, 51]);
+    let saturated = render_one(&EditRecipe { cal_red_sat: 100.0, ..EditRecipe::default() }, [204, 51, 51]);
+    assert!(chroma(saturated) > chroma(plain) + 5, "red saturation + must add chroma");
+    let dark = render_one(&EditRecipe { cal_shadow_tint: 100.0, ..EditRecipe::default() }, [38; 3]);
+    assert!(dark[0] > dark[1] + 3 && dark[2] > dark[1] + 3, "+ must tint shadows magenta: {dark:?}");
+    let light = render_one(&EditRecipe { cal_shadow_tint: 100.0, ..EditRecipe::default() }, [230; 3]);
+    assert!(chroma(light) <= 2, "a light grey is not a shadow: {light:?}");
+    assert_eq!(render_one(&EditRecipe::default(), [204, 51, 51]), plain, "no slider, no stage");
+}
+
+#[test]
+fn black_and_white_mixes_by_band_and_still_takes_toning() {
+    let frame = RgbImage::from_fn(4, 1, |x, _| match x {
+        0 => Rgb([204, 51, 51]),
+        1 => Rgb([51, 77, 204]),
+        2 => Rgb([128, 128, 128]),
+        _ => Rgb([77, 179, 51]),
+    });
+    let source = DynamicImage::ImageRgb8(frame);
+    let run = |recipe: &EditRecipe| develop_preview(&source, recipe).to_rgb8();
+    let chroma = |p: image::Rgb<u8>| i32::from(p[0].max(p[1]).max(p[2]) - p[0].min(p[1]).min(p[2]));
+    let bw = EditRecipe { convert_to_grayscale: true, ..EditRecipe::default() };
+    let flat = run(&bw);
+    for (x, _, p) in flat.enumerate_pixels() {
+        assert!(chroma(*p) <= 2, "black and white left colour at {x}: {p:?}");
+    }
+    assert!(flat.get_pixel(2, 0)[0].abs_diff(128) <= 3, "a grey keeps its value");
+    let lighter = run(&EditRecipe { gray_red: 100.0, ..bw.clone() });
+    assert!(lighter.get_pixel(0, 0)[0] > flat.get_pixel(0, 0)[0] + 10, "red +100 must lighten the red");
+    for x in 1..4 {
+        assert!(
+            lighter.get_pixel(x, 0)[0].abs_diff(flat.get_pixel(x, 0)[0]) <= 1,
+            "red +100 moved pixel {x}"
+        );
+    }
+    let hsl = run(&EditRecipe {
+        hsl: autoshade::recipe::Hsl { luminance: [100.0; 8], ..Default::default() },
+        ..bw.clone()
+    });
+    assert_eq!(hsl.as_raw(), flat.as_raw(), "the colour mixer does not act in black and white");
+    let plain = run(&EditRecipe { gray_red: 100.0, ..EditRecipe::default() });
+    assert_eq!(plain.as_raw(), source.to_rgb8().as_raw(), "a mixer is not a treatment");
+    let graded = run(&EditRecipe {
+        color_grade: ColorGrade { shadow_hue: 30.0, shadow_sat: 60.0, ..ColorGrade::default() },
+        ..bw.clone()
+    });
+    assert!(chroma(*graded.get_pixel(1, 0)) > 3, "the grade must tone the grey");
+    let curved = run(&EditRecipe {
+        red_curve: vec![
+            CurvePoint { input: 0, output: 0 },
+            CurvePoint { input: 128, output: 160 },
+            CurvePoint { input: 255, output: 255 },
+        ],
+        ..bw.clone()
+    });
+    let c = *curved.get_pixel(2, 0);
+    assert!(c[0] > c[1] + 5, "a red-channel curve must tone the grey: {c:?}");
+    let saturated = run(&EditRecipe { saturation: 100.0, ..bw });
+    assert_eq!(saturated.as_raw(), flat.as_raw(), "Saturation has no colour to move in black and white");
+}
+
+#[test]
+fn the_point_colour_eyedropper_samples_the_frame_the_point_colours_see() {
+    let frame: Vec<[u8; 3]> = (0..64)
+        .map(|i| {
+            let t = i as f32 / 63.0;
+            [
+                (0.2 + 0.6 * t) * 255.0,
+                (0.5 - 0.3 * t) * 255.0,
+                (0.3 + 0.2 * (t * 7.0).sin().abs()) * 255.0,
+            ]
+            .map(|v| v.round() as u8)
+        })
+        .collect();
+    let source = DynamicImage::ImageRgb8(RgbImage::from_fn(8, 8, |x, y| {
+        Rgb(frame[(y * 8 + x) as usize])
+    }));
+    let upstream = EditRecipe {
+        exposure_ev: 0.3,
+        hsl: autoshade::recipe::Hsl { hue: [40.0; 8], ..Default::default() },
+        ..EditRecipe::default()
+    };
+    let downstream = EditRecipe {
+        color_grade: ColorGrade { shadow_hue: 200.0, shadow_sat: 80.0, ..ColorGrade::default() },
+        clarity: 60.0,
+        texture: 40.0,
+        saturation: 70.0,
+        vibrance: -50.0,
+        ..upstream.clone()
+    };
+    let swatch = |recipe: &EditRecipe| {
+        let sampled = autoshade::render::develop_preview(
+            &source,
+            &autoshade::render::point_color_sampling_recipe(recipe),
+        )
+        .to_rgb8();
+        let p = sampled.get_pixel(1, 1);
+        autoshade::render::point_color_at([
+            f32::from(p[0]) / 255.0,
+            f32::from(p[1]) / 255.0,
+            f32::from(p[2]) / 255.0,
+        ])
+    };
+    let quiet = swatch(&upstream).expect("the sampled colour has a swatch");
+    assert_eq!(
+        swatch(&downstream),
+        Some(quiet.clone()),
+        "the stages after the point colours are not in the sample"
+    );
+    assert_ne!(swatch(&EditRecipe::default()), Some(quiet), "the stages before them are");
+}

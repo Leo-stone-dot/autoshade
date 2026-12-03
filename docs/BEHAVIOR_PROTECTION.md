@@ -276,6 +276,7 @@
 - 未被单层 mutant 翻动的两条：退化裁剪（recipe 夹取、`apply_crop` 守卫与 image 边界三重决定）与导出失败后的暂存清理（`durable_replace` 自己会删），已记录为「多重守卫」而非声称已杀。
 - 过曝配方与点曲线：tone LUT 乘 0.7、tone 改成逐通道、红曲线串到绿通道，分别让 `a_tempered_recipe_keeps_foam_light_and_water_turquoise` 与 `an_overcooked_tone_curve_stays_monotone_and_keeps_the_midtones_apart`、`aggressive_highlights_do_not_grey_saturated_water`、`a_red_point_curve_moves_red_only_and_naming_a_profile_changes_nothing` 红。均已恢复。
 - 采样与参数曲线：`MASK_SAMPLE_CENTRE` 改成 0、参数区域索引反转、逐滑杆 λ 换成单一 λ，分别让 `every_mask_family_samples_at_pixel_centres`、`each_parametric_region_slider_moves_its_own_tones_only`、`a_binding_white_slider_does_not_drag_the_shadow_slider_down` 红。均已恢复。
+- 校准、黑白与吸管：色相转角取反、混色器脱离黑白开关、采样配方保留下游饱和度，分别让 `calibration_turns_its_own_primary_and_keeps_grey_grey`、`black_and_white_mixes_by_band_and_still_takes_toning`、`the_point_colour_eyedropper_samples_the_frame_the_point_colours_see` 红。均已恢复。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 

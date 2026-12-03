@@ -4595,6 +4595,22 @@ tone LUT 单调、强高光保饱和、点曲线单一法则）留待下一批�
 
 至此 `tone_and_colour.rs` 的 21 条中已裁决 14 条，剩 3 条：校准原色、黑白混合、点色吸管。
 
+### 第四批：校准、黑白与吸管
+
+- `calibration_turns_its_own_primary_and_keeps_grey_grey` → `rewritten`：公开
+  `develop_preview` 上灰阶在所有原色滑杆两端保持中性；红 + 转向黄、红 − 转向洋红、
+  绿 + 转向青、蓝 + 转向洋红；红饱和度加彩度；阴影着色把暗灰染洋红而亮灰不动；
+  全零时整段不跑。把色相转角取反即红。
+- `black_and_white_mixes_by_band_and_still_takes_toning` → `rewritten`：每像素变灰、
+  灰保持亮度、红带只提亮红像素、彩色混色器与饱和度在黑白下不动作、没有黑白开关的混色器
+  不算处理，而色彩分级与红通道曲线仍能给灰上色。让混色器脱离黑白开关生效即红。
+- `the_point_color_eyedropper_samples_the_frame_the_point_colours_see` → `rewritten`：
+  公开 `point_color_sampling_recipe` + `point_color_at`，下游的分级/饱和/清晰度/纹理
+  不改变取到的色板，上游的曝光与 HSL 会。让采样配方保留饱和度即红。
+
+至此 `src/render/tests/tone_and_colour.rs` 的 21 个 main cases 全部裁决：17 条
+`rewritten`、4 条此前已改写，0 条 `open`。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
