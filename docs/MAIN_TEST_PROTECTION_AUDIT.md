@@ -37,7 +37,7 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，649 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、238 条 `drop`、36 条 `external-gate`、1,254 条 `open`、
+`equivalent`、1 条 `lint`、266 条 `drop`、36 条 `external-gate`、1,226 条 `open`、
 102 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
@@ -5477,13 +5477,13 @@ engine round trip、hazy、warm rocks、illuminant change、structure disclosure
 - `confidence_tracks_measured_error_under_the_strength_cap`：confidence 应随 measured error 并受 cap；需要公开 fixture。
 - `robust_rejection_reaches_the_disclosure`：robust rejection 应带百分比进 note；需要公开 fixture。
 
-已裁决 22 条 `drop`：前三条是私有 budget/estimator；另加 `a_sliver_the_other_way_does_not_veto_the_white_balance`、`the_white_balance_takes_only_the_colour_change_every_tonal_region_shares`、`global_cast_is_measured_when_every_band_is_one_sided_and_consistent`、`opposed_band_rotation_is_still_withheld`、`cast_ratio_is_pinned_to_head_at_default`、`wb_rotation_budget_opens_linearly_with_strength`、`synthetic_full_region_wb_rotation_exceeds_seventy_percent_budget`、`the_joint_veto_is_wired_at_both_terminal_sites`（源码扫描）、`a_flat_side_reads_through_the_energy_term_alone`、`an_hsl_move_is_not_a_detail_only_companion`、`unsupported_knots_cannot_pull_the_solve`、`the_spline_refinement_follows_a_bend_the_knots_cannot_see`、`robust_regression_downweights_invented_target_content`、`the_fit_models_the_same_weighted_engine_it_renders_against`、`content_divergence_is_calibrated_on_every_shipped_showcase_asset`、`the_coarse_reading_is_a_second_scale_not_a_more_forgiving_one`、`same_content_evidence_diagnosis_reports_cornwall_support_and_terminal_readings`、`the_field_remap_is_identity_under_an_identity_field`、`a_confident_shift_field_recovers_the_pairs_the_shift_broke`。
+已裁决 50 条 `drop`：前三条是私有 budget/estimator；另加 `a_sliver_the_other_way_does_not_veto_the_white_balance`、`the_white_balance_takes_only_the_colour_change_every_tonal_region_shares`、`global_cast_is_measured_when_every_band_is_one_sided_and_consistent`、`opposed_band_rotation_is_still_withheld`、`cast_ratio_is_pinned_to_head_at_default`、`wb_rotation_budget_opens_linearly_with_strength`、`synthetic_full_region_wb_rotation_exceeds_seventy_percent_budget`、`the_joint_veto_is_wired_at_both_terminal_sites`（源码扫描）、`a_flat_side_reads_through_the_energy_term_alone`、`an_hsl_move_is_not_a_detail_only_companion`、`unsupported_knots_cannot_pull_the_solve`、`the_spline_refinement_follows_a_bend_the_knots_cannot_see`、`robust_regression_downweights_invented_target_content`、`the_fit_models_the_same_weighted_engine_it_renders_against`、`content_divergence_is_calibrated_on_every_shipped_showcase_asset`、`the_coarse_reading_is_a_second_scale_not_a_more_forgiving_one`、`same_content_evidence_diagnosis_reports_cornwall_support_and_terminal_readings`、`the_field_remap_is_identity_under_an_identity_field`、`a_confident_shift_field_recovers_the_pairs_the_shift_broke`，以及 28 条 CDF/quantile/rank/evidence-geometry/projection-search/rotation-gate/calibration-budget 私有数学（见 TSV）。
 
 3 条 `external-gate`：`a_rescore_measures_against_the_base_the_caller_names`、`p36_fixture_recovers_the_lightroom_exposure_anchor`、`p36_full_rescore_round_trip_keeps_structural_evidence_absent`（calibration corpus）。
 
 已迁移 4 条 `rewritten`：`evidence_gating_does_not_regress_any_shipped_showcase_pair` → `evidence_gating_does_not_regress_the_shipped_showcase_panels`；`the_provider_is_consulted_only_on_a_content_divergent_pair` → 同名公开测试；`an_atmosphere_report_states_the_population_its_white_balance_came_from` → 同名公开测试；`ordinary_same_content_roundtrip_remains_in_full_fit_mode` → `ordinary_same_content_relight_remains_in_full_fit_mode`。Mutation：provider 门从 `mode == Atmosphere` 改成恒真 → provider 测试红；Atmosphere population note 改成 UNPAIRED → atmosphere 测试红；两次恢复后 `src/` 均无 diff。
 
-其余 111 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
+其余 83 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
 quantile/rank 等私有求解器与校准断言。下一步按公开 fit_workflow 的 8 条交付测试逐条
 映射；能映射的改 `rewritten`，纯私有数学 `drop`，只有公开测试确实没覆盖的产品行为
 才留 `blocked`。不在没有逐条证据时批量删除。

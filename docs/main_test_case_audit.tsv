@@ -1054,60 +1054,60 @@ src/fit/tests.rs	3113	atmosphere_rationale_names_unrecoverable_structure_and_dis
 src/fit/tests.rs	3136	identity_fit_is_near_neutral	4	explicit-or-feature	rewritten	tests/fit_workflow.rs::an_identity_pair_delivers_a_neutral_fit_without_a_terminal_reset	The public fit workflow asserts neutral delivered pixels and no terminal-reset rationale.
 src/fit/tests.rs	3166	roundtrip_recovers_tone_and_saturation	5	explicit-or-feature	rewritten	tests/fit_workflow.rs::fitting_an_engine_render_reproduces_its_delivered_look	The public fit workflow asserts the fitted preview reproduces the engine-delivered look.
 src/fit/tests.rs	3198	hazy_to_clean_fit_stays_sane	7	explicit-or-feature	blocked		Public fitting_a_hazy_render_removes_most_of_the_visible_gap covers the delivered improvement; the extreme-slider and per-band constraints need a public fixture.
-src/fit/tests.rs	3358	a_rehued_bright_grey_band_falls_back_to_full_cdfs	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	3403	a_uniformly_inflated_neutral_class_keeps_the_gate	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	3358	a_rehued_bright_grey_band_falls_back_to_full_cdfs	4	explicit-or-feature	drop		Private CDF fallback math.
+src/fit/tests.rs	3403	a_uniformly_inflated_neutral_class_keeps_the_gate	2	explicit-or-feature	drop		Private neutral-class gate math.
 src/fit/tests.rs	3445	the_haze_pairs_broken_identification_falls_back_and_still_fits	2	explicit-or-feature	rewritten	tests/fit_workflow.rs::fitting_a_hazy_render_removes_most_of_the_visible_gap	The public fit workflow asserts a hazy delivery that closes most of the visible gap.
-src/fit/tests.rs	3485	matched_neutral_members_keep_the_gate	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	3505	residual_knots_stay_dense_in_the_curve_input_space	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	3485	matched_neutral_members_keep_the_gate	2	explicit-or-feature	drop		Private neutral-member gate math.
+src/fit/tests.rs	3505	residual_knots_stay_dense_in_the_curve_input_space	2	explicit-or-feature	drop		Private residual-curve knot spacing.
 src/fit/tests.rs	3550	foreign_hue_veto_measures_real_canyon_reconstruction	10	explicit-or-feature	blocked		Public warm-rocks and hazy tests cover the delivered result; the unsupported-pixel veto needs a public counterexample.
 src/fit/tests.rs	3686	warm_rock_cast_must_not_violet_the_pale_sky	3	explicit-or-feature	rewritten	tests/fit_workflow.rs::fitting_warm_rocks_does_not_turn_the_unchanged_sky_purple	The public fit workflow asserts the unchanged sky does not turn purple.
 src/fit/tests.rs	3782	cast_must_not_rotate_the_sky_into_a_target_native_hue	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	4085	cast_curves_that_fan_a_coherent_sky_are_shrunk_not_shipped	19	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	4215	a_projection_that_cannot_clear_the_target_leaves_the_refusal_standing	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	4261	the_projected_fan_grows_with_t	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	4309	the_bottom_of_the_projection_path_is_one_curve_then_none	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	4261	the_projected_fan_grows_with_t	2	explicit-or-feature	drop		Private projection path math.
+src/fit/tests.rs	4309	the_bottom_of_the_projection_path_is_one_curve_then_none	9	explicit-or-feature	drop		Private projection path math.
 src/fit/tests.rs	4389	a_rescored_projection_carries_its_own_readings_back	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	4445	a_projection_worth_less_than_the_fits_own_quantisation_is_not_shipped	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	4494	the_projection_is_deterministic_and_idempotent	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	4494	the_projection_is_deterministic_and_idempotent	5	explicit-or-feature	drop		Private projection determinism.
 src/fit/tests.rs	4522	a_projected_cast_is_never_also_disclosed_as_an_admitted_one	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	4585	a_projected_cast_is_judged_by_the_strength_budgets_bound	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	4634	a_cast_the_ratio_gate_convicts_is_not_rescued_by_the_projection	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	4717	the_search_does_not_bisect_past_a_band_the_gain_bar_opens	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	4772	the_search_takes_the_best_paying_admissible_shrink	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	4717	the_search_does_not_bisect_past_a_band_the_gain_bar_opens	7	explicit-or-feature	drop		Private shrink search math.
+src/fit/tests.rs	4772	the_search_takes_the_best_paying_admissible_shrink	6	explicit-or-feature	drop		Private shrink search math.
 src/fit/tests.rs	4829	the_haze_correction_is_never_projected	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	4924	the_fan_gate_leaves_a_legitimate_cast_alone	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	5026	an_admitted_cast_delivers_at_most_two_class_widths_of_hue_fan	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	5079	an_admitted_cast_discloses_the_readings_that_let_it_through	13	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	5206	an_unmeasured_cast_reading_says_so_instead_of_printing_a_zero	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	5352	wb_clamp_stays_on_the_manifold_and_never_invents_tint	11	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	5392	wb_lambda_shrinks_at_high_strength	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	5392	wb_lambda_shrinks_at_high_strength	8	explicit-or-feature	drop		Private WB lambda schedule.
 src/fit/tests.rs	5540	wb_is_withheld_when_every_lambda_paints_a_foreign_hue	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	5558	rotation_gate_is_the_unique_rejector_on_the_real_pair_geometry	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	5663	rotation_gate_separates_regrade_from_haze	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	5759	the_pass_through_exemption_borders_are_patrolled	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	5774	rotation_census_sees_a_barely_tinted_before_side	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	5887	joint_family_is_calibrated_on_the_fixture_set	18	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6077	the_worst_bucket_cannot_gate_a_stage	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6120	the_confidence_family_is_one_calibration	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	5558	rotation_gate_is_the_unique_rejector_on_the_real_pair_geometry	7	explicit-or-feature	drop		Private rotation gate.
+src/fit/tests.rs	5663	rotation_gate_separates_regrade_from_haze	9	explicit-or-feature	drop		Private rotation gate.
+src/fit/tests.rs	5759	the_pass_through_exemption_borders_are_patrolled	3	explicit-or-feature	drop		Private rotation-gate exemption math.
+src/fit/tests.rs	5774	rotation_census_sees_a_barely_tinted_before_side	3	explicit-or-feature	drop		Private rotation census.
+src/fit/tests.rs	5887	joint_family_is_calibrated_on_the_fixture_set	18	explicit-or-feature	drop		Private joint-family calibration.
+src/fit/tests.rs	6077	the_worst_bucket_cannot_gate_a_stage	3	explicit-or-feature	drop		Private joint bucket gate.
+src/fit/tests.rs	6120	the_confidence_family_is_one_calibration	4	explicit-or-feature	drop		Private confidence calibration.
 src/fit/tests.rs	6170	a_silently_rejected_colour_stage_now_says_so	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6270	the_unsolvable_controls_are_named_for_this_pair	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6306	a_differently_shaped_reference_is_warned_about_not_refused	8	explicit-or-feature	rewritten	tests/fit_workflow.rs::a_differently_shaped_reference_has_a_typed_disclosure; tests/fit_workflow.rs::a_differently_shaped_reference_returns_a_bounded_fit	The public fit workflow asserts a typed disclosure and a bounded fit for a differently shaped reference.
 src/fit/tests.rs	6364	an_adjusted_recipe_gets_re_derived_notes_not_the_solves	11	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6439	the_terminal_check_reads_both_metrics_and_fails_open	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6473	the_joint_reading_can_only_lower_confidence	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6509	quantile_and_cdf_are_inverse_on_a_ramp	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	6509	quantile_and_cdf_are_inverse_on_a_ramp	1	explicit-or-feature	drop		Private quantile/CDF math.
 src/fit/tests.rs	6526	evidence_gate_withholds_one_sided_value_ranges	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6549	rank_pairing_uses_a_cumulative_target_quota	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	6549	rank_pairing_uses_a_cumulative_target_quota	1	explicit-or-feature	drop		Private rank pairing math.
 src/fit/tests.rs	6611	structure_blind_reaggregates_structural_withholding_but_keeps_population_vetoes	11	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6680	a_luma_range_label_names_the_bins_actually_folded	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6704	the_atmosphere_luma_veto_withdraws_the_wb_clamp_fact_with_the_wb	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6737	differently_sized_evidence_uses_one_aligned_prefix_domain	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6763	frame_evidence_shares_match_an_analytic_four_block_golden	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6797	blind_move_veto_counts_soft_membership_mass	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6843	analysis_pair_puts_a_one_row_taller_target_in_the_source_geometry	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	6737	differently_sized_evidence_uses_one_aligned_prefix_domain	2	explicit-or-feature	drop		Private evidence geometry.
+src/fit/tests.rs	6763	frame_evidence_shares_match_an_analytic_four_block_golden	4	explicit-or-feature	drop		Private evidence-share golden.
+src/fit/tests.rs	6797	blind_move_veto_counts_soft_membership_mass	6	explicit-or-feature	drop		Private blind-move veto.
+src/fit/tests.rs	6843	analysis_pair_puts_a_one_row_taller_target_in_the_source_geometry	7	explicit-or-feature	drop		Private analysis-pair geometry.
 src/fit/tests.rs	6877	one_extra_target_row_does_not_disable_the_structural_gate	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6915	evidence_weighted_objective_sees_spatial_permutation	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	6947	evidence_weighted_objective_changes_the_fitted_population_score	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	6915	evidence_weighted_objective_sees_spatial_permutation	1	explicit-or-feature	drop		Private evidence-weighted objective.
+src/fit/tests.rs	6947	evidence_weighted_objective_changes_the_fitted_population_score	2	explicit-or-feature	drop		Private evidence-weighted objective.
 src/fit/tests.rs	7005	a_vouched_pixel_carries_the_cast_through_a_one_sided_band_and_is_named	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	7094	the_regions_cells_carry_the_cast_through_a_one_sided_band_and_are_named_apart	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	7178	the_cell_arm_is_refused_where_the_pixels_did_survive	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
@@ -1115,7 +1115,7 @@ src/fit/tests.rs	7248	cast_gate_withholds_motion_where_hue_evidence_is_zero	4	ex
 src/fit/tests.rs	7300	tone_stage_keeps_withheld_luma_range_at_identity	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	7387	confidence_identifiability_separates_low_evidence_render	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	7462	detail_fit_writes_texture_only_from_two_sided_evidence	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	7510	ground_truth_parameter_recovery_uses_the_evidence_population	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	7510	ground_truth_parameter_recovery_uses_the_evidence_population	3	explicit-or-feature	drop		Private parameter recovery.
 src/fit/tests.rs	7564	invented_sky_gradient_energy_is_not_amplified	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	7633	confidence_separates_calibration_recipes_by_evidence_spend	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	7792	per_band_colour_is_solved_from_two_sided_population_evidence	6	explicit-or-feature	rewritten	tests/fit_workflow.rs::opposite_colour_family_changes_are_delivered_as_editable_band_controls	The public fit workflow asserts opposite colour-family changes arrive as editable band controls.
@@ -1125,10 +1125,10 @@ src/fit/tests.rs	7916	a_band_rotated_a_few_degrees_is_solved_back_to_that_band_a
 src/fit/tests.rs	7943	a_band_whose_ranges_ask_opposite_rotations_ships_nothing	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	7967	a_per_band_move_the_frame_ruler_refuses_shrinks_to_zero_and_says_so	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	8021	the_finished_frame_arbitration_withdraws_a_synthetic_mixer_that_costs_it	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	8079	hsl_band_budget_is_monotone_across_the_three_strength_stops	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	8079	hsl_band_budget_is_monotone_across_the_three_strength_stops	7	explicit-or-feature	drop		Private HSL band budget schedule.
 src/fit/tests.rs	8231	the_fan_gate_costs_a_real_two_temperature_pair_nothing	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	8327	p41_ships_the_brightness_common_white_balance_its_cells_approve_and_admits_the_cast	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	8454	a_band_centroid_gap_alone_makes_the_residual_colour_shaped	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	8454	a_band_centroid_gap_alone_makes_the_residual_colour_shaped	3	explicit-or-feature	drop		Private band-centroid reading.
 src/fit/tests.rs	8535	an_unmeasured_projected_reading_says_so_instead_of_printing_a_zero	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	8632	the_terminal_check_takes_the_curves_out_of_a_fanning_render	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	8690	a_delivered_fan_the_curves_did_not_cause_is_disclosed_not_withdrawn	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
