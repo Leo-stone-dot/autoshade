@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AUDIT = ROOT / "docs" / "main_test_case_audit.tsv"
 MAIN_SNAPSHOT = "dce7e8a3594850bdaf6d05b2f50eb60dc6804414"
-DISPOSITIONS = {"equivalent", "rewritten", "lint", "drop", "external-gate", "open"}
+DISPOSITIONS = {"equivalent", "rewritten", "lint", "drop", "external-gate", "open", "blocked"}
 GATES = {"default", "explicit-or-feature"}
 BUCKETS = [
     ("Fit/Advisor", ("src/fit/", "src/fit_zoned/", "src/fit_field/", "src/advisor/")),
@@ -175,9 +175,9 @@ def main() -> int:
         return 1
 
     if args.inventory:
-        open_rows = [row for row in rows.values() if row["disposition"] == "open"]
+        remaining = [row for row in rows.values() if row["disposition"] in {"open", "blocked"}]
         counts = Counter()
-        for row in open_rows:
+        for row in remaining:
             path = row["main_path"]
             for name, prefixes in BUCKETS:
                 if path.startswith(prefixes):
@@ -185,11 +185,13 @@ def main() -> int:
                     break
             else:
                 counts["Other"] += 1
-        print(f"open total: {len(open_rows)}")
+        print(f"open total: {sum(1 for row in remaining if row['disposition'] == 'open')}")
+        print(f"blocked total: {sum(1 for row in remaining if row['disposition'] == 'blocked')}")
+        print(f"remaining total: {len(remaining)}")
         for name, count in counts.most_common():
             print(f"{name}\t{count}")
         print("top files:")
-        files = Counter(row["main_path"] for row in open_rows)
+        files = Counter(row["main_path"] for row in remaining)
         for path, count in files.most_common(40):
             print(f"{count}\t{path}")
         return 0
@@ -207,10 +209,11 @@ def main() -> int:
                 f"{key[0]}::{key[1]}: line drift, audit={observed} snapshot={expected[key]}"
             )
 
-    open_rows = [key for key, row in rows.items() if row["disposition"] == "open"]
-    if open_rows and not args.allow_open:
+    unfinished = [key for key, row in rows.items() if row["disposition"] in {"open", "blocked"}]
+    if unfinished and not args.allow_open:
         findings.append(
-            f"{len(open_rows)} case(s) remain open; use --allow-open only during active audit work"
+            f"{len(unfinished)} case(s) remain unfinished (open/blocked); "
+            "use --allow-open only during active audit work"
         )
 
     counts = Counter(row["disposition"] for row in rows.values())

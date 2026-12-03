@@ -18,6 +18,8 @@ case 最终必须归入以下一种状态：
   独立产品故障语义。
 - `external-gate`：行为有价值，但依赖付费、真实语料、平台或长时间资源，保留明确
   启用方式。
+- `blocked`：已经逐条裁决，但缺公开夹具、公开 seam 或需要生产决定；它不是“还没
+  看”，也不是完成，默认门禁仍然失败。
 
 `equivalent` 不能只靠相似的测试名认定。旧 case 中每条断言必须能指出当前执行者；
 任一断言没有执行者时，只能标为 `rewritten` 待完成或 `drop` 并说明为什么不是产品
@@ -35,7 +37,8 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，621 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、48 条 `drop`、26 条 `external-gate`、1,584 条 `open`。
+`equivalent`、1 条 `lint`、48 条 `drop`、26 条 `external-gate`、1,555 条 `open`、
+29 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5133,7 +5136,7 @@ Mutation 证据：`LINEAR_FALLOFF_WARP` 改回 1.0 → `a_linear_mask_reaches_ha
 ## Render 审计收口
 
 `src/render` 的 350 条 main cases 现在全部有裁决，没有“尚未看过”的行。剩余 29 条
-`open` 都带具体阻塞，不再用笼统的 “Awaiting review”：
+全部是 `blocked`，每条都带具体阻塞，不再用笼统的 “Awaiting review”：
 
 | 文件 | open | 阻塞 |
 | --- | ---: | --- |
