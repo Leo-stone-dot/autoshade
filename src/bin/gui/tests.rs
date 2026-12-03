@@ -161,6 +161,69 @@ fn dropping_a_photo_opens_the_editing_canvas() {
 }
 
 #[test]
+fn painting_a_brush_mask_and_applying_it_adds_one_local_mask() {
+    use egui_kittest::kittest::Queryable;
+
+    let tree = support::TempTree::new("headless-brush-mask");
+    let photo = tree.path().join("photo.png");
+    image::RgbImage::from_fn(320, 240, |x, y| {
+        image::Rgb([(x * 7) as u8, (y * 9) as u8, ((x + y) * 4) as u8])
+    })
+    .save(&photo)
+    .unwrap();
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let mut harness = support::headless_app();
+    support::drop_file(&mut harness, &photo);
+
+    harness.get_by_label("Local Masks (0)").click_accesskit();
+    harness.run();
+    harness.get_by_label("🖌 Brush").click_accesskit();
+    harness.run();
+
+    // The 1400x880 harness places this 4:3 preview at this centre; the
+    // canvas has no accessibility node of its own, so the stroke targets it.
+    let start = egui::pos2(1196.0, 210.0);
+    harness.hover_at(start);
+    harness.run();
+    harness.drag_at(start);
+    harness.run();
+    harness.hover_at(start + egui::vec2(24.0, 18.0));
+    harness.run();
+    harness.hover_at(start + egui::vec2(48.0, 36.0));
+    harness.run();
+    harness.drop_at(start + egui::vec2(72.0, 54.0));
+    harness.run();
+
+    harness
+        .get_by_role_and_label(egui::accesskit::Role::Button, "✓ Apply")
+        .click_accesskit();
+    harness.step();
+    harness
+        .try_run_realtime()
+        .expect("the bounded headless app must settle after baking a brush mask");
+
+    assert!(
+        harness
+            .query_all_by_label_contains("nothing painted yet")
+            .next()
+            .is_none(),
+        "Apply refused the stroke as empty"
+    );
+    assert!(
+        harness
+            .query_all_by_label_contains("Local Masks (1)")
+            .next()
+            .is_some(),
+        "the painted stroke did not become one local mask"
+    );
+    assert!(
+        harness.query_all_by_value("Brush 1").next().is_some(),
+        "the new mask row must name itself after the brush"
+    );
+}
+
+#[test]
 fn rotating_and_saving_persists_the_develop_without_changing_the_photo() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;

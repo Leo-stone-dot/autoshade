@@ -209,6 +209,7 @@ HTTP、CLI、文件结果或可见 GUI 进入。
 - `tests/generative_behavior.rs`：fake Comfy CLI 的 env/upload/run/download 协议下，成功生成发布完整 PNG，失败不留下 partial 输出。
 - `src/bin/gui/tests.rs`：busy develop 的 `WouldBlock` 与真实 I/O 失败显示不同用户状态，前者保留重试语义。
 - `src/bin/gui/tests.rs`：打开/拟合 stamping 只补缺失 calibration，不覆盖用户已有 as-shot WB、base curve 或 lens profile。
+- `src/bin/gui/tests.rs`（本轮追加）：`painting_a_brush_mask_and_applying_it_adds_one_local_mask` 用真实 headless eframe 打开照片、展开 `Local Masks`、武装 `🖌 Brush`、在画布上拖一笔并 Apply，断言 `Local Masks (1)` 与 `Brush 1` 行出现；把非擦除 gray 写入改成 0 时 Apply 报 “nothing painted yet” 而变红。
 
 这些 case 覆盖的是公开行为；`migrate_legacy`、`with_develop_lock`、HTTP/MCP、真实 RAW、fit 语料等慢路径继续保留在下方 checklist。
 
