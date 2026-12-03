@@ -37,8 +37,8 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，641 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、114 条 `drop`、32 条 `external-gate`、1,435 条 `open`、
-57 条 `blocked`。
+`equivalent`、1 条 `lint`、136 条 `drop`、33 条 `external-gate`、1,408 条 `open`、
+61 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5366,6 +5366,45 @@ round trip 与 fit 输出里的 abstention/colour range。
 本批裁决：3 `open`、6 `blocked`、1 `external-gate`、24 `drop`。
 
 本批没有新增 mutation：保留的公开 XMP/serde/fit 行为还没迁；私有 rim/ramp 断言不复制。
+
+## Fit：spatial tiles（27 条）
+
+`spatial` 的 tile 证据、边界预算与 cache 是私有求解器；产品行为是公开 fit 输出里的
+bitmap tile、inert/unmeasurable refusal 与 refined mask recheck。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `bitmap_tile_xmp_loss_is_named_and_recipe_round_trip_is_lossless` | `blocked` | 公开 XMP/recipe：bitmap tile loss 应具名且 recipe round trip 无损；需要公开 fixture |
+| `an_inert_bitmap_correction_is_refused_rather_than_attached` | `blocked` | 公开 fit 输出：inert bitmap correction 应拒绝；需要公开 fixture |
+| `unmeasurable_boundary_is_refused_never_passed` | `blocked` | 公开 fit 输出：不可测边界应拒绝；需要公开 fixture |
+| `refined_mask_is_rechecked_by_rim_and_frame_gates` | `blocked` | 公开 fit 输出：refined mask 必须重过 rim/frame gate；需要公开 fixture |
+| `calibration_strong_r2c0_survives_derivation_and_changed_sky_does_not` | `external-gate` | 需要 calibration corpus |
+| `the_native_trial_gate_reads_the_edge_the_preview_paints` | `drop` | 私有 trial gate |
+| `tile_requires_source_and_target_evidence_share` | `drop` | 私有 evidence share |
+| `changed_content_with_large_residual_cannot_become_a_tile` | `drop` | 私有 residual gate |
+| `depth_three_never_attaches` | `drop` | 私有 depth 规则 |
+| `tile_bitmap_is_deterministic_and_partition_conserving` | `drop` | 私有 tile bitmap |
+| `tiles_fit_the_current_render_not_the_global_source` | `drop` | 私有 tile 拟合 |
+| `tile_attachment_cap_is_parameterized` | `drop` | 私有 cap |
+| `tile_attachment_cannot_regress_the_composed_frame` | `drop` | 私有 regression gate |
+| `four_gradient_tiles_equal_integer_rasters_and_frozen_evidence_shares` | `drop` | 私有 tile raster |
+| `geometry_tiles_turn_every_intersection_with_the_image` | `drop` | 私有 geometry tile |
+| `the_native_carrier_ships_on_equal_or_better_fidelity_and_never_on_worse` | `drop` | 私有 carrier 判定 |
+| `tile_refinement_compares_every_alpha_not_just_mass_or_core` | `drop` | 私有 refinement |
+| `a_tile_is_vetoed_over_the_raster_it_moves_not_its_estimator_weights` | `drop` | 私有 veto |
+| `a_scene_gradient_under_a_hard_raster_buys_no_budget` | `drop` | 私有 budget |
+| `tile_boundary_shrink_preserves_direction_and_budget` | `drop` | 私有 boundary shrink |
+| `contextual_budget_charges_smooth_borders_and_leaves_textured_ones_alone` | `drop` | 私有 contextual budget |
+| `a_tile_edge_the_target_itself_carries_is_not_charged_as_a_seam` | `drop` | 私有 seam 判定 |
+| `neither_a_collar_nor_a_persistent_ramp_funds_a_step_at_the_contour` | `drop` | 私有 contour 判定 |
+| `the_hard_familys_readings_are_untouched_by_the_soft_familys_charge` | `drop` | 私有 family charge |
+| `hard_tile_mask_yields_a_measured_cross_boundary_step` | `drop` | 私有 boundary step |
+| `a_tile_reading_keeps_the_mid_tones_the_frame_withheld` | `drop` | 私有 evidence reading |
+| `the_tile_evidence_cache_recomputes_each_node_once` | `drop` | 私有 cache |
+
+本批裁决：4 `blocked`、1 `external-gate`、22 `drop`。
+
+本批没有新增 mutation：保留的公开 fit/XMP 行为缺 fixture；私有 tile/boundary 断言不复制。
 
 ## 当前公开引擎基线
 

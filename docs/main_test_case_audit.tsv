@@ -827,33 +827,33 @@ src/fit_zoned/semantic.rs	296	two_region_default_is_byte_identical_to_sky_land	4
 src/fit_zoned/semantic.rs	338	three_regions_recover_independent_channel_gains	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/semantic.rs	352	four_region_recipe_round_trips	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/semantic.rs	369	fit_calibration_four_regions_has_typed_verdicts_when_corpus_is_available	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1209	the_native_trial_gate_reads_the_edge_the_preview_paints	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1328	tile_requires_source_and_target_evidence_share	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1384	changed_content_with_large_residual_cannot_become_a_tile	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1412	depth_three_never_attaches	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1451	tile_bitmap_is_deterministic_and_partition_conserving	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1556	tiles_fit_the_current_render_not_the_global_source	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1588	tile_attachment_cap_is_parameterized	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1608	tile_attachment_cannot_regress_the_composed_frame	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1632	four_gradient_tiles_equal_integer_rasters_and_frozen_evidence_shares	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1664	geometry_tiles_turn_every_intersection_with_the_image	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1682	the_native_carrier_ships_on_equal_or_better_fidelity_and_never_on_worse	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1691	tile_refinement_compares_every_alpha_not_just_mass_or_core	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1714	a_tile_is_vetoed_over_the_raster_it_moves_not_its_estimator_weights	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	1988	a_scene_gradient_under_a_hard_raster_buys_no_budget	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2092	tile_boundary_shrink_preserves_direction_and_budget	19	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2244	contextual_budget_charges_smooth_borders_and_leaves_textured_ones_alone	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2371	a_tile_edge_the_target_itself_carries_is_not_charged_as_a_seam	13	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2483	neither_a_collar_nor_a_persistent_ramp_funds_a_step_at_the_contour	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2587	the_hard_familys_readings_are_untouched_by_the_soft_familys_charge	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2617	hard_tile_mask_yields_a_measured_cross_boundary_step	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2659	an_inert_bitmap_correction_is_refused_rather_than_attached	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2691	unmeasurable_boundary_is_refused_never_passed	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2726	refined_mask_is_rechecked_by_rim_and_frame_gates	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2752	bitmap_tile_xmp_loss_is_named_and_recipe_round_trip_is_lossless	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2779	a_tile_reading_keeps_the_mid_tones_the_frame_withheld	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2847	the_tile_evidence_cache_recomputes_each_node_once	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/spatial.rs	2882	calibration_strong_r2c0_survives_derivation_and_changed_sky_does_not	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit_zoned/spatial.rs	1209	the_native_trial_gate_reads_the_edge_the_preview_paints	7	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1328	tile_requires_source_and_target_evidence_share	10	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1384	changed_content_with_large_residual_cannot_become_a_tile	2	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1412	depth_three_never_attaches	5	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1451	tile_bitmap_is_deterministic_and_partition_conserving	3	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1556	tiles_fit_the_current_render_not_the_global_source	4	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1588	tile_attachment_cap_is_parameterized	5	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1608	tile_attachment_cannot_regress_the_composed_frame	2	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1632	four_gradient_tiles_equal_integer_rasters_and_frozen_evidence_shares	4	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1664	geometry_tiles_turn_every_intersection_with_the_image	3	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1682	the_native_carrier_ships_on_equal_or_better_fidelity_and_never_on_worse	4	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1691	tile_refinement_compares_every_alpha_not_just_mass_or_core	3	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1714	a_tile_is_vetoed_over_the_raster_it_moves_not_its_estimator_weights	5	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	1988	a_scene_gradient_under_a_hard_raster_buys_no_budget	4	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2092	tile_boundary_shrink_preserves_direction_and_budget	19	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2244	contextual_budget_charges_smooth_borders_and_leaves_textured_ones_alone	9	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2371	a_tile_edge_the_target_itself_carries_is_not_charged_as_a_seam	13	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2483	neither_a_collar_nor_a_persistent_ramp_funds_a_step_at_the_contour	7	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2587	the_hard_familys_readings_are_untouched_by_the_soft_familys_charge	4	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2617	hard_tile_mask_yields_a_measured_cross_boundary_step	5	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2659	an_inert_bitmap_correction_is_refused_rather_than_attached	3	explicit-or-feature	blocked		Product behaviour of the public fit output (bitmap tile XMP loss, inert/unmeasurable refusal, refined mask recheck); needs a public fit fixture.
+src/fit_zoned/spatial.rs	2691	unmeasurable_boundary_is_refused_never_passed	4	explicit-or-feature	blocked		Product behaviour of the public fit output (bitmap tile XMP loss, inert/unmeasurable refusal, refined mask recheck); needs a public fit fixture.
+src/fit_zoned/spatial.rs	2726	refined_mask_is_rechecked_by_rim_and_frame_gates	2	explicit-or-feature	blocked		Product behaviour of the public fit output (bitmap tile XMP loss, inert/unmeasurable refusal, refined mask recheck); needs a public fit fixture.
+src/fit_zoned/spatial.rs	2752	bitmap_tile_xmp_loss_is_named_and_recipe_round_trip_is_lossless	5	explicit-or-feature	blocked		Product behaviour of the public fit output (bitmap tile XMP loss, inert/unmeasurable refusal, refined mask recheck); needs a public fit fixture.
+src/fit_zoned/spatial.rs	2779	a_tile_reading_keeps_the_mid_tones_the_frame_withheld	6	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2847	the_tile_evidence_cache_recomputes_each_node_once	3	explicit-or-feature	drop		Private tile geometry/evidence/boundary/cache math; no public seam beyond the fit output.
+src/fit_zoned/spatial.rs	2882	calibration_strong_r2c0_survives_derivation_and_changed_sky_does_not	2	explicit-or-feature	external-gate		Requires the calibration corpus; explicit external gate.
 src/fit_zoned/subzones.rs	986	a_ramp_is_measured_from_the_target_where_it_starts_and_how_wide_it_is	5	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
 src/fit_zoned/subzones.rs	1027	a_band_is_lifted_to_the_level_its_ramp_needs	10	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
 src/fit_zoned/subzones.rs	1062	a_ramp_band_ships_at_the_level_its_render_needs	6	explicit-or-feature	drop		Private subzone ramp/band/partition/boundary math; no public seam beyond the fit output.
