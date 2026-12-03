@@ -33,8 +33,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，589 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、33 条 `drop`、18 条 `external-gate`、1,639 条 `open`。
+当前校验结果：2,281 行与 main snapshot 精确一致，605 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、33 条 `drop`、18 条 `external-gate`、1,623 条 `open`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -4979,6 +4979,45 @@ Mutation 证据（每条均先确认对应 case 红，恢复后 `src/` 无 diff�
 存活的 mutation：把 `pv/ph` 的 `turned()` 去掉后，`full_squares_a_turned_keystone_with_no_residual_convergence` 仍绿。端到端的条周期比与条边斜率无法区分“row 从转过点构造”与“row 从未转点构造”；main 的专用断言直接调用私有 `null_row_through`/`turned`，不迁移。该 case 保持 `open`，不声称已杀。
 
 运行：`cargo test --locked --test perspective_behavior`。
+
+## Render：Detail（16 条）
+
+`detail` 的算子都是私有的，但 `develop_preview` / `develop_preview_film` 是真实交付
+入口，`EditRecipe` 的八个 Detail 控件是公开契约。本轮把“交付像素里 Detail 滑杆做了
+什么”迁入 `tests/detail_behavior.rs`；直接调用 `sharpen`/`luma_nr`/`chroma_nr` 的
+参数断言不复制。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `film_scale_is_the_short_edge_ratio_and_never_below_one` | `rewritten` | 公开 `FilmScale` 的短边比、native 下限与 film→raster 换算 |
+| `sharpening_overshoots_a_step_and_leaves_a_flat_field_alone` | `rewritten` | 公开 develop 在 step 上过冲、在平场上不动（<1e-3） |
+| `detail_zero_damps_the_halo_detail_hundred_does_not` | `rewritten` | 显式 Detail 0 与 100 的过冲差超过两倍 |
+| `masking_spares_flat_noise_but_still_sharpens_the_edge` | `rewritten` | Masking 100 平场噪声 ≤1.05× neutral，边缘仍锐化 |
+| `a_downscaled_raster_sharpens_by_what_survives_the_downscale` | `rewritten` | film-scaled preview 的 step 抬升小于 native |
+| `negative_local_sharpness_softens` | `rewritten` | 满覆盖局部 Sharpness −100 软化 step |
+| `the_dark_halo_digs_with_the_pixels_own_luminance` | `rewritten` | 暗边暗侧保持，亮边暗侧挖得更深，两侧亮侧抬升相近 |
+| `luminance_nr_flattens_noise_and_keeps_a_strong_edge` | `rewritten` | Luminance NR 把噪声 spread 压到一半以下，step 保留大部分高度 |
+| `higher_nr_detail_keeps_more_texture` | `rewritten` | NR Detail 100 的 spread 大于显式 0 |
+| `nr_contrast_restores_low_frequency_structure` | `rewritten` | NR Contrast 100 恢复更多列均值 ripple |
+| `colour_nr_removes_colour_noise_and_leaves_luma` | `rewritten` | red−luma spread 降到一半以下，luma 漂移 <0.01 |
+| `colour_nr_keeps_pure_black_and_luma_out_of_range` | `rewritten` | 纯黑与 neutral 逐像素相同，luma 漂移 <1 个 8 位码；私有的逐通道越界断言不迁，因为交付 f32 已编码/钳制 |
+| `colour_nr_detail_keeps_a_colour_edge_that_a_luma_edge_draws` | `rewritten` | Colour NR Detail 100 在色边上的 bleed 小于 0 |
+| `every_pass_is_inert_at_amount_zero` | `rewritten` | 三个 amount 显式 0 与默认 recipe 逐像素相同 |
+| `every_detail_axis_moves_the_develop_under_its_amount` | `rewritten` | 八个 Detail 轴按 registry band 驱动公开 develop，均移动像素 |
+| `the_film_scale_reaches_the_develop` | `rewritten` | Sharpening 150 在 native 上移动的像素多于 film-scaled preview |
+
+本批裁决：16 `rewritten`。
+
+Mutation 证据（均先红后恢复，`src/` 无 diff）：
+
+- 局部 Sharpness 的负号翻正 → `negative_local_sharpening_softens_a_step` 红；
+- `gain_bright` 置 0 → `sharpening_overshoots_a_step_and_leaves_a_flat_field_alone` 红；
+- `luma_nr` 直接返回 → `luminance_nr_flattens_noise_and_keeps_a_strong_edge` 红；
+- `chroma_nr` 直接返回 → `colour_nr_removes_colour_noise_and_leaves_luma` 红；
+- `FilmScale::of` 恒返 native → `film_scale_is_the_short_edge_ratio_and_never_below_one` 与 `the_film_scale_reaches_the_develop` 红；
+- `sharpen` 的 gate 恒 1（忽略 Masking）→ `edge_masking_spares_flat_noise_but_still_sharpens_the_edge` 红。
+
+运行：`cargo test --locked --test detail_behavior`。
 
 ## 当前公开引擎基线
 

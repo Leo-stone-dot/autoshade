@@ -1473,22 +1473,22 @@ src/render/denoise_grain.rs	61	neutral_return_preserves_chroma_and_obeys_the_lum
 src/render/denoise_grain.rs	87	full_clean_is_bit_exact_and_does_not_develop_the_original	3	default	open		Awaiting assertion-by-assertion review.
 src/render/denoise_grain.rs	106	grey_noise_returns_at_the_exact_share_and_pure_chroma_returns_nothing	0	default	open		Awaiting assertion-by-assertion review.
 src/render/denoise_grain.rs	128	srgb_and_wide_exports_carry_the_same_linear_grain	0	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	49	film_scale_is_the_short_edge_ratio_and_never_below_one	6	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	59	sharpening_overshoots_a_step_and_leaves_a_flat_field_alone	2	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	79	detail_zero_damps_the_halo_detail_hundred_does_not	2	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	95	masking_spares_flat_noise_but_still_sharpens_the_edge	3	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	113	a_downscaled_raster_sharpens_by_what_survives_the_downscale	2	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	126	negative_local_sharpness_softens	1	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	133	the_dark_halo_digs_with_the_pixels_own_luminance	3	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	153	luminance_nr_flattens_noise_and_keeps_a_strong_edge	3	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	175	higher_nr_detail_keeps_more_texture	1	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	185	nr_contrast_restores_low_frequency_structure	1	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	198	colour_nr_removes_colour_noise_and_leaves_luma	2	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	223	colour_nr_keeps_pure_black_and_luma_out_of_range	3	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	248	colour_nr_detail_keeps_a_colour_edge_that_a_luma_edge_draws	1	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	261	every_pass_is_inert_at_amount_zero	1	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	290	every_detail_axis_moves_the_develop_under_its_amount	2	default	open		Awaiting assertion-by-assertion review.
-src/render/detail/tests.rs	314	the_film_scale_reaches_the_develop	2	default	open		Awaiting assertion-by-assertion review.
+src/render/detail/tests.rs	49	film_scale_is_the_short_edge_ratio_and_never_below_one	6	default	rewritten	tests/detail_behavior.rs::film_scale_is_the_short_edge_ratio_and_never_below_one	The public FilmScale reports the short-edge ratio, never drops below native, and converts film pixels to raster pixels.
+src/render/detail/tests.rs	59	sharpening_overshoots_a_step_and_leaves_a_flat_field_alone	2	default	rewritten	tests/detail_behavior.rs::sharpening_overshoots_a_step_and_leaves_a_flat_field_alone	The public develop overshoots a step and leaves a flat field unchanged within 1e-3.
+src/render/detail/tests.rs	79	detail_zero_damps_the_halo_detail_hundred_does_not	2	default	rewritten	tests/detail_behavior.rs::a_higher_sharpen_detail_lets_more_halo_through	Detail 100 lets more than twice the halo of an explicit Detail 0 through the public develop.
+src/render/detail/tests.rs	95	masking_spares_flat_noise_but_still_sharpens_the_edge	3	default	rewritten	tests/detail_behavior.rs::edge_masking_spares_flat_noise_but_still_sharpens_the_edge	Masking 100 leaves flat noise within 5% of neutral while the edge still sharpens; Masking 0 sharpens the noise.
+src/render/detail/tests.rs	113	a_downscaled_raster_sharpens_by_what_survives_the_downscale	2	default	rewritten	tests/detail_behavior.rs::a_downscaled_raster_sharpens_by_what_survives_the_downscale	A film-scaled preview lifts the step less than the native develop.
+src/render/detail/tests.rs	126	negative_local_sharpness_softens	1	default	rewritten	tests/detail_behavior.rs::negative_local_sharpening_softens_a_step	A full-coverage local Sharpness -100 softens the step instead of sharpening it.
+src/render/detail/tests.rs	133	the_dark_halo_digs_with_the_pixels_own_luminance	3	default	rewritten	tests/detail_behavior.rs::the_dark_halo_digs_with_the_pixels_own_luminance	The dim edge keeps its dark side while the bright edge digs more than five times as deep; both light sides lift alike.
+src/render/detail/tests.rs	153	luminance_nr_flattens_noise_and_keeps_a_strong_edge	3	default	rewritten	tests/detail_behavior.rs::luminance_nr_flattens_noise_and_keeps_a_strong_edge	Luminance NR cuts the noise spread below half while the step keeps most of its height.
+src/render/detail/tests.rs	175	higher_nr_detail_keeps_more_texture	1	default	rewritten	tests/detail_behavior.rs::higher_nr_detail_keeps_more_texture	NR Detail 100 keeps more spread than an explicit Detail 0.
+src/render/detail/tests.rs	185	nr_contrast_restores_low_frequency_structure	1	default	rewritten	tests/detail_behavior.rs::nr_contrast_restores_low_frequency_structure	NR Contrast 100 restores more column-mean ripple than Contrast 0.
+src/render/detail/tests.rs	198	colour_nr_removes_colour_noise_and_leaves_luma	2	default	rewritten	tests/detail_behavior.rs::colour_nr_removes_colour_noise_and_leaves_luma	Colour NR cuts the red-minus-luma spread below half with a luma drift under 0.01.
+src/render/detail/tests.rs	223	colour_nr_keeps_pure_black_and_luma_out_of_range	3	default	rewritten	tests/detail_behavior.rs::colour_nr_keeps_pure_black_and_luma	Pure black stays exactly where neutral put it and luma stays within one 8-bit code; the private per-channel out-of-range assertion is dropped because the delivered f32 is encoded and clamped.
+src/render/detail/tests.rs	248	colour_nr_detail_keeps_a_colour_edge_that_a_luma_edge_draws	1	default	rewritten	tests/detail_behavior.rs::colour_nr_detail_keeps_a_colour_edge	Colour NR Detail 100 bleeds less across the colour edge than Detail 0.
+src/render/detail/tests.rs	261	every_pass_is_inert_at_amount_zero	1	default	rewritten	tests/detail_behavior.rs::every_detail_amount_zero_is_a_no_op	Explicit zeros for Sharpening, Luminance NR and Colour NR deliver the same pixels as the default recipe.
+src/render/detail/tests.rs	290	every_detail_axis_moves_the_develop_under_its_amount	2	default	rewritten	tests/detail_behavior.rs::every_detail_axis_moves_the_develop_under_its_amount	All eight Detail axes move the public develop when driven through the registry band.
+src/render/detail/tests.rs	314	the_film_scale_reaches_the_develop	2	default	rewritten	tests/detail_behavior.rs::the_film_scale_reaches_the_develop	Sharpening 150 moves the native develop more than the film-scaled preview.
 src/render/finish/tests.rs	76	the_vignette_is_centred_on_the_crop_and_not_on_the_frame	7	default	open		Awaiting assertion-by-assertion review.
 src/render/finish/tests.rs	120	the_vignette_is_sampled_at_the_pixel_centre	2	default	open		Awaiting assertion-by-assertion review.
 src/render/finish/tests.rs	130	the_companions_render_lightrooms_own_defaults_when_the_sidecar_is_silent	3	default	open		Awaiting assertion-by-assertion review.
