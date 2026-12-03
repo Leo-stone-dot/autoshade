@@ -4734,6 +4734,22 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 余下 8 条（预览 WB、镜面高光诊断、S 曲线、四区色调、纹理负向锚点与高频架、纹理 sigma
 随短边、掩膜曲线等价、纹理光环窄于清晰度）留待下一批。
 
+### 第三批：S 曲线、四区与光环宽度
+
+- `scurve_contrast_pins_ends_and_steepens_midtones` → `rewritten`：
+  `positive_contrast_pins_the_ends_and_steepens_the_midtones`。公开 `develop_preview` 在
+  256 级斜坡、对比度 80 下：两端钉住、暗部四分之一下压 4 码以上、亮部四分之一上抬、
+  曲线单调。去掉趾部瓣（不再是 S 形）即红。
+- `region_tones_target_four_different_zones` → `rewritten`：
+  `each_region_slider_owns_its_own_tonal_zone`。高光与阴影不碰中间调（3 码内），
+  四个滑杆各自抬起自己的区间（5 码以上），且高光集中在白点之下、whites 集中在白点上。
+  把高光区间下探到 0.40 即红。
+- `texture_halo_is_narrower_than_clarity_halo` 与
+  `mask_texture_halo_is_narrower_than_mask_clarity_halo` → `rewritten`：128×64 阶跃上
+  纹理光环至少比清晰度窄一半（全局与满覆盖掩膜各一条）。把纹理半径换成清晰度半径即红。
+
+余下 4 条：预览 WB、镜面高光诊断、纹理负向锚点与高频架、纹理 sigma 随短边。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

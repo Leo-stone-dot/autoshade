@@ -286,6 +286,7 @@
 - 去雾：气光权重强制为 1、强度夹到非负、恢复平坦 `step_by` 采样，分别让 `dehaze_protects_a_bright_sky_pixel` 与 `dehaze_is_gentle_on_an_already_clean_frame`、`negative_dehaze_adds_a_veil_without_clipping`、`the_dehaze_airlight_does_not_phase_lock_to_a_pattern` 红。均已恢复。
 - `dehaze_zero_is_an_exact_identity` 是多重决定（模型对滑杆线性），已记录而非声称已杀。
 - 满覆盖等价：局部清晰度半径翻倍、局部纹理强度乘 0.9，分别让 `a_full_coverage_mask_equals_the_global_clarity` 与 `a_full_coverage_mask_equals_the_global_texture`（连带负向那条）红。均已恢复。
+- 色调与光环：去掉对比度的趾部瓣、把高光区间下探到 0.40、把纹理半径换成清晰度半径，分别让 `positive_contrast_pins_the_ends_and_steepens_the_midtones`、`each_region_slider_owns_its_own_tonal_zone`、`the_texture_halo_is_far_narrower_than_the_clarity_halo`（连带掩膜那条）红。均已恢复。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 

@@ -1198,3 +1198,90 @@ fn a_full_coverage_mask_equals_the_global_negative_texture() {
     assert_ne!(global.as_raw(), plain.as_raw(), "global texture -100 must move the frame");
     assert_eq!(local.as_raw(), global.as_raw(), "a full-coverage mask must equal the global negative texture");
 }
+
+#[test]
+fn positive_contrast_pins_the_ends_and_steepens_the_midtones() {
+    let ramp = DynamicImage::ImageRgb8(RgbImage::from_fn(256, 1, |x, _| Rgb([x as u8; 3])));
+    let out = develop_preview(&ramp, &EditRecipe { contrast: 80.0, ..EditRecipe::default() }).to_rgb8();
+    let at = |x: u32| i32::from(out.get_pixel(x, 0)[0]);
+    assert!(at(0) < 3, "the black end must stay pinned: {}", at(0));
+    assert!(at(255) > 252, "the white end must stay pinned: {}", at(255));
+    assert!(at(64) < 64 - 4, "the shadow quarter must darken: {}", at(64));
+    assert!(at(191) > 191 + 4, "the highlight quarter must brighten: {}", at(191));
+    for x in 1..256 {
+        assert!(at(x) >= at(x - 1), "the contrast curve must stay monotone at {x}");
+    }
+}
+
+#[test]
+fn each_region_slider_owns_its_own_tonal_zone() {
+    let ramp = DynamicImage::ImageRgb8(RgbImage::from_fn(256, 1, |x, _| Rgb([x as u8; 3])));
+    let render = |recipe: &EditRecipe| develop_preview(&ramp, recipe).to_rgb8();
+    let base = render(&EditRecipe::default());
+    let delta = |recipe: &EditRecipe, x: u32| {
+        let out = render(recipe);
+        i32::from(out.get_pixel(x, 0)[0]) - i32::from(base.get_pixel(x, 0)[0])
+    };
+    let highs = EditRecipe { highlights: 30.0, ..EditRecipe::default() };
+    let shadows = EditRecipe { shadows: 30.0, ..EditRecipe::default() };
+    let whites = EditRecipe { whites: 30.0, ..EditRecipe::default() };
+    let blacks = EditRecipe { blacks: 30.0, ..EditRecipe::default() };
+    assert!(delta(&highs, 128).abs() <= 3, "highlights must not touch the midtone: {}", delta(&highs, 128));
+    assert!(delta(&shadows, 128).abs() <= 3, "shadows must not touch the midtone: {}", delta(&shadows, 128));
+    assert!(delta(&highs, 191) > 5, "highlights lift the upper tones: {}", delta(&highs, 191));
+    assert!(delta(&whites, 235) > 5, "whites lift the white point: {}", delta(&whites, 235));
+    assert!(delta(&shadows, 64) > 5, "shadows lift the lower tones: {}", delta(&shadows, 64));
+    assert!(delta(&blacks, 20) > 5, "blacks lift the black point: {}", delta(&blacks, 20));
+    assert!(
+        delta(&highs, 191) > delta(&highs, 248),
+        "highlights concentrate below the white point: {} vs {}",
+        delta(&highs, 191),
+        delta(&highs, 248)
+    );
+    assert!(
+        delta(&whites, 242) > delta(&whites, 179),
+        "whites concentrate at the white point: {} vs {}",
+        delta(&whites, 242),
+        delta(&whites, 179)
+    );
+}
+
+fn step_edge(width: u32, height: u32) -> RgbImage {
+    RgbImage::from_fn(width, height, |x, _| {
+        let v = if x < width / 2 { 89u8 } else { 166 };
+        Rgb([v; 3])
+    })
+}
+
+fn halo_width(source: &RgbImage, recipe: &EditRecipe) -> u32 {
+    let out = render_with(source, recipe);
+    let plain = render_with(source, &EditRecipe::default());
+    let row = source.height() / 2;
+    (0..source.width())
+        .filter(|&x| out.get_pixel(x, row)[0].abs_diff(plain.get_pixel(x, row)[0]) > 0)
+        .map(|x| x.abs_diff(source.width() / 2))
+        .max()
+        .unwrap_or(0)
+}
+
+#[test]
+fn the_texture_halo_is_far_narrower_than_the_clarity_halo() {
+    let source = step_edge(128, 64);
+    let clarity = halo_width(&source, &EditRecipe { clarity: 60.0, ..EditRecipe::default() });
+    let texture = halo_width(&source, &EditRecipe { texture: 60.0, ..EditRecipe::default() });
+    assert!(texture >= 2, "texture must actually reach the edge: {texture}");
+    assert!(texture * 2 < clarity, "texture halo {texture}px must be far narrower than clarity's {clarity}px");
+}
+
+#[test]
+fn the_masked_texture_halo_is_far_narrower_than_the_masked_clarity_halo() {
+    let source = step_edge(128, 64);
+    let masked = |clarity: f32, texture: f32| EditRecipe {
+        masks: vec![LocalAdjustment { clarity, texture, ..full_coverage_mask() }],
+        ..EditRecipe::default()
+    };
+    let clarity = halo_width(&source, &masked(60.0, 0.0));
+    let texture = halo_width(&source, &masked(0.0, 60.0));
+    assert!(texture >= 2, "texture must actually reach the edge: {texture}");
+    assert!(texture * 2 < clarity, "masked texture halo {texture}px must be far narrower than clarity's {clarity}px");
+}
