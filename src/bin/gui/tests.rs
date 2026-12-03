@@ -224,6 +224,65 @@ fn painting_a_brush_mask_and_applying_it_adds_one_local_mask() {
 }
 
 #[test]
+fn a_still_brush_press_bakes_one_local_mask_without_a_drag() {
+    use egui_kittest::kittest::Queryable;
+
+    let tree = support::TempTree::new("headless-brush-press");
+    let photo = tree.path().join("photo.png");
+    image::RgbImage::from_fn(320, 240, |x, y| {
+        image::Rgb([(x * 7) as u8, (y * 9) as u8, ((x + y) * 4) as u8])
+    })
+    .save(&photo)
+    .unwrap();
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let mut harness = support::headless_app();
+    support::drop_file(&mut harness, &photo);
+
+    harness.get_by_label("Local Masks (0)").click_accesskit();
+    harness.run();
+    harness.get_by_label("🖌 Brush").click_accesskit();
+    harness.run();
+
+    // The same 1400x880 harness centre as the drag case. Press and release
+    // at one point: no pointer move may be needed to lay down the first dab.
+    let at = egui::pos2(1196.0, 210.0);
+    harness.hover_at(at);
+    harness.run();
+    harness.drag_at(at);
+    harness.run();
+    harness.drop_at(at);
+    harness.run();
+
+    harness
+        .get_by_role_and_label(egui::accesskit::Role::Button, "✓ Apply")
+        .click_accesskit();
+    harness.step();
+    harness
+        .try_run_realtime()
+        .expect("the bounded headless app must settle after a still brush press");
+
+    assert!(
+        harness
+            .query_all_by_label_contains("nothing painted yet")
+            .next()
+            .is_none(),
+        "a still press must ink before the pointer moves or lifts"
+    );
+    assert!(
+        harness
+            .query_all_by_label_contains("Local Masks (1)")
+            .next()
+            .is_some(),
+        "the still press did not become one local mask"
+    );
+    assert!(
+        harness.query_all_by_value("Brush 1").next().is_some(),
+        "the new mask row must name itself after the brush"
+    );
+}
+
+#[test]
 fn rotating_and_saving_persists_the_develop_without_changing_the_photo() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
