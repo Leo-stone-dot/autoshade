@@ -49,6 +49,24 @@ fn fit_fixture() -> DynamicImage {
     }))
 }
 
+fn synth_frame() -> DynamicImage {
+    let (w, h) = (192u32, 128u32);
+    let mut img = RgbImage::new(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let l = x as f32 / (w - 1) as f32;
+            let p = match y * 4 / h {
+                0 => [l, l, l],
+                1 => [l, l * 0.6, l * 0.2],
+                2 => [l * 0.2, l * 0.7, l],
+                _ => [l * 0.3, l, l * 0.4],
+            };
+            img.put_pixel(x, y, Rgb(p.map(|c| (c * 255.0).round() as u8)));
+        }
+    }
+    DynamicImage::ImageRgb8(img)
+}
+
 fn hazy(source: &DynamicImage) -> DynamicImage {
     let recipe = EditRecipe {
         exposure_ev: -0.3,
@@ -1090,6 +1108,53 @@ fn the_white_balance_path_starts_at_as_shot() {
         "an identity pair must not invent an illuminant"
     );
     assert_eq!(report.recipe.tint, 0.0, "an identity pair must not invent a tint");
+}
+
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
+fn a_haze_correction_is_admitted_and_never_projected() {
+    let target = synth_frame();
+    let mut haze = EditRecipe {
+        exposure_ev: -0.3,
+        contrast: -45.0,
+        blacks: 40.0,
+        saturation: -40.0,
+        blue_curve: vec![
+            CurvePoint { input: 0, output: 25 },
+            CurvePoint { input: 128, output: 132 },
+            CurvePoint { input: 255, output: 255 },
+        ],
+        ..Default::default()
+    };
+    haze.clamp();
+    let source = autoshade::render::develop_preview(&target, &haze);
+    let report = fit_recipe(&source, &target);
+    assert!(
+        !report.recipe.blue_curve.is_empty(),
+        "the haze un-cast must ship: {}",
+        report.recipe.rationale
+    );
+    assert!(
+        report
+            .notes
+            .iter()
+            .any(|n| n.key == autoshade::rationale::keys::FIT_NOTE_CAST_ADMITTED),
+        "the haze cast must be admitted on its own merits: {}",
+        report.recipe.rationale
+    );
+    assert!(
+        !report
+            .notes
+            .iter()
+            .any(|n| n.key == autoshade::rationale::keys::FIT_NOTE_CAST_PROJECTED),
+        "the haze correction must never be projected: {}",
+        report.recipe.rationale
+    );
+    assert!(
+        !report.recipe.rationale.contains("shrunk toward the shape"),
+        "the projection wording must not appear: {}",
+        report.recipe.rationale
+    );
 }
 
 #[ignore = "slow showcase luminance range: run with scripts/fit_battery.sh"]

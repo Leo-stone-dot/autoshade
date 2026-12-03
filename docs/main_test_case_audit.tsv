@@ -1074,7 +1074,7 @@ src/fit/tests.rs	4585	a_projected_cast_is_judged_by_the_strength_budgets_bound	4
 src/fit/tests.rs	4634	a_cast_the_ratio_gate_convicts_is_not_rescued_by_the_projection	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	4717	the_search_does_not_bisect_past_a_band_the_gain_bar_opens	7	explicit-or-feature	drop		Private shrink search math.
 src/fit/tests.rs	4772	the_search_takes_the_best_paying_admissible_shrink	6	explicit-or-feature	drop		Private shrink search math.
-src/fit/tests.rs	4829	the_haze_correction_is_never_projected	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	4829	the_haze_correction_is_never_projected	7	explicit-or-feature	rewritten	tests/fit_workflow.rs::a_haze_correction_is_admitted_and_never_projected	The public fit ships the haze blue curve, discloses the admitted cast, and never emits the projected-cast note or wording.
 src/fit/tests.rs	4924	the_fan_gate_leaves_a_legitimate_cast_alone	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	5026	an_admitted_cast_delivers_at_most_two_class_widths_of_hue_fan	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	5079	an_admitted_cast_discloses_the_readings_that_let_it_through	13	explicit-or-feature	open		Awaiting assertion-by-assertion review.
