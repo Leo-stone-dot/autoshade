@@ -4750,6 +4750,23 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 4 条：预览 WB、镜面高光诊断、纹理负向锚点与高频架、纹理 sigma 随短边。
 
+### 第四批：预览白平衡、镜面高光与纹理半径
+
+- `preview_wb_is_live_and_matches_the_shared_stage` → `rewritten`：
+  `the_preview_runs_the_same_white_balance_stage_as_the_export`。公开 `develop_preview`
+  与公开 `render_to_file` 在同一张图上逐字节相同（暖色温与只调 tint 各一次），且各自
+  倾向正确。让预览跳过 WB 阶段即红。
+- `specular_white_handling_diagnosis` → `rewritten`：
+  `a_blue_luminance_push_leaves_near_white_foam_bright`。中性配方保住白色；蓝带亮度
+  −60 下近白泡沫仍在 0.80 亮度以上，而鲜艳蓝仍被压暗到自身 90% 以下。把彩度门收成 0
+  即红。原 case 的 eprintln 诊断不迁移，断言全部保留。
+- `texture_sigmas_track_the_render_rasters_short_edge_and_clamp_sub_pixel_arms` →
+  `rewritten`：`the_texture_radius_tracks_the_frames_short_edge`。公开
+  `develop_preview` 在 3200×2400 与 1600×1200 上纹理光环宽度接近 2:1。把纹理半径固定成
+  4 px 即红；子像素夹取那一臂由小夹具撞到的 2 px 下限覆盖。
+
+余下 2 条：纹理负向的 45 个锚点、负向纹理是单调高频架。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

@@ -1285,3 +1285,69 @@ fn the_masked_texture_halo_is_far_narrower_than_the_masked_clarity_halo() {
     assert!(texture >= 2, "texture must actually reach the edge: {texture}");
     assert!(texture * 2 < clarity, "masked texture halo {texture}px must be far narrower than clarity's {clarity}px");
 }
+
+#[test]
+fn the_preview_runs_the_same_white_balance_stage_as_the_export() {
+    let tree = support::TempTree::new("preview-wb");
+    let source = png(&tree, "src.png", &RgbImage::from_pixel(8, 8, Rgb([128; 3])));
+    for recipe in [
+        EditRecipe { temperature_k: Some(8000.0), ..EditRecipe::default() },
+        EditRecipe { tint: 60.0, ..EditRecipe::default() },
+    ] {
+        let out = tree.path().join("out.png");
+        autoshade::render::render_to_file(&source, &recipe, &out, None, None, autoshade::diag::silent()).unwrap();
+        let exported = image::open(&out).unwrap().to_rgb8();
+        let preview = autoshade::render::develop_preview(
+            &DynamicImage::ImageRgb8(image::open(&source).unwrap().to_rgb8()),
+            &recipe,
+        )
+        .to_rgb8();
+        assert_eq!(preview.as_raw(), exported.as_raw(), "the preview must be the export's stage");
+        if recipe.temperature_k.is_some() {
+            let p = preview.get_pixel(0, 0);
+            assert!(p[0] > p[2] + 5, "a warm target must warm the preview: {p:?}");
+        } else {
+            let p = preview.get_pixel(0, 0);
+            assert!(p[1] < 126, "a positive tint must cut green: {p:?}");
+        }
+    }
+}
+
+#[test]
+fn a_blue_luminance_push_leaves_near_white_foam_bright() {
+    let white = render_one(&EditRecipe::default(), [255, 255, 255]);
+    assert!(white.iter().all(|c| *c >= 252), "a neutral recipe must keep white: {white:?}");
+    let foam = [224u8, 237, 255];
+    let vivid = [51u8, 115, 217];
+    let mut blue = autoshade::recipe::Hsl::default();
+    blue.luminance[5] = -60.0;
+    let recipe = EditRecipe { hsl: blue, ..EditRecipe::default() };
+    let foam_out = render_one(&recipe, foam);
+    let vivid_out = render_one(&recipe, vivid);
+    let luma = |p: [u8; 3]| 0.299 * f64::from(p[0]) + 0.587 * f64::from(p[1]) + 0.114 * f64::from(p[2]);
+    assert!(
+        luma(foam_out) > 0.80 * 255.0,
+        "near-white foam must stay bright: {foam_out:?} luma {:.0}",
+        luma(foam_out)
+    );
+    assert!(
+        luma(vivid_out) < 0.90 * luma(vivid),
+        "a vivid blue must still darken: {vivid_out:?} vs {vivid:?}"
+    );
+}
+
+#[test]
+fn the_texture_radius_tracks_the_frames_short_edge() {
+    let halo = |w: u32, h: u32| -> u32 {
+        let source = step_edge(w, h);
+        halo_width(&source, &EditRecipe { texture: -60.0, ..EditRecipe::default() })
+    };
+    // Both frames stay off the 2 px floor: 0.5 % of 2400 and of 1200.
+    let (big, small) = (halo(3200, 2400), halo(1600, 1200));
+    assert!(big > 0 && small > 0, "texture must reach the edge: {big} / {small}");
+    let ratio = f64::from(big) / f64::from(small);
+    assert!(
+        (ratio - 2.0).abs() < 0.6,
+        "the texture radius must scale with the frame: {big} px at 3200x2400 vs {small} at 1600x1200 (ratio {ratio:.3})"
+    );
+}
