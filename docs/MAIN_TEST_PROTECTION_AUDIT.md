@@ -4536,6 +4536,31 @@ develop 上”不可公开观测（几何路径对 Bayer 的渲染结果相同�
 
 至此该文件 18 个 main cases 全部裁决：9 条 `rewritten`、8 条 `drop`、0 条 `open`。
 
+## Render：裁剪、导出原子性与色调（第一批）
+
+`src/render/tests/tone_and_colour.rs` 共 21 条，其中 4 条此前已改写。本轮先关 7 条，
+落到 `tests/tone_behavior.rs`：
+
+- `the_crop_rectangle_is_one_rule_for_both_source_paths` → `rewritten`：公开
+  `render_to_file` 走 baked 路径，100×50 的源裁出 50×40、原点 (20,5)；缺失与越界裁剪
+  保持整帧。把宽高的来源对调即红。**退化裁剪那一臂是多重守卫共同决定的**（recipe 夹取、
+  `apply_crop` 的零尺寸守卫、image 自身边界），单层 mutant 翻不动它，已如实记录。
+- `export_publishes_atomically_and_leaves_no_staging_file` → `rewritten`：成功、重导出
+  都不留 `.tmp.` 残留；未知扩展名失败时旧文件逐字节不变；目标是目录时发布失败也不留暂存。
+  失败后清理那一臂在 macOS 上没被杀死（`durable_replace` 自己会删暂存），记录而非声称。
+- `straighten_survives_a_zero_size_frame` 与 `develop_survives_a_zero_size_frame`
+  → `rewritten`：公开 `rotate_straighten` 与 `develop_preview` 在 0×0 帧上返回 0×0。
+  删掉零尺寸守卫即红。
+- `grading_blending_controls_overlap_not_amplitude` → `rewritten`：blending 0 仍然上色、
+  100 不碰中间调、深阴影在 0/50/100 下一致。把区域权重乘上 blending/50 即红。
+- `duplicate_curve_points_do_not_cliff` → `rewritten`：256 级渐变上重复控制点保留先到者，
+  下一个码值不出现断崖。改成后到者获胜即红。
+- `white_point_is_invariant_to_highlights_and_bright_stays_bright` → `rewritten`：白点在
+  highlights −100..100 下保持 255（2 码内）。把 tone LUT 整体乘 0.98 即红。
+
+余下 10 条（掩膜族采样、tempered recipe、参数曲线、校准原色、黑白、点色吸管、区间绑定、
+tone LUT 单调、强高光保饱和、点曲线单一法则）留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

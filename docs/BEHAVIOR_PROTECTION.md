@@ -272,6 +272,8 @@
 - 径向与蒙版：径向自身的反转、roundness 参与缩放、f=0 读表、表索引下限 0.5、羽化梯子挪一档，分别让 `the_radial_polarity_truth_table_is_closed_on_all_four_cells`、`radial_roundness_does_not_change_a_single_weight`、`feather_zero_is_an_exact_hard_edge`、`the_radial_falloff_holds_its_structural_invariants`、`the_radial_overlay_reproduces_the_measured_alpha_profile` 红；Add 换成 max 让并集测试红，三种模式全按 max 折叠让顺序测试红。均已恢复。
 - 光栅工具：半径固定 1、eps 强制 1e6、把所有光栅报成死、关掉尺寸门禁、Bitmap 覆盖恒为 1、诊断 subject 绑成 Run、关掉严格拒绝，分别让 morph、guided refine、dead_bitmap_rasters、预算门、位图门、PixelOnly、丢分量光栅七条红。均已恢复。
 - 覆盖与斜坡：覆盖图量化改成 200、线性度量退回归一化、measured 斜坡换成线性、Shaped 忽略表、封顶渲染加 0.02 偏置，分别让 `the_coverage_overlay_reports_the_engine_weight`（并连带五条）、`an_angled_linear_mask_measures_in_pixels_not_in_normalised_units`、`a_linear_mask_is_eased_and_monotone_from_end_to_end`、`a_shaped_gradient_reads_its_own_falloff_along_the_handles`、`a_capped_render_keeps_the_frames_level` 红。均已恢复。
+- 裁剪与色调：宽高来源对调、删掉零尺寸守卫、区域权重乘 blending/50、重复控制点改成后到者获胜、tone LUT 乘 0.98，分别让 `the_exported_crop_rectangle_is_origin_plus_extent_on_the_baked_path`、`a_zero_size_frame_survives_straighten_and_develop`、`grading_blending_shapes_the_region_split_not_the_amplitude`、`a_duplicate_curve_point_does_not_cliff`、`highlights_never_move_the_white_point` 红。均已恢复。
+- 未被单层 mutant 翻动的两条：退化裁剪（recipe 夹取、`apply_crop` 守卫与 image 边界三重决定）与导出失败后的暂存清理（`durable_replace` 自己会删），已记录为「多重守卫」而非声称已杀。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 
