@@ -1351,3 +1351,46 @@ fn the_texture_radius_tracks_the_frames_short_edge() {
         "the texture radius must scale with the frame: {big} px at 3200x2400 vs {small} at 1600x1200 (ratio {ratio:.3})"
     );
 }
+
+fn stripe_contrast(img: &RgbImage) -> f32 {
+    let row = img.height() / 2;
+    let values: Vec<i32> = (0..img.width()).map(|x| i32::from(img.get_pixel(x, row)[1])).collect();
+    let (lo, hi) = (values.iter().min().unwrap(), values.iter().max().unwrap());
+    (hi - lo) as f32
+}
+
+fn stripes(width: u32, height: u32, period: u32) -> RgbImage {
+    RgbImage::from_fn(width, height, |x, _| {
+        let v = if (x / (period / 2).max(1)).is_multiple_of(2) { 90u8 } else { 165 };
+        Rgb([v; 3])
+    })
+}
+
+#[test]
+fn negative_texture_is_a_monotone_high_shelf() {
+    let (w, h) = (1024u32, 1024u32);
+    let mut curve = Vec::new();
+    for period in [256u32, 128, 64, 32, 16, 8, 6] {
+        let source = stripes(w, h, period);
+        let before = stripe_contrast(&source);
+        let after = stripe_contrast(&render_with(&source, &EditRecipe { texture: -100.0, ..EditRecipe::default() }));
+        curve.push((period, after / before));
+    }
+    // A high shelf: the transfer never rises as the pattern gets finer.
+    for pair in curve.windows(2) {
+        let (coarse, a) = pair[0];
+        let (fine, b) = pair[1];
+        assert!(
+            b <= a + 0.02,
+            "a high shelf never turns back up: {coarse} px keeps {a:.3} but {fine} px keeps {b:.3}"
+        );
+    }
+    // The finest pattern loses the most; the coarsest is nearly untouched.
+    let (_, finest) = *curve.last().unwrap();
+    let (_, coarsest) = curve[0];
+    assert!(
+        (0.5..0.90).contains(&finest),
+        "the finest pattern must lose visible contrast WITHOUT being erased (a plain blur takes it to ~0), kept {finest:.3}"
+    );
+    assert!(coarsest > 0.98, "a 256 px pattern must survive at -100, kept {coarsest:.3}");
+}

@@ -4767,6 +4767,20 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 2 条：纹理负向的 45 个锚点、负向纹理是单调高频架。
 
+### 第五批：负向纹理的高频架
+
+- `texture_negative_is_a_monotone_high_shelf_not_a_notch_and_not_a_blur` → `rewritten`：
+  `negative_texture_is_a_monotone_high_shelf`。公开 `develop_preview` 在 1024×1024 的
+  条纹画面上、texture −100 时：传递随图案变细不回升，256 px 图案保留 0.98 以上，
+  最细图案损失可见对比度但**不被抹平**（0.5–0.90）。把该分支换成粗半径的普通 unsharp
+  （R28 之前的算子）即在下界处红。
+- `texture_negative_hits_the_forty_five_lightroom_anchors` → `drop`：拿私有双尺度核与闭式
+  解在 45 个 (周期, 强度) 锚点上比到 0.02、并要求网格紧到 0.006——这是对私有核与私有锚点
+  表的测量保真度钉。产品主张（单调高频架、不抹平细节端）由上面那条执行。
+
+至此 `src/render/tests/dehaze_texture_clarity.rs` 的 22 个 main cases 全部裁决：
+19 条 `rewritten`（含此前 3 条）、3 条 `drop`、0 条 `open`。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
