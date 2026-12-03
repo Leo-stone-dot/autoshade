@@ -289,6 +289,7 @@
 - 色调与光环：去掉对比度的趾部瓣、把高光区间下探到 0.40、把纹理半径换成清晰度半径，分别让 `positive_contrast_pins_the_ends_and_steepens_the_midtones`、`each_region_slider_owns_its_own_tonal_zone`、`the_texture_halo_is_far_narrower_than_the_clarity_halo`（连带掩膜那条）红。均已恢复。
 - 预览与镜面：预览跳过 WB 阶段、彩度门收成 0、纹理半径固定 4 px，分别让 `the_preview_runs_the_same_white_balance_stage_as_the_export`、`a_blue_luminance_push_leaves_near_white_foam_bright`、`the_texture_radius_tracks_the_frames_short_edge` 红。均已恢复。
 - 负向纹理：把双尺度分支换成粗半径的普通 unsharp（R28 之前的算子）时 `negative_texture_is_a_monotone_high_shelf` 在「最细图案不得被抹平」的下界处红；已恢复。
+- 镜头畸变：把 `apply_lens_distortion` 的 amount 取反时，`lens_distortion_fills_the_frame_and_moves_content_radially` 在填充与不动点断言处红；已恢复。符号方向在该半径上不可分辨，已记录为未证明。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 

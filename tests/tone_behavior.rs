@@ -1394,3 +1394,51 @@ fn negative_texture_is_a_monotone_high_shelf() {
     );
     assert!(coarsest > 0.98, "a 256 px pattern must survive at -100, kept {coarsest:.3}");
 }
+
+#[test]
+fn lens_distortion_fills_the_frame_and_moves_content_radially() {
+    use autoshade::render::apply_lens_distortion;
+    let img = DynamicImage::ImageRgb8(RgbImage::from_pixel(121, 81, Rgb([9, 200, 30])));
+    assert_eq!(
+        apply_lens_distortion(&img, 0.0).to_rgb8().as_raw(),
+        img.to_rgb8().as_raw(),
+        "distortion 0 must be the identity"
+    );
+    let out = apply_lens_distortion(&img, 70.0);
+    assert_eq!((out.width(), out.height()), (121, 81), "the frame size never changes");
+
+    let white = DynamicImage::ImageRgb8(RgbImage::from_pixel(121, 81, Rgb([255; 3])));
+    for amount in [100.0f32, -100.0, 55.0, -55.0] {
+        let r = apply_lens_distortion(&white, amount).to_rgb16();
+        let min = r.pixels().flat_map(|p| p.0).min().unwrap();
+        assert!(min >= 65000, "unfilled pixels at amount {amount}: min {min}");
+    }
+
+    let mut centre = RgbImage::from_pixel(121, 81, Rgb([0; 3]));
+    centre.put_pixel(60, 40, Rgb([255; 3]));
+    for amount in [100.0f32, -100.0] {
+        let m = apply_lens_distortion(&DynamicImage::ImageRgb8(centre.clone()), amount).to_rgb16();
+        assert!(m.get_pixel(60, 40)[0] > 30000, "the centre must be a fixed point at {amount}");
+    }
+
+    // A +100 barrel fix pushes content outward: a dot at x=30 (centre x=60)
+    // must land further left.
+    let mut dot = RgbImage::from_pixel(121, 81, Rgb([0; 3]));
+    for y in 39..=41 {
+        for x in 29..=31 {
+            dot.put_pixel(x, y, Rgb([255; 3]));
+        }
+    }
+    let bright_at = |amount: f32| {
+        let moved = apply_lens_distortion(&DynamicImage::ImageRgb8(dot.clone()), amount).to_rgb16();
+        let x = (0..121u32).max_by_key(|&x| moved.get_pixel(x, 40)[0]).unwrap();
+        (x, moved.get_pixel(x, 40)[0])
+    };
+    let (outward, lit) = bright_at(100.0);
+    let (inward, _) = bright_at(-100.0);
+    assert!(lit > 30000, "the dot must stay visible");
+    assert!(outward < 30, "a barrel fix must move the dot off its stored x, got {outward}");
+    // The two signs really do map differently, even though both land left of
+    // the dot's stored x at this radius.
+    assert_ne!(outward, inward, "the sign must change the mapping");
+}

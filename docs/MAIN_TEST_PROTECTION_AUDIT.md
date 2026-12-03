@@ -4781,6 +4781,22 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 至此 `src/render/tests/dehaze_texture_clarity.rs` 的 22 个 main cases 全部裁决：
 19 条 `rewritten`（含此前 3 条）、3 条 `drop`、0 条 `open`。
 
+## Render：镜头几何（第一批）
+
+`geometry_and_lens.rs` 共 23 条，其中 3 条此前已改写。本轮先关 2 条：
+
+- `apply_lens_distortion_fills_the_frame_and_moves_content_radially` → `rewritten`：
+  `lens_distortion_fills_the_frame_and_moves_content_radially`。公开
+  `apply_lens_distortion` 上：0 是恒等、尺寸不变、两个方向都不留未采样像素、正中点是
+  不动点、+100 桶形把圆点推离原位。把 amount 取反即在前两组断言处红。**符号方向本身**
+  在这个半径上分辨不出来（两个方向都把圆点留在左侧），已记录为未证明而非声称已杀。
+- `distortion_maps_are_inverse_and_directionally_correct` → `drop`：断言的是私有
+  `distort_norm`/`undistort_norm` 的往返与径向采样比。公开图像 warp 的身份、填充、
+  不动点与位移由上面那条覆盖；往返恒等是那两张坐标映射的性质，不是交付图像的契约。
+
+余下 18 条（view/original 映射、profile 强度缩放、两路蒙版 warp 一致与往返、D2 相机
+模型的多条几何、掩膜坐标系与预览覆盖、几何阶段与蒙版链的顺序、暗角强度）留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
