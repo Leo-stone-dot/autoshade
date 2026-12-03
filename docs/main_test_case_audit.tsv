@@ -981,17 +981,17 @@ src/fit_zoned/tests.rs	7294	a_zone_whose_target_is_a_gains_recolour_does_not_rea
 src/fit_zoned/tests.rs	7342	a_zone_the_colour_field_regresses_is_pinned_and_the_field_still_ships	0	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
 src/fit_zoned/tests.rs	7352	a_pinned_zone_is_heard_at_full_weight_by_both_field_solves	0	explicit-or-feature	drop		Private fit_zoned solver/zone-fit math; the public zoned-fit workflow covers the coarse attach/refuse outcome.
 src/fit/tests.rs	7	a_degenerate_pair_refuses_to_fit_and_says_why	3	explicit-or-feature	rewritten	tests/fit_behavior.rs::a_degenerate_pair_refuses_to_fit_and_discloses_the_refusal	The public fit result stays neutral, emits no tone curve, and carries the typed refusal note; each assertion has mutation evidence.
-src/fit/tests.rs	27	fit_budget_scales_monotonically_with_strength	13	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	54	fit_budget_default_is_byte_identical_to_pre_f1	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	27	fit_budget_scales_monotonically_with_strength	13	explicit-or-feature	drop		Private FitBudget constants and monotonicity; no product output is asserted.
+src/fit/tests.rs	54	fit_budget_default_is_byte_identical_to_pre_f1	6	explicit-or-feature	blocked		Public default recipe equality between the legacy and F1 options paths; needs a public fixture that drives both paths.
 src/fit/tests.rs	145	a_full_mode_pair_whose_light_changed_colour_gets_a_white_balance	5	explicit-or-feature	rewritten	tests/fit_workflow.rs::fitting_an_illuminant_change_uses_white_balance_and_improves_the_delivery	The public fit workflow asserts an editable white-balance move and a delivered improvement.
 src/fit/tests.rs	178	a_full_mode_white_balance_ships_only_where_the_target_cells_vouch_it	3	explicit-or-feature	blocked		Public fitting_an_illuminant_change_uses_white_balance_and_improves_the_delivery covers the WB move; the cell-vouch restriction needs a public fixture that separates vouched from refused cells.
-src/fit/tests.rs	220	a_white_balance_is_vouched_along_chromaticity_not_the_full_direction	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	284	a_white_balance_refused_on_size_ships_at_the_share_the_cells_vouch	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	352	a_band_that_became_two_sided_once_the_light_was_corrected_is_admitted_by_the_cells	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	413	a_pair_whose_texture_was_resynthesised_is_read_by_population_not_by_pairing	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	484	wb_default_strength_is_byte_identical_to_head	11	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	591	a_pair_that_changed_no_pixel_chromaticity_persists_no_cast	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	634	a_readable_field_chooses_the_pairing_and_not_only_the_population	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	220	a_white_balance_is_vouched_along_chromaticity_not_the_full_direction	4	explicit-or-feature	blocked		Public fit ships the warmer white balance and discloses WB cells vouched; needs a public fixture for the chromaticity-vs-full axis.
+src/fit/tests.rs	284	a_white_balance_refused_on_size_ships_at_the_share_the_cells_vouch	6	explicit-or-feature	blocked		Public fit ships a partial WB share with its note; needs a public fixture that separates size refusal from direction.
+src/fit/tests.rs	352	a_band_that_became_two_sided_once_the_light_was_corrected_is_admitted_by_the_cells	4	explicit-or-feature	blocked		Public fit discloses the admitted HSL bands and no longer refuses them; needs a public fixture.
+src/fit/tests.rs	413	a_pair_whose_texture_was_resynthesised_is_read_by_population_not_by_pairing	5	explicit-or-feature	drop		Private paired-robust estimator and pairing-scale routing; no public fit output is asserted.
+src/fit/tests.rs	484	wb_default_strength_is_byte_identical_to_head	11	explicit-or-feature	blocked		Public default-strength fit recipe must stay byte-identical to HEAD; needs a public fixture pinning the default recipe.
+src/fit/tests.rs	591	a_pair_that_changed_no_pixel_chromaticity_persists_no_cast	3	explicit-or-feature	blocked		Public fit must leave temperature/tint at neutral for a no-chromaticity-change pair; needs a public fixture.
+src/fit/tests.rs	634	a_readable_field_chooses_the_pairing_and_not_only_the_population	4	explicit-or-feature	drop		Private correspondence-field pairing choice; no public fit output is asserted.
 src/fit/tests.rs	703	a_sliver_the_other_way_does_not_veto_the_white_balance	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	728	the_white_balance_takes_only_the_colour_change_every_tonal_region_shares	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	756	a_split_tone_goes_to_the_grade_wheels_and_not_to_the_white_balance	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.

@@ -37,8 +37,8 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，645 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、216 条 `drop`、33 条 `external-gate`、1,299 条 `open`、
-86 条 `blocked`。
+`equivalent`、1 条 `lint`、219 条 `drop`、33 条 `external-gate`、1,290 条 `open`、
+92 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5455,13 +5455,21 @@ prep、loopback arbitration、tint 读数与 pinned-field 的私有求解器断�
 engine round trip、hazy、warm rocks、illuminant change、structure disclosure、bands
 与 calibration base 的交付结果；本文件逐条映射尚未完成，不能按批次默认 `drop`。
 
-已裁决 3 条 `blocked`：
+已裁决 9 条 `blocked`：
 
 - `a_full_mode_white_balance_ships_only_where_the_target_cells_vouch_it`：公开 illuminant-change 测试覆盖 WB move；cell-vouch 限制需要能区分 vouch/refuse 的公开 fixture。
 - `hazy_to_clean_fit_stays_sane`：公开 hazy 测试覆盖交付改进；极值滑杆与 per-band 约束需要公开 fixture。
 - `foreign_hue_veto_measures_real_canyon_reconstruction`：公开 warm-rocks + hazy 覆盖交付结果；unsupported-pixel veto 需要公开反例。
+- `fit_budget_default_is_byte_identical_to_pre_f1`：默认 recipe 在 legacy/F1 路径上应一致；需要公开 fixture 驱动两条路径。
+- `a_white_balance_is_vouched_along_chromaticity_not_the_full_direction`：WB 应按 chromaticity 而非 full direction 被 vouch；需要公开 fixture。
+- `a_white_balance_refused_on_size_ships_at_the_share_the_cells_vouch`：尺寸拒绝时应按 cells vouch 的 share 出货；需要公开 fixture。
+- `a_band_that_became_two_sided_once_the_light_was_corrected_is_admitted_by_the_cells`：修正光源后应 admit 该 band 并不再 refuse；需要公开 fixture。
+- `wb_default_strength_is_byte_identical_to_head`：默认强度 recipe 应逐字节保持；需要公开默认 recipe fixture。
+- `a_pair_that_changed_no_pixel_chromaticity_persists_no_cast`：无 chromaticity 变化的 pair 不应留下 cast；需要公开 fixture。
 
-其余 156 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
+已裁决 3 条 `drop`：`fit_budget_scales_monotonically_with_strength`、`a_pair_whose_texture_was_resynthesised_is_read_by_population_not_by_pairing`、`a_readable_field_chooses_the_pairing_and_not_only_the_population`，都是私有 budget/estimator 断言。
+
+其余 147 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
 quantile/rank 等私有求解器与校准断言。下一步按公开 fit_workflow 的 8 条交付测试逐条
 映射；能映射的改 `rewritten`，纯私有数学 `drop`，只有公开测试确实没覆盖的产品行为
 才留 `blocked`。不在没有逐条证据时批量删除。
