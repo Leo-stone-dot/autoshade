@@ -762,25 +762,25 @@ src/fit_zoned/field/tests.rs	231	an_unsolvable_field_is_disclosed_not_silent	3	e
 src/fit_zoned/field/tests.rs	249	a_field_no_cell_vouches_is_the_support_weighted_field_byte_for_byte	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/field/tests.rs	263	field_stop_and_realized_helpers_are_well_conditioned	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/field/tests.rs	355	a_cell_the_pixel_evidence_cannot_read_is_read_on_its_region_pairing	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	76	free_mask_proposes_the_blob_the_tiles_cannot_box	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	132	free_masks_never_merge_opposite_signs	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	156	free_mask_refuses_a_component_below_the_share_line	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	172	free_mask_refuses_replaced_content	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	206	free_masks_eat_only_what_tiles_left	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	303	a_tile_reserves_only_the_alpha_the_boundary_gate_left_it	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	364	free_mask_proposals_are_deterministic	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	391	free_masks_never_merge_diagonal_same_sign_blobs	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	405	free_mask_cap_discloses_the_third_component	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	420	free_mask_refusal_keeps_refinement_and_typed_reason	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	446	free_mask_attachment_emits_typed_note_with_improvement	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	479	free_mask_bitmap_recipe_round_trip_and_xmp_loss_is_named	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	502	free_mask_layer_off_is_byte_identical	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	563	free_masks_are_skipped_when_the_ceiling_is_met	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	665	calibration_free_masks_disclose_every_component	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	690	p36_remainder_is_realised_or_honestly_refused	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	750	free_mask_stage_publishes_its_own_realized_reading	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	790	free_mask_real_zone_refusal_is_typed	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/freemask/tests.rs	829	every_typed_free_mask_refusal_reaches_the_ledger_under_its_label	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit_zoned/freemask/tests.rs	76	free_mask_proposes_the_blob_the_tiles_cannot_box	10	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	132	free_masks_never_merge_opposite_signs	5	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	156	free_mask_refuses_a_component_below_the_share_line	3	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	172	free_mask_refuses_replaced_content	4	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	206	free_masks_eat_only_what_tiles_left	5	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	303	a_tile_reserves_only_the_alpha_the_boundary_gate_left_it	9	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	364	free_mask_proposals_are_deterministic	7	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	391	free_masks_never_merge_diagonal_same_sign_blobs	1	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	405	free_mask_cap_discloses_the_third_component	2	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	420	free_mask_refusal_keeps_refinement_and_typed_reason	2	explicit-or-feature	blocked		Private attach_free_masks/LocalField/EvidenceModel; needs a public fit fixture that produces a free-mask refusal.
+src/fit_zoned/freemask/tests.rs	446	free_mask_attachment_emits_typed_note_with_improvement	3	explicit-or-feature	blocked		Slow-gated private attach stage; needs a public fit fixture that attaches a free mask.
+src/fit_zoned/freemask/tests.rs	479	free_mask_bitmap_recipe_round_trip_and_xmp_loss_is_named	5	explicit-or-feature	blocked		Round trip and each loss reason are covered separately by xmp_behavior; the two-loss combination on one missing bitmap needs a public XMP fixture.
+src/fit_zoned/freemask/tests.rs	502	free_mask_layer_off_is_byte_identical	7	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	563	free_masks_are_skipped_when_the_ceiling_is_met	5	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	665	calibration_free_masks_disclose_every_component	1	explicit-or-feature	external-gate		Requires the calibration corpus (and p36 RAW); explicit external gate.
+src/fit_zoned/freemask/tests.rs	690	p36_remainder_is_realised_or_honestly_refused	5	explicit-or-feature	external-gate		Requires the calibration corpus (and p36 RAW); explicit external gate.
+src/fit_zoned/freemask/tests.rs	750	free_mask_stage_publishes_its_own_realized_reading	2	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
+src/fit_zoned/freemask/tests.rs	790	free_mask_real_zone_refusal_is_typed	6	explicit-or-feature	blocked		Private attach stage; needs a public fit fixture with a real-zone refusal.
+src/fit_zoned/freemask/tests.rs	829	every_typed_free_mask_refusal_reaches_the_ledger_under_its_label	3	explicit-or-feature	blocked		Private FreeMaskWhy/ledger; needs a public rationale fixture that exercises every refusal label.
 src/fit_zoned/range.rs	1928	field_proposals_enter_before_range_sort_and_cap	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/range.rs	1963	field_proposal_union_merges_same_sign_and_refuses_opposite_overlap	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/range.rs	1995	field_proposal_spans_are_mapped_through_the_pixels_that_occupy_them	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.

@@ -37,8 +37,8 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，641 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、65 条 `drop`、29 条 `external-gate`、1,504 条 `open`、
-40 条 `blocked`。
+`equivalent`、1 条 `lint`、77 条 `drop`、31 条 `external-gate`、1,485 条 `open`、
+45 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5256,6 +5256,38 @@ engine 渲染，以及 fit 入口在没有证据时不产出 field。
 
 本批没有新增 mutation：保留的公开行为由已有的 `orientation_behavior` 测试执行；
 其余是私有求解器断言，按新原则不复制。
+
+## Fit：free masks（19 条）
+
+`fit_zoned::freemask` 的 tile/proposal/cap 逻辑是私有的；产品行为是公开 fit 输出里的
+free mask、typed note/refusal 与 XMP loss。前者 drop，后者 blocked。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `free_mask_refusal_keeps_refinement_and_typed_reason` | `blocked` | 私有 `attach_free_masks`/`LocalField`/`EvidenceModel`；需要能产出 free-mask refusal 的公开 fit fixture |
+| `free_mask_attachment_emits_typed_note_with_improvement` | `blocked` | slow-gated 私有 attach stage；需要公开 fit fixture 真正挂上一个 free mask |
+| `free_mask_real_zone_refusal_is_typed` | `blocked` | 私有 attach stage；需要带 real-zone refusal 的公开 fit fixture |
+| `every_typed_free_mask_refusal_reaches_the_ledger_under_its_label` | `blocked` | 私有 `FreeMaskWhy`/ledger；需要公开 rationale fixture 覆盖每个 refusal label |
+| `free_mask_bitmap_recipe_round_trip_and_xmp_loss_is_named` | `blocked` | round trip 与两个 loss reason 已分别由 `xmp_behavior` 覆盖；同一缺失 bitmap 上两条 loss 的组合需要公开 XMP fixture |
+| `calibration_free_masks_disclose_every_component` | `external-gate` | 需要 calibration corpus |
+| `p36_remainder_is_realised_or_honestly_refused` | `external-gate` | 需要 calibration corpus 与 p36 RAW |
+| `free_mask_proposes_the_blob_the_tiles_cannot_box` | `drop` | 私有 tile/proposal 几何 |
+| `free_masks_never_merge_opposite_signs` | `drop` | 私有 proposal 合并 |
+| `free_mask_refuses_a_component_below_the_share_line` | `drop` | 私有 share 阈值 |
+| `free_mask_refuses_replaced_content` | `drop` | 私有 replaced-content 判定 |
+| `free_masks_eat_only_what_tiles_left` | `drop` | 私有 proposal 剩余 |
+| `a_tile_reserves_only_the_alpha_the_boundary_gate_left_it` | `drop` | 私有 tile alpha 预留 |
+| `free_mask_proposals_are_deterministic` | `drop` | 私有 proposal 确定性 |
+| `free_masks_never_merge_diagonal_same_sign_blobs` | `drop` | 私有 proposal 合并 |
+| `free_mask_cap_discloses_the_third_component` | `drop` | 私有 cap 逻辑 |
+| `free_masks_are_skipped_when_the_ceiling_is_met` | `drop` | 私有 ceiling gate |
+| `free_mask_layer_off_is_byte_identical` | `drop` | 私有 `fit_recipe_zoned_inner` + thread-local `FREE_MASK_CALLS` |
+| `free_mask_stage_publishes_its_own_realized_reading` | `drop` | 私有 stage 读数 |
+
+本批裁决：5 `blocked`、2 `external-gate`、12 `drop`。
+
+本批没有新增 mutation：保留的产品行为缺公开 free-mask fixture，按 blocked 记录；
+其余是私有 solver/stage 断言。
 
 ## 当前公开引擎基线
 
