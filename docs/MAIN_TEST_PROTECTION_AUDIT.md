@@ -4501,6 +4501,41 @@ develop 上”不可公开观测（几何路径对 Bayer 的渲染结果相同�
 
 至此该文件 18 个 main cases 全部裁决：16 条 `rewritten`、2 条 `drop`、0 条 `open`。
 
+## Render：覆盖、斜坡与封顶渲染
+
+`src/render/tests/coverage_and_ramps.rs` 的 17 条 open 全部裁决（9 `rewritten`、8 `drop`），
+落到 `tests/coverage_behavior.rs` 的 7 条公开测试。
+
+- `mask_coverage_reports_the_engine_weight` → `rewritten`：公开覆盖图钉住 0 / 122 / 254
+  三行、amount 减半、反转与亮度 Range 门。把覆盖量化从 255 改成 200 即红。
+- `angled_linear_mask_matches_the_pixel_metric_closed_form` → `rewritten`：公开覆盖图与
+  像素度量闭式解（字面 warped smoothstep）在 2 码内一致，并断言两种度量确实在某处分歧；
+  退回归一化度量即红。
+- `linear_coverage_eased_is_c1_at_both_ends` 与 `shipped_linear_ramp_is_eased_end_to_end`
+  → `rewritten`：`a_linear_mask_is_eased_and_monotone_from_end_to_end`。公开覆盖图单调、
+  两端平坦、端点为 0/1。把 measured 斜坡换成线性即红。
+- `linear_mask_renders_the_eased_ramp` 与 `shipped_linear_falloff_is_eased` 的行为半
+  → `rewritten`：`a_linear_mask_follows_the_measured_ramp_code_for_code`。逐行与字面
+  Hermite smoothstep 比，200 行内偏差不超过 1 码；私有常量身份断言不迁移。
+- `a_shaped_gradient_reads_its_own_falloff_along_the_handles` 与
+  `probe_fixture_round_trips_through_xmp` → `rewritten`：公开覆盖图读表并在样本间插值，
+  几何经 XMP 往返且越界项被夹到 0..1。忽略表即红。
+- `gui_coverage_overlay_matches_an_angled_linear_render_weight` → `rewritten`：
+  `the_coverage_overlay_agrees_with_the_rendered_angled_weight`。97% 的“有覆盖”像素确实
+  被渲染压暗，97% 的“无覆盖”像素确实没被压暗。
+- `downscale_f32_is_an_unbiased_average` → `rewritten`：
+  `a_capped_render_keeps_the_frames_level`。公开 `render_to_image_in(max_edge)` 的均值
+  与全尺寸渲染相差不超过 1.5 码；给降采样加 0.02 偏置即红。逐点采样那一半没有公开执行者
+  （u8 thumbnail 走 image crate 自己的实现，f32 降采样器是内部的），已在记录里注明。
+- 八条 `drop`：61 MP 峰值探针（断言 `Vec::capacity`，非内存预算）、缩略图与方向的交换律
+  （比较两段内部调用顺序）、`linear_coverage_clamped`（内部枚举对拍内联表达式）、
+  `linear_coverage_profiles_agree_at_the_handles`（内部枚举在端点相等）、
+  `linear_ramp_has_a_single_definition`（`include_str!` 读源码数调用点，政策明令禁止）、
+  radial 与 bitmap 的“与 clamped 基线逐字节相同”（用私有 `mask_weight` 重新推导同一个
+  函数，是自洽钉而非产品主张）。每一条的剩余产品主张都由上面某条公开测试执行。
+
+至此该文件 18 个 main cases 全部裁决：9 条 `rewritten`、8 条 `drop`、0 条 `open`。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
