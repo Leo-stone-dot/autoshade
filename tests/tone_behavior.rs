@@ -1126,3 +1126,75 @@ fn the_dehaze_airlight_does_not_phase_lock_to_a_pattern() {
         assert!(pa.abs_diff(pb) <= 2, "{name}: the airlight phase-locked to the pattern: {pa} vs {pb}");
     }
 }
+
+fn detail_frame(w: u32, h: u32) -> RgbImage {
+    RgbImage::from_fn(w, h, |x, y| {
+        let hash = ((x * 7919 + y * 104_729) % 97) as f32 / 97.0;
+        let wave = ((x as f32 / 7.0).sin() * (y as f32 / 5.0).cos() + 1.0) * 0.5;
+        let ramp = x as f32 / (w - 1) as f32;
+        let v = (0.15 + 0.55 * ramp + 0.15 * wave + 0.10 * hash).clamp(0.0, 1.0);
+        let c = (v * 255.0).round() as u8;
+        Rgb([c, (c as f32 * 0.85) as u8, (c as f32 * 0.7) as u8])
+    })
+}
+
+fn full_coverage_mask() -> LocalAdjustment {
+    LocalAdjustment {
+        mask: MaskGeometry::Linear { zero_x: 0.5, zero_y: 0.5, full_x: 0.5, full_y: 0.5 },
+        amount: 1.0,
+        ..LocalAdjustment::default()
+    }
+}
+
+#[test]
+fn a_full_coverage_mask_equals_the_global_clarity() {
+    let source = detail_frame(96, 96);
+    let global = render_with(&source, &EditRecipe { clarity: 50.0, ..EditRecipe::default() });
+    let local = render_with(
+        &source,
+        &EditRecipe {
+            masks: vec![LocalAdjustment { clarity: 50.0, ..full_coverage_mask() }],
+            ..EditRecipe::default()
+        },
+    );
+    let plain = render_with(&source, &EditRecipe::default());
+    assert_ne!(global.as_raw(), plain.as_raw(), "global clarity must move the frame");
+    assert_eq!(local.as_raw(), global.as_raw(), "a full-coverage mask must equal the global clarity");
+}
+
+#[test]
+fn a_full_coverage_mask_equals_the_global_texture() {
+    let source = detail_frame(96, 96);
+    let global = render_with(&source, &EditRecipe { texture: 50.0, ..EditRecipe::default() });
+    let local = render_with(
+        &source,
+        &EditRecipe {
+            masks: vec![LocalAdjustment { texture: 50.0, ..full_coverage_mask() }],
+            ..EditRecipe::default()
+        },
+    );
+    let plain = render_with(&source, &EditRecipe::default());
+    assert_ne!(global.as_raw(), plain.as_raw(), "global texture must move the frame");
+    assert_eq!(local.as_raw(), global.as_raw(), "a full-coverage mask must equal the global texture");
+}
+
+#[test]
+fn a_full_coverage_mask_equals_the_global_negative_texture() {
+    // Fine stripes: texture −100 removes a band the smooth detail frame does
+    // not carry at 8 bits.
+    let source = RgbImage::from_fn(256, 256, |x, y| {
+        let v = if (x / 2 + y / 2).is_multiple_of(2) { 70u8 } else { 180 };
+        Rgb([v, v, v])
+    });
+    let global = render_with(&source, &EditRecipe { texture: -100.0, ..EditRecipe::default() });
+    let local = render_with(
+        &source,
+        &EditRecipe {
+            masks: vec![LocalAdjustment { texture: -100.0, ..full_coverage_mask() }],
+            ..EditRecipe::default()
+        },
+    );
+    let plain = render_with(&source, &EditRecipe::default());
+    assert_ne!(global.as_raw(), plain.as_raw(), "global texture -100 must move the frame");
+    assert_eq!(local.as_raw(), global.as_raw(), "a full-coverage mask must equal the global negative texture");
+}

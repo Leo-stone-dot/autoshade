@@ -4717,6 +4717,23 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 余下 12 条（预览 WB、镜面高光诊断、S 曲线、四区色调、掩膜与全局的清晰度/纹理等价、
 纹理负向锚点与高频架、纹理 sigma 随短边、掩膜曲线等价、纹理光环窄于清晰度）留待下一批。
 
+### 第二批：掩膜与全局的等价
+
+- `mask_clarity_at_full_coverage_equals_global_clarity` → `rewritten`：
+  `a_full_coverage_mask_equals_the_global_clarity`。公开 `develop_preview` 上退化的 Linear
+  掩膜（zero == full）在 amount 1 下与全局 clarity 50 逐字节相同，且全局阶段确实移动了
+  画面。把局部清晰度半径翻倍即红。
+- `mask_texture_at_full_coverage_equals_the_unweighted_operator` 与
+  `global_texture_at_full_coverage_equals_the_masked_operator` → `rewritten`：
+  `a_full_coverage_mask_equals_the_global_texture`。同一主张从两端读：满覆盖掩膜的
+  texture 50 与全局 texture 50 逐字节相同。把局部纹理强度乘 0.9 即红。
+- `mask_negative_texture_at_full_coverage_is_the_global_one_bit_for_bit` → `rewritten`：
+  `a_full_coverage_mask_equals_the_global_negative_texture`。细条纹夹具上 texture −100
+  同样逐字节相同。同一个强度 mutant 即红。
+
+余下 8 条（预览 WB、镜面高光诊断、S 曲线、四区色调、纹理负向锚点与高频架、纹理 sigma
+随短边、掩膜曲线等价、纹理光环窄于清晰度）留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

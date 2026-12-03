@@ -285,6 +285,7 @@
 - 仍未关闭：广色域开发的两条（`wide_develop_calibration_agrees_with_the_export_matrix`、`wide_develop_keeps_out_of_srgb_camera_colors_and_neutral_parity`）需要一个原生空间为 sRGB/P3 的合成相机 DNG；用现有夹具写出的期望值会由被检矩阵自身生成，执行者尚未建立。
 - 去雾：气光权重强制为 1、强度夹到非负、恢复平坦 `step_by` 采样，分别让 `dehaze_protects_a_bright_sky_pixel` 与 `dehaze_is_gentle_on_an_already_clean_frame`、`negative_dehaze_adds_a_veil_without_clipping`、`the_dehaze_airlight_does_not_phase_lock_to_a_pattern` 红。均已恢复。
 - `dehaze_zero_is_an_exact_identity` 是多重决定（模型对滑杆线性），已记录而非声称已杀。
+- 满覆盖等价：局部清晰度半径翻倍、局部纹理强度乘 0.9，分别让 `a_full_coverage_mask_equals_the_global_clarity` 与 `a_full_coverage_mask_equals_the_global_texture`（连带负向那条）红。均已恢复。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 
