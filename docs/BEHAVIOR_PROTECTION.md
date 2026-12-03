@@ -296,6 +296,7 @@
 - 帧适配划分：把 `Brush` 加进 `mask_weight_in` 的引擎映射臂时 `a_brush_is_not_frame_adapted_but_a_radial_is` 红；已恢复。
 - 径向边界：让径向臂忽略帧映射时 `a_centred_radial_reaches_camera_raws_edge_under_lens_geometry` 与上面那条同时红；已恢复。
 - 掩膜点映射：把 `lr_mask_unwarp_norm` 变恒等、或让 `clamp` 为未解出来源保留结，分别让 `the_mask_warp_point_map_round_trips`、`an_absent_profile_leaves_the_mask_warp_point_map_at_identity` 红。均已恢复。
+- view/original 映射：把 `view_to_original_norm` 变恒等时 `the_view_and_original_point_maps_round_trip_and_are_inert_at_zero` 在“不得为惰性”断言处红；已恢复。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 

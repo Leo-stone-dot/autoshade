@@ -1764,3 +1764,28 @@ fn an_absent_profile_leaves_the_mask_warp_point_map_at_identity() {
     assert_eq!(lr_mask_warp_norm(0.3, 0.7, dims, &refused), (0.3, 0.7));
     assert!(autoshade::render::mask_warp_from_camera_knots(&[], dims, 16).is_empty(), "no data is not a warp of 1.0");
 }
+
+#[test]
+fn the_view_and_original_point_maps_round_trip_and_are_inert_at_zero() {
+    use autoshade::render::{original_to_view_norm, view_to_original_norm};
+    let dims = (1200.0f32, 800.0f32);
+    let off = autoshade::recipe::LensProfile::default();
+    assert_eq!(view_to_original_norm(0.31, 0.77, dims, 0.0, &off, 0.0), (0.31, 0.77));
+    assert_eq!(original_to_view_norm(0.31, 0.77, dims, 0.0, &off, 0.0), (0.31, 0.77));
+    for (deg, amount) in [(4.5f32, 0.0f32), (0.0, 35.0), (-3.0, -60.0), (7.0, 80.0)] {
+        for (nx, ny) in [(0.3f32, 0.4f32), (0.55, 0.6), (0.42, 0.35), (0.5, 0.5)] {
+            let (ox, oy) = view_to_original_norm(nx, ny, dims, deg, &off, amount);
+            let (bx, by) = original_to_view_norm(ox, oy, dims, deg, &off, amount);
+            assert!(
+                (bx - nx).abs() < 3e-3 && (by - ny).abs() < 3e-3,
+                "deg={deg} amt={amount}: ({nx},{ny}) -> ({ox},{oy}) -> ({bx},{by})"
+            );
+            if (deg != 0.0 || amount != 0.0) && (nx, ny) != (0.5, 0.5) {
+                assert!(
+                    (ox - nx).abs() > 1e-4 || (oy - ny).abs() > 1e-4,
+                    "deg={deg} amt={amount} left ({nx},{ny}) unmoved — the map is inert"
+                );
+            }
+        }
+    }
+}

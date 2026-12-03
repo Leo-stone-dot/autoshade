@@ -4873,6 +4873,16 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 9 条留待下一批。
 
+### 第九批：view / original 点映射
+
+- `view_original_norm_maps_roundtrip_and_identity` → `rewritten`：
+  `the_view_and_original_point_maps_round_trip_and_are_inert_at_zero`。公开
+  `view_to_original_norm`/`original_to_view_norm`：全零控制时两张映射都是恒等；四组
+  (straighten, distortion) 下内部点往返误差 3e-3 内；并且激活的几何确实移动了非中心点。
+  把 view 映射变成恒等即在“不得为惰性”那条上红。
+
+余下 8 条留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
