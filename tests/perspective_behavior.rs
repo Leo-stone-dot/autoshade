@@ -66,6 +66,48 @@ fn column_white(img: &DynamicImage, x: u32) -> usize {
         .count()
 }
 
+/// A bar chart seen through a keystone, built the way `apply` samples: for
+/// every destination pixel, invert the known warp and read the bar at the
+/// source point. `kv` varies the divisor along y, `kh` along x.
+fn chart(w: u32, h: u32, kv: f32, kh: f32, vertical: bool) -> DynamicImage {
+    const PERIOD: f32 = 0.0625;
+    DynamicImage::ImageRgb8(ImageBuffer::from_fn(w, h, |x, y| {
+        let xd = x as f32 / (w - 1) as f32 - 0.5;
+        let yd = y as f32 / (h - 1) as f32 - 0.5;
+        let (xs, ys) = if kv != 0.0 {
+            let d = 1.0 - kv * yd;
+            (xd / d, yd / d)
+        } else {
+            let d = 1.0 - kh * xd;
+            (xd / d, yd / d)
+        };
+        let t = if vertical { xs } else { ys } + 0.5;
+        let v = if (0.0..=1.0).contains(&t) {
+            0.5 + 0.4 * (t / PERIOD * std::f32::consts::TAU).sin()
+        } else {
+            0.5
+        };
+        let g = (v * 255.0).round() as u8;
+        Rgb([g; 3])
+    }))
+}
+
+fn mean_period(img: &DynamicImage, y: u32) -> f32 {
+    let luma = img.to_luma8();
+    let mut edges = Vec::new();
+    for x in 1..luma.width() {
+        if luma.get_pixel(x - 1, y)[0] < 128 && luma.get_pixel(x, y)[0] >= 128 {
+            edges.push(x as f32);
+        }
+    }
+    assert!(edges.len() >= 4, "row {y} must show at least four bars: {}", edges.len());
+    (edges.last().unwrap() - edges.first().unwrap()) / (edges.len() - 1) as f32
+}
+
+fn convergence(img: &DynamicImage) -> f32 {
+    (mean_period(img, 40) / mean_period(img, 216) - 1.0).abs()
+}
+
 fn picture_width_at(img: &DynamicImage, y: u32) -> u32 {
     let rgb = img.to_rgb16();
     let mut first = None;
@@ -404,5 +446,100 @@ fn upright_runs_before_the_manual_sliders() {
     assert!(
         (x - (127.5 + 0.3 * 255.0)).abs() < 3.0,
         "Upright must run before the manual sliders: x={x}"
+    );
+}
+
+#[test]
+fn vertical_upright_squares_a_converging_chart() {
+    let src = chart(256, 256, 0.45, 0.0, true);
+    let before = convergence(&src);
+    assert!(before > 0.15, "premise: the chart converges ({before})");
+    let out = render(
+        &src,
+        &EditRecipe { perspective_upright: 3.0, ..Default::default() },
+    );
+    assert_ne!(out.to_rgb8().into_raw(), src.to_rgb8().into_raw(), "the solver must act");
+    let after = convergence(&out);
+    assert!(
+        after < before * 0.25,
+        "Vertical must remove the convergence: {before} -> {after}"
+    );
+}
+
+#[test]
+fn full_removes_more_convergence_than_auto_but_auto_still_moves() {
+    let src = chart(256, 256, 0.45, 0.0, true);
+    let before = convergence(&src);
+    assert!(before > 0.15, "premise: the chart converges ({before})");
+    let auto = convergence(&render(
+        &src,
+        &EditRecipe { perspective_upright: 1.0, ..Default::default() },
+    ));
+    let full = convergence(&render(
+        &src,
+        &EditRecipe { perspective_upright: 4.0, ..Default::default() },
+    ));
+    assert!(auto < before * 0.9, "Auto must be damped, not switched off: {before} -> {auto}");
+    assert!(full < auto, "Full must remove more than Auto: {full} vs {auto}");
+}
+
+#[test]
+fn vertical_with_no_vertical_point_is_left_untouched_while_full_degrades() {
+    // Horizontal bars converge; the vertical family states no finite point.
+    let src = chart(256, 256, 0.0, 0.45, false);
+    let vertical = render(
+        &src,
+        &EditRecipe { perspective_upright: 3.0, ..Default::default() },
+    );
+    assert_eq!(
+        vertical.to_rgb8().into_raw(),
+        src.to_rgb8().into_raw(),
+        "Vertical must refuse rather than answer with the horizontal point"
+    );
+    let full = render(
+        &src,
+        &EditRecipe { perspective_upright: 4.0, ..Default::default() },
+    );
+    assert_ne!(
+        full.to_rgb8().into_raw(),
+        src.to_rgb8().into_raw(),
+        "premise: Full degrades to the one point it has"
+    );
+}
+
+#[test]
+fn a_chart_of_parallel_bars_is_not_warped() {
+    let src = chart(256, 256, 0.0, 0.0, true);
+    let out = render(
+        &src,
+        &EditRecipe { perspective_upright: 3.0, ..Default::default() },
+    );
+    assert_eq!(
+        out.to_rgb8().into_raw(),
+        src.to_rgb8().into_raw(),
+        "parallel lines need no correction"
+    );
+}
+
+#[test]
+fn an_identity_matrix_at_mode_four_falls_through_to_the_solver() {
+    let src = chart(256, 256, 0.45, 0.0, true);
+    let identity = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    let out = render(
+        &src,
+        &EditRecipe {
+            perspective_upright: 4.0,
+            upright_transform: vec![identity; 5],
+            ..Default::default()
+        },
+    );
+    assert_ne!(
+        out.to_rgb8().into_raw(),
+        src.to_rgb8().into_raw(),
+        "an identity matrix is not an answer; the solver must run"
+    );
+    assert!(
+        convergence(&out) < convergence(&src) * 0.5,
+        "the fall-through must actually correct the chart"
     );
 }

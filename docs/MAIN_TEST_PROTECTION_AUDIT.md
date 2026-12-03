@@ -33,8 +33,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，582 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、33 条 `drop`、18 条 `external-gate`、1,646 条 `open`。
+当前校验结果：2,281 行与 main snapshot 精确一致，587 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、33 条 `drop`、18 条 `external-gate`、1,641 条 `open`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -4938,26 +4938,26 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 | main case | 状态 | 当前执行者或理由 |
 | --- | --- | --- |
 | `adobes_own_matrix_is_read_verbatim_and_pivots_on_the_frame_centre` | `rewritten` | `a_supplied_upright_matrix_is_the_warp_and_pivots_on_the_frame_centre`；逐位数字与 Adobe 自身的 cover 因子是数据属性，不迁 |
-| `the_mode_is_an_index_and_zero_means_off` | `open` | 0 关、索引 3 已覆盖；mode 5 的 identity 回退需要可解 chart |
+| `the_mode_is_an_index_and_zero_means_off` | `rewritten` | mode 0 关闭、mode 3 选索引 3、mode 4 的 identity 回退到 solver、Guided 无矩阵不动作 |
 | `every_manual_slider_moves_the_frame_and_neutral_moves_nothing` | `rewritten` | 七个滑杆的交付位移 + 五个中心滑杆的 pivot + neutral 逐字节相同 |
 | `the_manual_sliders_carry_the_coefficients_the_kit_measured` | `rewritten` | 用交付几何量替代私有 box 矩阵数字：keystone 方向、5° 像素旋转、等面积 Aspect、1.2× Scale、0.244 宽 Offset、短边方向一致 |
 | `a_vertical_keystone_spreads_one_edge_and_gathers_the_other` | `rewritten` | 全正 keystone 在收拢边留下白 void、在张开边填满，且张开边宽度超过两倍 |
 | `the_void_is_written_where_the_map_pulls_from_outside_the_frame` | `rewritten` | 四分之一幅 Offset 留下纯白 void、无黑色、大部分画面仍是原图；identity 逐字节相同 |
 | `constrain_crop_shrinks_until_it_fits_and_is_silent_when_it_already_does` | `rewritten` | 滑动帧缩到交付 crop 无 void；已在内部的 crop 尺寸不变 |
-| `the_solver_undoes_a_keystone_it_did_not_put_there` | `open` | 只能经 `frame_and_finish` + `perspective_upright=3` 在收敛 chart 上执行；尚未构造 |
-| `full_and_auto_differ_by_the_damping_and_guided_is_refused` | `open` | Guided 拒绝已覆盖；Full/Auto 阻尼差需要 chart |
+| `the_solver_undoes_a_keystone_it_did_not_put_there` | `rewritten` | `vertical_upright_squares_a_converging_chart`：公开 Vertical 把收敛 chart 的条周期比拉回 1 附近 |
+| `full_and_auto_differ_by_the_damping_and_guided_is_refused` | `rewritten` | Auto 收敛量小于 Full 但大于零；Guided 无矩阵不动作 |
 | `level_turns_the_frame_and_leaves_its_shape_alone` | `open` | 需要转过且带 keystone 的 chart |
-| `a_picture_that_states_no_lines_is_refused_rather_than_warped` | `open` | 平坦帧已覆盖；平行条与帧内消失点仍未覆盖 |
+| `a_picture_that_states_no_lines_is_refused_rather_than_warped` | `rewritten` | 平坦帧与平行条都原样返回；帧内消失点/短 buffer 是私有输入形状，公开 recipe 无法设置 |
 | `the_stage_composes_upright_before_the_sliders_and_says_nothing_at_rest` | `rewritten` | 平移 Upright 后接 Scale 落在 0.3 幅宽，证明 Upright 先跑；neutral 逐字节相同 |
 | `a_map_that_cannot_cover_the_frame_is_refused_rather_than_zoomed_forever` | `drop` | `fill_the_frame` 私有，solver 不会交出滑动 map；公开 Offset 的 void 行为已由 `an_offset_slides_the_picture_and_writes_a_white_void` 执行 |
 | `the_inverse_is_an_inverse_and_a_degenerate_map_has_none` | `rewritten` | 零 Scale 原样返回；每次交付 warp 都走 inverse，inverse 错会移动探针 |
-| `vertical_with_no_vertical_point_is_refused_not_answered_sideways` | `open` | 需要水平条 chart 经公开 solver |
+| `vertical_with_no_vertical_point_is_refused_not_answered_sideways` | `rewritten` | 水平条经 Vertical 原样返回，经 Full 则退化到唯一的水平点并产生 warp |
 | `level_on_a_three_by_two_frame_keeps_right_angles_right` | `open` | 需要 3:2 转过 chart 经公开 solver |
 | `the_keystone_row_converges_the_turned_points_not_the_unturned_ones` | `drop` | 只能调用私有 `null_row_through`/`turned`；端到端行为是仍 open 的 turned-keystone solver case |
 | `full_squares_a_turned_keystone_with_no_residual_convergence` | `open` | 需要转过且带 keystone 的 chart 经公开 solver |
 | `a_smallest_eigenvalue_a_hair_below_zero_is_rounding_not_a_refusal` | `drop` | 私有 `vanishing_point_of` 的对角 Gram 矩阵，公开输入无法设置；公开拒绝已由平坦/平行 case 执行 |
 
-本批裁决：8 `rewritten`、8 `open`、3 `drop`。
+本批裁决：13 `rewritten`、3 `open`、3 `drop`。
 
 Mutation 证据（每条均先确认对应 case 红，恢复后 `src/` 无 diff）：
 
@@ -4969,6 +4969,10 @@ Mutation 证据（每条均先确认对应 case 红，恢复后 `src/` 无 diff�
 - `crop_constrain_to_warp` 被忽略 → `constrain_crop_shrinks_the_delivered_frame_until_it_fits` 红；
 - Upright 与滑杆的合成顺序对调 → `upright_runs_before_the_manual_sliders` 红；
 - `manual` 去掉 `about_centre` → `the_five_centred_sliders_keep_the_frame_centre_fixed` 红。
+- Vertical 的 `(3, Some(a), _)` 改成 `None` → `vertical_upright_squares_a_converging_chart` 红；
+- Auto 去掉 `AUTO_DAMP` → `full_removes_more_convergence_than_auto_but_auto_still_moves` 红；
+- Vertical 在无垂直点时改用水平点 → `vertical_with_no_vertical_point_is_left_untouched_while_full_degrades` 红；
+- `upright_from_sidecar` 接受 identity → `an_identity_matrix_at_mode_four_falls_through_to_the_solver` 红。
 
 运行：`cargo test --locked --test perspective_behavior`。
 
