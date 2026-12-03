@@ -1688,3 +1688,30 @@ fn a_brush_is_not_frame_adapted_but_a_radial_is() {
     let warped = autoshade::render::mask_coverage(&radial, &reference, frame);
     assert_ne!(plain.as_raw(), warped.as_raw(), "a radial must be asked at the adapted point");
 }
+
+#[test]
+fn a_centred_radial_reaches_camera_raws_edge_under_lens_geometry() {
+    use autoshade::render::apply_lens_geometry;
+    const CAMERA_RAW_EDGE: f64 = 1.0052;
+    let (w, h) = (1200u32, 800u32);
+    let base = DynamicImage::ImageRgb8(RgbImage::from_pixel(w, h, Rgb([128; 3])));
+    let profile = autoshade::recipe::LensProfile {
+        distortion: (0..16).map(|i| 1.0 + 0.10 * (i as f32 / 15.0).powi(2)).collect(),
+        distortion_on: true,
+        ..autoshade::recipe::LensProfile::default()
+    };
+    let r = 0.3f32;
+    let recipe = EditRecipe {
+        masks: vec![probe_radial(0.5, 0.5, r)],
+        lens_profile: profile.clone(),
+        ..EditRecipe::default()
+    };
+    let wired = apply_lens_geometry(&develop_preview(&base, &recipe), &profile, 0.0).to_rgb8();
+    let run = (0..w).filter(|&x| wired.get_pixel(x, h / 2)[1] < 90).count() as f64;
+    let edge = run / (2.0 * f64::from(r * w as f32));
+    let quantum = 1.0 / (2.0 * f64::from(r * w as f32));
+    assert!(
+        (edge - CAMERA_RAW_EDGE).abs() < 0.005 + quantum,
+        "the radial must end where Camera Raw's does: edge {edge:.4} against {CAMERA_RAW_EDGE}"
+    );
+}

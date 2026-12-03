@@ -4851,6 +4851,16 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 `develop_preview` 画在几何之前的帧里，两者本来就不是同一个帧。与其断言一个为假的相等，
 不如留着这条 open 并写明原因。
 
+### 第七批：居中径向的边界
+
+- `a_centred_radial_ends_at_camera_raws_edge_under_lens_geometry` → `rewritten`：
+  `a_centred_radial_reaches_camera_raws_edge_under_lens_geometry`。公开
+  `develop_preview` + `apply_lens_geometry` 在 1200×800 上：中心行被压暗的长度换算成
+  存储半径单位后落在 Camera Raw 实测的 1.0052，容差是既定的 0.005 加一个像素量子。
+  让径向臂忽略帧映射即红（同时连带笔刷/径向划分那条）。
+
+余下 11 条留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

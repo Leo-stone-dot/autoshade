@@ -294,6 +294,7 @@
 - profile 强度：把 `profile_vignette_lut` 的 scale 忽略时 `the_profile_vignetting_strength_scales_the_corner_lift` 红；已恢复。几何下的 overlay 一致同样是多重决定，已记录。
 - 几何开关：把 `MaskFrame::downstream` 的判定换成“结非空即 warp”时 `an_inactive_geometry_profile_leaves_the_mask_chain_untouched` 红；已恢复。
 - 帧适配划分：把 `Brush` 加进 `mask_weight_in` 的引擎映射臂时 `a_brush_is_not_frame_adapted_but_a_radial_is` 红；已恢复。
+- 径向边界：让径向臂忽略帧映射时 `a_centred_radial_reaches_camera_raws_edge_under_lens_geometry` 与上面那条同时红；已恢复。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 
