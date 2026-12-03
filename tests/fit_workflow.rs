@@ -1,4 +1,4 @@
-use autoshade::fit::{FitOptions, fit_recipe, fit_recipe_with};
+use autoshade::fit::{FitMode, FitOptions, fit_recipe, fit_recipe_with};
 use autoshade::recipe::{
     CurvePoint, EditRecipe, GradeStrength, LocalAdjustment, MaskGeometry, MaskRole, RangeMask,
 };
@@ -1046,6 +1046,38 @@ fn the_provider_is_consulted_only_on_a_content_divergent_pair() {
         (plain.recipe.exposure_ev, plain.recipe.tint, plain.recipe.saturation),
         "a failing provider must leave the fit exactly as it was"
     );
+}
+
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
+fn an_atmosphere_report_states_the_population_its_white_balance_came_from() {
+    let (src, tgt) = flat_sky_and_cloud_deck();
+    let report = fit_recipe(&src, &tgt);
+    assert_eq!(report.mode, FitMode::Atmosphere);
+    assert!(
+        report.notes.iter().any(|n| {
+            n.key == autoshade::rationale::keys::FIT_ATMOSPHERE_REFERENCE_POPULATION
+        }),
+        "the reference population must be disclosed: {}",
+        report.recipe.rationale
+    );
+    let full = fit_recipe(&src, &src);
+    assert_eq!(full.mode, FitMode::Full);
+    assert!(
+        !full.notes.iter().any(|n| {
+            n.key == autoshade::rationale::keys::FIT_ATMOSPHERE_REFERENCE_POPULATION
+        }),
+        "a Full report must not claim an Atmosphere population"
+    );
+}
+
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
+fn ordinary_same_content_relight_remains_in_full_fit_mode() {
+    let source = fit_fixture();
+    let target = relit(&source, [1.05, 1.0, 0.98]);
+    let report = fit_recipe(&source, &target);
+    assert_eq!(report.mode, FitMode::Full, "same-content relight must stay Full");
 }
 
 #[ignore = "slow showcase luminance range: run with scripts/fit_battery.sh"]
