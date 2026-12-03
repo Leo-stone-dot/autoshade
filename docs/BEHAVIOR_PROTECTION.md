@@ -264,7 +264,8 @@
 - `LocalAdjustment::net_inverted` 忽略几何自带的位时 `ai_mask_import_preserves_authored_inversion_and_native_edits_win` 在 net 断言处红；渲染器 AI arm 不应用自身 inversion 时同一 case 在 coverage 断言处红。均已恢复。
 - `orient_recipe_coords` 旋转时保留 AI 蒙版的旧 alpha 时 `turning_the_frame_moves_the_ai_click_and_invalidates_its_cached_alpha` 红；一律丢弃 alpha 时 `turning_the_frame_keeps_a_zone_masks_own_alpha_and_turns_it` 红。均已恢复。
 - `cfa_taps` 的平面拟合退化为均值时 `a_linear_gradient_on_x_trans_renders_without_tile_period_chroma` 在 121 码处红（阈值 60，基线 12）；`wrap_table` 边界折叠改为镜像时 `an_x_trans_edge_does_not_ring` 与 flat 红；按帧宽折叠时 `a_flat_x_trans_mosaic_renders_flat_at_every_cfa_phase` 在 10073 码处红；R/B tap 集对调与关闭 `cfa_needs_geometry_demosaic` 分发时三条全红；四色分支不可达时 `a_four_colour_sensor_is_refused_by_name_and_renders_nothing` 红。均已恢复。
-- 已知存活 mutant：去掉 `demosaic_over_cfa_geometry` 里的 `cfa.shift(roi.x(), roi.y())`。合成 DNG 无法表达带偏移 ActiveArea 的真实 X-S10 状态，ROI 原点相位这条行为目前没有公开执行者，需要真实 X-S10 RAF 的显式 gate。
+- 已知缺陷（显式 gate）：`demosaic_over_cfa_geometry` 里的 `cfa.shift(roi.x(), roi.y())` 在 ActiveArea 原点非零时是第二次平移——rawler 的 DNG reader 已按原点平移过一次。72×78、ActiveArea 从第 5 行开始的 X-Trans 平坦场实测 16443 码偏差，取消第二次平移后为 0。`an_offset_active_area_does_not_shift_the_cfa_phase_twice` 是回归。
+- 已知缺陷（显式 gate）：`develop_cfa_signed` 按两行一组做黑/白电平归一化，奇数高度的最后一行留在原始 counts 并渲染成白行。72×77 的 X-Trans 平坦场实测最后一行 33781 码偏差，72×78 完全平坦。`an_odd_height_cfa_frame_does_not_render_its_last_row_as_white` 是回归。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 

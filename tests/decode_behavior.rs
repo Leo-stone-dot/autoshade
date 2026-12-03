@@ -546,6 +546,85 @@ fn an_x_trans_edge_does_not_ring() {
     }
 }
 
+/// KNOWN DEFECT (gated): the develop normalises raw counts in two-row chunks,
+/// so a frame whose plane height is odd keeps its final row at raw counts and
+/// that row renders at the white level. Measured on a 72x77 X-Trans flat
+/// field: every row is flat within 2 codes except the last, which is 65535.
+/// Remove the `ignore` with the fix; the test is the regression.
+#[test]
+#[ignore = "known defect: the develop drops the odd remainder row, which then renders white"]
+fn an_odd_height_cfa_frame_does_not_render_its_last_row_as_white() {
+    let tree = support::TempTree::new("odd-height-cfa");
+    let path = xtrans_dng(&tree, "odd.dng", 72, 77, |_, _| [0.2, 0.5, 0.3]);
+
+    let rendered =
+        autoshade::render::render_to_image(&path, &unsharpened_recipe(), None, None).unwrap();
+    assert_eq!(rendered.dimensions(), (72, 77));
+    let rgb = rendered.to_rgb16();
+    let first = rgb.get_pixel(0, 0).0;
+    let worst = rgb
+        .pixels()
+        .flat_map(|pixel| pixel.0)
+        .zip(first.iter().cycle())
+        .map(|(value, reference)| value.abs_diff(*reference))
+        .max()
+        .unwrap();
+    assert!(worst <= 2, "the last row of an odd-height frame is not flat: {worst} codes");
+}
+
+/// KNOWN DEFECT (gated): a DNG may declare a masked band above the picture
+/// (`ActiveArea` origin below the sensor's top row). rawler's DNG reader
+/// already shifts the file's `CFAPattern` by that origin, and
+/// `demosaic_over_cfa_geometry` shifts it again, so the phase is off by the
+/// origin and the frame renders in 6-row colour bands. Measured on a 72x78
+/// X-Trans flat field with the active area at row 5: worst 16444 codes today,
+/// 0 when the second shift is cancelled. Remove the `ignore` with the fix.
+#[test]
+#[ignore = "known defect: the CFA is shifted twice when the active area origin is not zero"]
+fn an_offset_active_area_does_not_shift_the_cfa_phase_twice() {
+    let tree = support::TempTree::new("offset-active-area");
+    let (width, height, top) = (72usize, 78usize, 5usize);
+    let cfa = rawler::cfa::CFA::new(XTRANS_XS10);
+    let mosaic: Vec<u16> = (0..width * height)
+        .map(|i| {
+            let (row, col) = (i / width, i % width);
+            ([0.2f32, 0.5, 0.3][cfa.color_at(row, col)] * 4095.0).round() as u16
+        })
+        .collect();
+    let path = write_raw(
+        &tree,
+        "offset.dng",
+        support::synthetic_dng_with(
+            width,
+            height,
+            Orientation::Normal,
+            None,
+            Some(SRGB_CAMERA_MATRIX),
+            0,
+            Some(mosaic),
+            Some(XTRANS_XS10),
+            Some(rawler::imgop::Rect::new(
+                rawler::imgop::Point::new(0, top),
+                rawler::imgop::Dim2::new(width, height - top),
+            )),
+        ),
+    );
+
+    let rendered =
+        autoshade::render::render_to_image(&path, &unsharpened_recipe(), None, None).unwrap();
+    assert_eq!(rendered.dimensions(), (72, 73));
+    let rgb = rendered.to_rgb16();
+    let first = rgb.get_pixel(0, 0).0;
+    let worst = rgb
+        .pixels()
+        .flat_map(|pixel| pixel.0)
+        .zip(first.iter().cycle())
+        .map(|(value, reference)| value.abs_diff(*reference))
+        .max()
+        .unwrap();
+    assert!(worst <= 2, "the offset active area shifted the CFA phase: {worst} codes");
+}
+
 #[test]
 #[ignore = "requires AUTOSHADE_FIT_CALIBRATION_DIR with p36-p42 Sony ARW files"]
 fn real_sony_corpus_as_shot_wb_matches_camera_raws_grid() {

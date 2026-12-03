@@ -4364,11 +4364,27 @@ flat 红；按帧宽而非最大整周期折叠时 flat 在 10073 码处红；R/
 半径是私有布局；权重和不为 1 会缩放平坦色并由 flat 渲染执行，负 tap 会振铃并由 edge
 渲染执行。
 
-**未关闭的断言。** main 的 flat case 用私有调用传入自定义 ROI，保护“ROI 原点不在 tile
-边界时保持真实相位”（X-S10 的 active area 从 y=5 开始）。公开路径无法构造这个状态：
-rawler 的 DNG writer 与 reader 不能往返一个带偏移 ActiveArea 的文件，三种构造（裁剪到
-active area、不裁剪、预平移 pattern）渲染都不平坦。因此去掉 `cfa.shift(roi)` 的 mutant
-存活，flat 这一行保持 `open`，需要一个真实 X-S10 RAF 放在显式 gate 下才能关闭。
+**未关闭的断言，以及它暴露的两个产品缺陷。** main 的 flat case 用私有调用传入自定义
+ROI，保护“ROI 原点不在 tile 边界时保持真实相位”（X-S10 的 active area 从 y=5 开始）。
+上一轮的结论是“公开路径无法构造这个状态”；这个结论是错的。造不出来的只是 rawler
+writer 的默认约定，而现有 `synthetic_dng_with` 的 `active_area` 参数本来就能表达偏移
+有效区。构造出来之后，测到两个真实缺陷：
+
+1. **奇数高度帧的最后一行未归一化。** `develop_cfa_signed` 按两行一组
+   （`par_chunks_exact_mut(width * 2)`）做黑/白电平归一化，奇数高度的最后一行留在原始
+   counts，渲染成白行。72×77 的 X-Trans 平坦场实测：除最后一行外每行都在 2 码内，最后
+   一行是 65535（33781 码偏差）；同一内容 72×78 完全平坦。
+2. **非零 ActiveArea 原点让 CFA 相位被平移两次。** rawler 的 DNG reader 读到 ActiveArea
+   时已经按原点平移过一次 CFAPattern（`decoders/dng.rs` 的 `get_cfa`），
+   `demosaic_over_cfa_geometry` 又平移一次，相位因此差一个原点，画面呈 6 行周期的通道
+   轮换。72×78、ActiveArea 从第 5 行开始的 X-Trans 平坦场实测 16443 码偏差；把第二次
+   平移取消后为 0。两种 CFAPattern 约定（相对有效区、相对传感器原点）都错，所以这与
+   规范细节无关：无论文件用哪一种，当前都渲染错。
+
+两条都以显式 gate 落盘：`an_odd_height_cfa_frame_does_not_render_its_last_row_as_white`
+和 `an_offset_active_area_does_not_shift_the_cfa_phase_twice`。它们在缺陷存在时红（实测
+33781 / 16443 码），修好后去掉 `ignore` 就是回归。flat 这一行保持 `open`，理由从
+“无法构造”改成“缺陷未修”。
 
 `only_a_non_two_by_two_rgb_cfa_takes_the_geometry_path` 中“2×2 Bayer 留在 rawler 自己的
 develop 上”不可公开观测（几何路径对 Bayer 的渲染结果相同），不迁移。
