@@ -3,9 +3,9 @@
 审计基线：
 
 - 来源：`main@dce7e8a3594850bdaf6d05b2f50eb60dc6804414`
-- 当前工作树：`refactor/typed-routing`，工作树干净；逐 case 状态以
+- 当前工作树：`refactor/typed-routing`；逐 case 状态以
   `docs/main_test_case_audit.tsv` 为准
-- 日期：2026-11-23
+- 日期：2026-12-03
 
 本审计把 `main` 当作行为事实来源，不把旧测试代码当作可直接复制的资产。每个旧
 case 最终必须归入以下一种状态：
@@ -30,12 +30,15 @@ case 最终必须归入以下一种状态：
 解析全部 Rust `#[test]` 后：
 
 - `main`：2,281 cases，约 11,399 个断言宏，445 个显式或 feature-gated case。
-- 当前工作树：956 cases，约 2,991 个断言宏，50 个显式 ignore。
+- 当前工作树：1,149 个 `#[test]`，59 个显式 ignore；逐 case 状态以 TSV 为准。
 - 名称完全相同的 case 只有 1 个；不能按名称自动宣称其余 case 已覆盖。
 
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
+新增测试的 mutation 证据在 `docs/main_test_mutation_evidence.tsv`；
+`python3 scripts/check_main_test_audit.py --base <rev>` 会拒绝没有 `caught` 证据的
+新测试，以及指向已不存在测试的旧证据。
 当前校验结果：2,281 行与 main snapshot 精确一致，651 条 `rewritten`、1 条
 `equivalent`、1 条 `lint`、266 条 `drop`、36 条 `external-gate`、1,224 条 `open`、
 102 条 `blocked`。
