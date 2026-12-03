@@ -36,9 +36,9 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，637 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、50 条 `drop`、26 条 `external-gate`、1,536 条 `open`、
-30 条 `blocked`。
+当前校验结果：2,281 行与 main snapshot 精确一致，640 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、51 条 `drop`、26 条 `external-gate`、1,523 条 `open`、
+39 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5196,6 +5196,33 @@ Mutation 证据（均先红后恢复，`src/` 无 diff）：
 - `as_shot_k` 从 engine-only 改成 AI-visible → `engine_carriers_never_reach_the_schema` 红。
 
 运行：`cargo test --locked --test advisor_behavior`。
+
+## Advisor：judge（13 条）
+
+`hint_action` 是公开的，迁入 3 条；judge 的 prompt/rubric 构造与 `parse_judgement`
+是私有或 `pub(crate)`，需要 fake harness 进程才能从公开 `judge_pair` 观察。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `a_judge_hint_can_only_select_an_action_the_app_already_has` | `rewritten` | 公开 `hint_action` 的 closed action set、zone 可用性与有界 saturation step |
+| `a_judge_reads_too_weak_as_a_push_and_not_a_pull_back` | `rewritten` | too weak / too saturated / local contrast / shadow areas 的方向 |
+| `a_keyword_is_read_as_a_word_and_not_as_a_syllable` | `rewritten` | flower/whisky/ozone/oversaturated 等词边界 |
+| `every_saturation_direction_word_is_also_a_domain_word` | `drop` | 私有 SAT_DOWN/SAT_DOMAIN 列表一致性；公开 hint 行为已由上面三条覆盖 |
+| `the_develop_rubric_scores_a_designed_palette_as_a_strength` | `blocked` | 私有 rubric 文本；需要 fake harness 捕获 ModelCall instruction |
+| `the_judge_call_carries_both_images_in_order_schema_and_the_untrusted_label` | `blocked` | 私有 judge_call 构造；需要 fake harness 或公开 request seam |
+| `a_judge_call_without_context_carries_no_untrusted_label` | `blocked` | 同上 |
+| `the_two_tasks_ask_different_questions` | `blocked` | 私有 task_instruction prompt；需要 fake harness |
+| `the_develop_rubric_carries_the_target_strength_and_the_direction` | `blocked` | 私有 rubric 文本；需要 fake harness |
+| `the_develop_rubric_names_the_look_the_photographer_asked_for` | `blocked` | 私有 rubric 文本；需要 fake harness |
+| `the_judge_brief_carries_the_look_fenced_and_word_for_word` | `blocked` | 私有 prompt 文本；需要 fake harness |
+| `scores_clamp_and_nan_refuses_and_strings_are_bounded` | `blocked` | `parse_judgement` 是 `pub(crate)`；公开路径是 fake harness + `judge_pair` |
+| `a_fenced_judgement_still_parses` | `blocked` | 同上 |
+
+本批裁决：3 `rewritten`、1 `drop`、9 `blocked`。
+
+Mutation 证据：`hint_action` 的 `mentions(&h, w)` 改回 `h.contains(w)` → `a_keyword_is_read_as_a_word_and_not_as_a_syllable` 红；恢复后 `src/` 无 diff。
+
+运行：`cargo test --locked --test advisor_behavior a_judge` 与 `a_keyword_is_read_as_a_word_and_not_as_a_syllable`。
 
 ## 当前公开引擎基线
 
