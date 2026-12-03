@@ -1,6 +1,6 @@
 # 测试审计剩余量盘点
 
-快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1605、rewritten 620、drop 36、external-gate 18、lint 1、equivalent 1。
+快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1596、rewritten 621、drop 37、external-gate 25、lint 1、equivalent 1。
 
 ## 按模块分桶
 
@@ -12,10 +12,10 @@
 | Other | 182 |
 | Decode/Denoise/Segment | 140 |
 | Serve/CLI | 105 |
-| Render | 52 |
+| Render | 43 |
 | XMP/LCP | 25 |
 
-合计 1605 条。
+合计 1596 条。
 
 ## 按文件（open 数前 40）
 

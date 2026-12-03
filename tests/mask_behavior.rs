@@ -528,3 +528,32 @@ const PUBLISHED_ALPHA: [(f32, [f32; 11]); 17] = [
 	(1.4, [0.0000, 0.0000, 0.0001, 0.0001, 0.0003, 0.0007, 0.0016, 0.0012, 0.0009, 0.0005, 0.0002]),
 	(1.45, [0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000]),
 ];
+
+#[test]
+fn a_linear_mask_reaches_half_coverage_at_the_measured_falloff_point() {
+    let w = 101u32;
+    let reference = DynamicImage::ImageRgb8(RgbImage::from_pixel(w, 1, Rgb([128; 3])));
+    let mask = LocalAdjustment {
+        mask: MaskGeometry::Linear { zero_x: 0.0, zero_y: 0.0, full_x: 1.0, full_y: 0.0 },
+        enabled: true,
+        amount: 1.0,
+        ..Default::default()
+    };
+    let coverage = mask_coverage(&mask, &reference, MaskFrame::AsRendered);
+    let mut crossing = None;
+    for x in 1..w {
+        let a = coverage.get_pixel(x - 1, 0)[0];
+        let b = coverage.get_pixel(x, 0)[0];
+        if a < 128 && b >= 128 {
+            let frac = (128.0 - a as f32) / (b as f32 - a as f32);
+            crossing = Some((x as f32 - 1.0 + frac) / (w - 1) as f32);
+            break;
+        }
+    }
+    let t50 = crossing.expect("the linear mask must cross half coverage");
+    assert!(
+        (t50 - 0.5411).abs() < 0.02 && (t50 - 0.5459).abs() < 0.02,
+        "the shipped falloff must land inside the pack's measured instrument: t50={t50}"
+    );
+    assert!((t50 - 0.5).abs() > 0.01, "an unwarped smoothstep would already be inside it");
+}

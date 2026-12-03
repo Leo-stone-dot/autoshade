@@ -33,8 +33,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，620 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、36 条 `drop`、18 条 `external-gate`、1,605 条 `open`。
+当前校验结果：2,281 行与 main snapshot 精确一致，621 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、37 条 `drop`、25 条 `external-gate`、1,596 条 `open`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5076,6 +5076,29 @@ Mutation 证据（均先红后恢复，`src/` 无 diff）：
 - style 恒为 Highlight → `the_three_vignette_styles_differ_the_way_adobe_describes_them` 红。
 
 运行：`cargo test --locked --test finish_behavior`。
+
+## Render：Lightroom pack（9 条）
+
+七个 case 依赖真实 Lightroom pack，按 `external-gate` 处理；main 的 `pack_root()`
+缺失时静默 `return`，迁移时必须改成显式 ignore/env gate，不能保留空测试。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `export_lr_pack_renders_for_the_mask_measurement` | `external-gate` | 46 个全分辨率 develop，约 15 分钟；显式 ignore |
+| `the_pack_imports_every_active_correction_and_names_only_the_inactive` | `external-gate` | 真实 pack；显式 gate |
+| `the_packs_lightroom_rotation_survives_the_import` | `external-gate` | 真实 pack；显式 gate |
+| `lightroom_and_the_engine_both_draw_one_ellipse_for_every_roundness` | `external-gate` | 真实 pack；显式 gate |
+| `one_law_three_faces_a_turn_saved_here_reaches_lightroom_and_comes_back` | `external-gate` | 真实 pack + Lightroom 往返；显式 gate |
+| `an_inactive_correction_is_skipped_by_both_engines_and_survives_a_merge` | `external-gate` | 真实 pack；显式 gate |
+| `the_packs_radial_boundary_is_the_stored_ellipse_at_every_size` | `external-gate` | 真实 pack；显式 gate |
+| `the_shipped_linear_warp_lands_on_the_packs_measured_half_coverage` | `rewritten` | 公开 `mask_coverage`：线性掩膜在轴 0.54 处过 50%，落在 pack 测量仪器内，远离未 warp 的 0.5 |
+| `codes_lists_only_the_spelling_its_readers_open` | `drop` | 私有 pack 列表；公开 pack 导入已由 external gate 覆盖，列表拼写是内部文件布局 |
+
+本批裁决：1 `rewritten`、7 `external-gate`、1 `drop`。
+
+Mutation 证据：`LINEAR_FALLOFF_WARP` 改回 1.0 → `a_linear_mask_reaches_half_coverage_at_the_measured_falloff_point` 红；恢复后 `src/` 无 diff。
+
+运行：`cargo test --locked --test mask_behavior a_linear_mask_reaches_half_coverage_at_the_measured_falloff_point`。
 
 ## 当前公开引擎基线
 
