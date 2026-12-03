@@ -4611,6 +4611,33 @@ tone LUT 单调、强高光保饱和、点曲线单一法则）留待下一批�
 至此 `src/render/tests/tone_and_colour.rs` 的 21 个 main cases 全部裁决：17 条
 `rewritten`、4 条此前已改写，0 条 `open`。
 
+## Render：白平衡与温度（第一批）
+
+`local_wb_and_colour_management.rs` 共 21 条，其中 2 条此前已改写。本轮先关 6 条：
+
+- `kelvin_to_rgb_warm_is_redder_than_cool` 与 `wb_warmer_target_boosts_red_cuts_blue`
+  → `rewritten`（合并为一条公开主张）：`a_warmer_temperature_target_renders_redder_than_a_cooler_one`。
+  公开 `develop_preview` 上 7000 K 比 4000 K 更红更少蓝，5500 K 对中性灰是恒等。把
+  `wb_gains` 的锚点与目标对调即红。
+- `wb_eyedropper_neutralizes_a_synthetic_cast` → `rewritten`：
+  `the_white_balance_eyedropper_neutralises_a_cast`。公开 `solve_wb_from_neutral` 解出的
+  组合把错误白平衡造成的偏色拉回到 6 码内，中性解回自己的锚点。求解器退化为直接返回锚点
+  即红。
+- `stamped_as_shot_anchor_moves_only_kelvin_edits` → `rewritten`：
+  `a_stamped_as_shot_anchor_only_moves_kelvin_edits`。只调 tint 时有无 `as_shot_k` 渲染
+  相同；目标等于 as-shot 时是真恒等。让 tint 路径回落到 5500 锚点即红。
+- 两条 `drop`：
+  `the_6600k_branch_seam_is_continuous_and_carries_a_temperature_signal`（接缝跳变是
+  绿色的 1.3%，死区里红蓝都贴 255，8 位预览分辨不出来——实测把红压过整个死区，公开渲染
+  不变）；`as_shot_math_lands_on_canonical_illuminants`（规范光源映射是私有
+  `wb_to_kelvin_tint`，把 McCamy 平移 800 K 或把答案乘 0.9，合成 DNG 上的公开
+  `as_shot_wb` 都不变，说明它不是这条公开答案的执行者；该行为由真实语料的 as-shot gate
+  与渲染层的温度测试覆盖）。
+
+余下 15 条（局部降噪、亮度/颜色 Range、局部温度、色增益 LUT、整帧局部 WB、三种格式的
+sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内嵌、暗角增益、导出缩放与
+锐化、按尺寸导出、开发半径按比例）留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

@@ -556,3 +556,79 @@ fn the_point_colour_eyedropper_samples_the_frame_the_point_colours_see() {
     );
     assert_ne!(swatch(&EditRecipe::default()), Some(quiet), "the stages before them are");
 }
+
+#[test]
+fn a_warmer_temperature_target_renders_redder_than_a_cooler_one() {
+    let source = DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb([128; 3])));
+    let render = |kelvin: f32| {
+        develop_preview(
+            &source,
+            &EditRecipe { temperature_k: Some(kelvin), ..EditRecipe::default() },
+        )
+        .to_rgb8()
+        .get_pixel(0, 0)
+        .0
+    };
+    let warm = render(7000.0);
+    let cool = render(4000.0);
+    assert!(warm[0] > cool[0], "a warmer target must be redder: {warm:?} vs {cool:?}");
+    assert!(warm[2] < cool[2], "a warmer target must be less blue: {warm:?} vs {cool:?}");
+    // An explicit target equal to the default anchor is a no-op on a neutral.
+    let neutral = render(5500.0);
+    assert!(neutral[0].abs_diff(128) <= 2, "5500 K must leave a neutral alone: {neutral:?}");
+}
+
+#[test]
+fn the_white_balance_eyedropper_neutralises_a_cast() {
+    let neutral = DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb([128; 3])));
+    let render = |recipe: &EditRecipe, img: &DynamicImage| {
+        develop_preview(img, recipe).to_rgb8().get_pixel(0, 0).0
+    };
+    for (target, tint) in [(3200.0f32, 12.0f32), (7500.0, -18.0)] {
+        // The cast is what a neutral grey looks like under the wrong white
+        // balance; the eyedropper must solve gains that put it back.
+        let cast = render(
+            &EditRecipe { temperature_k: Some(target), tint, ..EditRecipe::default() },
+            &neutral,
+        );
+        let cast_img = DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb(cast)));
+        let (k, t) = autoshade::render::solve_wb_from_neutral(
+            [
+                f32::from(cast[0]) / 255.0,
+                f32::from(cast[1]) / 255.0,
+                f32::from(cast[2]) / 255.0,
+            ],
+            5500.0,
+        );
+        let fixed = render(
+            &EditRecipe { temperature_k: Some(k), tint: t, ..EditRecipe::default() },
+            &cast_img,
+        );
+        let spread = fixed[0].max(fixed[1]).max(fixed[2]) - fixed[0].min(fixed[1]).min(fixed[2]);
+        assert!(
+            spread <= 6,
+            "the cast from ({target}, {tint}) was not neutralised: solved ({k:.0}, {t:.1}) -> {fixed:?}"
+        );
+    }
+    let (k, t) = autoshade::render::solve_wb_from_neutral([0.5, 0.5, 0.5], 5500.0);
+    assert!((k - 5500.0).abs() < 300.0 && t.abs() < 2.0, "neutral -> ({k:.0},{t:.1})");
+}
+
+#[test]
+fn a_stamped_as_shot_anchor_only_moves_kelvin_edits() {
+    let grey = DynamicImage::ImageRgb8(RgbImage::from_pixel(1, 1, Rgb([128; 3])));
+    let render = |recipe: &EditRecipe| develop_preview(&grey, recipe).to_rgb8().get_pixel(0, 0).0;
+    let legacy = render(&EditRecipe { tint: 20.0, ..EditRecipe::default() });
+    let stamped = render(&EditRecipe {
+        tint: 20.0,
+        as_shot_k: Some(4000.0),
+        ..EditRecipe::default()
+    });
+    assert_eq!(legacy, stamped, "a tint-only edit must ignore the anchor");
+    let at_as_shot = render(&EditRecipe {
+        temperature_k: Some(4000.0),
+        as_shot_k: Some(4000.0),
+        ..EditRecipe::default()
+    });
+    assert!(at_as_shot.iter().all(|c| c.abs_diff(128) <= 1), "target == as-shot must not shift: {at_as_shot:?}");
+}
