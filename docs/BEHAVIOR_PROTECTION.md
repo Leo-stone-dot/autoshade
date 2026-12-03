@@ -266,6 +266,7 @@
 - `cfa_taps` 的平面拟合退化为均值时 `a_linear_gradient_on_x_trans_renders_without_tile_period_chroma` 在 121 码处红（阈值 60，基线 12）；`wrap_table` 边界折叠改为镜像时 `an_x_trans_edge_does_not_ring` 与 flat 红；按帧宽折叠时 `a_flat_x_trans_mosaic_renders_flat_at_every_cfa_phase` 在 10073 码处红；R/B tap 集对调与关闭 `cfa_needs_geometry_demosaic` 分发时三条全红；四色分支不可达时 `a_four_colour_sensor_is_refused_by_name_and_renders_nothing` 红。均已恢复。
 - 已知缺陷（显式 gate）：`demosaic_over_cfa_geometry` 里的 `cfa.shift(roi.x(), roi.y())` 在 ActiveArea 原点非零时是第二次平移——rawler 的 DNG reader 已按原点平移过一次。72×78、ActiveArea 从第 5 行开始的 X-Trans 平坦场实测 16443 码偏差，取消第二次平移后为 0。`an_offset_active_area_does_not_shift_the_cfa_phase_twice` 是回归。
 - 已知缺陷（显式 gate）：`develop_cfa_signed` 按两行一组做黑/白电平归一化，奇数高度的最后一行留在原始 counts 并渲染成白行。72×77 的 X-Trans 平坦场实测最后一行 33781 码偏差，72×78 完全平坦。`an_odd_height_cfa_frame_does_not_render_its_last_row_as_white` 是回归。
+- `oriented` 的 Rotate90/Rotate270 对调时 `every_exif_orientation_lands_each_corner_where_its_definition_says` 与 `a_saved_point_lands_on_the_pixel_the_render_put_it_on` 红；Rotate180 改成 rotate90 时 `a_transposing_exif_state_swaps_the_rendered_dimensions` 红；`orient_point` 的 Rotate90 臂换成 Rotate270 时坐标孪生与往返两条红；`compose_two` 交叉臂对调时合成律与 `quarter_turns_between` 红；搜索范围改成 `0..3` 时后者单独红；`orient_vector` 的 Transpose 改成恒等时位移律红。均已恢复。
 
 这些结果比“覆盖率上涨”更能说明保护强度：测试不仅执行了代码，还证明了改坏产品行为会变红。
 

@@ -4392,6 +4392,39 @@ develop 上”不可公开观测（几何路径对 Bayer 的渲染结果相同�
 至此 `src/render/tests/ai_masks_and_cfa.rs` 的 13 个 main cases 裁决为：9 条 `rewritten`、
 3 条 `drop`、1 条 `open`。
 
+## Render：方向群与坐标孪生
+
+`src/render/tests/orientation_and_shift.rs` 的前七条是方向代数：八种 EXIF 状态如何转动
+像素、坐标如何跟随、群运算如何合成。main 里它们大多直接调用 `orient_f32`、`oriented`
+（`pub(super)` / `pub(crate)`），这里全部改走公开入口：合成 DNG 带上 EXIF orientation，
+经 `render_to_image` 出图，再用公开的 `orient_point`、`compose_orientation`、
+`quarter_turns_between`、`orient_vector` 断言。
+
+- `orient_f32_matches_the_display_orientation_semantics` → `rewritten`：
+  `every_exif_orientation_lands_each_corner_where_its_definition_says`。四个角用四种
+  相距很远的颜色，按 EXIF 定义手推落点表；`oriented` 的 Rotate90/Rotate270 对调即红。
+- `orient_point_is_the_coordinate_twin_of_the_pixel_transform` → `rewritten`：
+  `a_saved_point_lands_on_the_pixel_the_render_put_it_on`。16×12 的每个像素中心经
+  `orient_point` 必须落在公开渲染把它放到的那个像素上；对调 `oriented` 或
+  `orient_point` 的 Rotate90 臂即红。
+- `compose_orientation_is_the_composition_of_the_two_coordinate_maps` → `rewritten`：
+  `a_user_turn_composes_after_the_exif_state_on_the_same_points`。9 状态 × 4 个
+  四分之一圈 × 4 个探针点（含画外点）上的合成律；`compose_two` 的交叉臂对调即红。
+- `quarter_turns_between_is_the_inverse_of_compose_orientation` → `rewritten`：
+  `quarter_turns_between_answers_exactly_when_a_turn_can_reach_the_target`。8×8 表上
+  “有解”当且仅当某个四分之一圈能到达，32 条可达，EXIF 8 对声明 1 是一圈；搜索范围
+  改成 `0..3` 即红。
+- `a_quarter_turn_on_any_exif_state_transposes_the_dims_iff_it_transposes_the_pixels`
+  → `rewritten`：`a_transposing_exif_state_swaps_the_rendered_dimensions` 加角点测试。
+  把 Rotate180 改成 rotate90 时两条都红。
+- `orient_point_round_trips_through_its_inverse` → `rewritten`：
+  `every_orientation_is_undone_by_its_inverse_point_map`。
+- `orient_vector_is_the_linear_part_of_orient_point` → `rewritten`：
+  `orient_vector_is_the_displacement_orient_point_produces`。把 Transpose 的向量答案
+  改成 `(dx, dy)` 即红。
+
+七条 mutation 全部实测后恢复，`src/` 无 diff。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
