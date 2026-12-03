@@ -67,6 +67,51 @@ fn synth_frame() -> DynamicImage {
     DynamicImage::ImageRgb8(img)
 }
 
+fn haze_pair_fixture() -> (DynamicImage, DynamicImage) {
+    let target = synth_frame();
+    let mut haze = EditRecipe {
+        exposure_ev: -0.3,
+        contrast: -45.0,
+        blacks: 40.0,
+        saturation: -40.0,
+        blue_curve: vec![
+            CurvePoint { input: 0, output: 25 },
+            CurvePoint { input: 128, output: 132 },
+            CurvePoint { input: 255, output: 255 },
+        ],
+        ..Default::default()
+    };
+    haze.clamp();
+    let source = autoshade::render::develop_preview(&target, &haze);
+    (source, target)
+}
+
+fn coast_frame(warm: bool) -> DynamicImage {
+    let (w, h) = (192u32, 128u32);
+    let mut img = RgbImage::new(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let p = if y < 64 {
+                let level = 0.22 + 0.68 * y as f32 / 63.0;
+                if warm {
+                    [0.62 * level, 0.78 * level, 1.00 * level]
+                } else {
+                    [0.74 * level, 0.85 * level, 1.00 * level]
+                }
+            } else {
+                let level = 0.15 + 0.70 * x as f32 / (w - 1) as f32;
+                if warm {
+                    [(0.85 * level + 0.12).min(1.0), 0.52 * level, 0.30 * level]
+                } else {
+                    [0.85 * level, 0.52 * level, 0.30 * level]
+                }
+            };
+            img.put_pixel(x, y, Rgb(p.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8)));
+        }
+    }
+    DynamicImage::ImageRgb8(img)
+}
+
 fn hazy(source: &DynamicImage) -> DynamicImage {
     let recipe = EditRecipe {
         exposure_ev: -0.3,
@@ -1113,21 +1158,7 @@ fn the_white_balance_path_starts_at_as_shot() {
 #[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
 #[test]
 fn a_haze_correction_is_admitted_and_never_projected() {
-    let target = synth_frame();
-    let mut haze = EditRecipe {
-        exposure_ev: -0.3,
-        contrast: -45.0,
-        blacks: 40.0,
-        saturation: -40.0,
-        blue_curve: vec![
-            CurvePoint { input: 0, output: 25 },
-            CurvePoint { input: 128, output: 132 },
-            CurvePoint { input: 255, output: 255 },
-        ],
-        ..Default::default()
-    };
-    haze.clamp();
-    let source = autoshade::render::develop_preview(&target, &haze);
+    let (source, target) = haze_pair_fixture();
     let report = fit_recipe(&source, &target);
     assert!(
         !report.recipe.blue_curve.is_empty(),
@@ -1155,6 +1186,45 @@ fn a_haze_correction_is_admitted_and_never_projected() {
         "the projection wording must not appear: {}",
         report.recipe.rationale
     );
+}
+
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
+fn a_cast_has_exactly_one_complete_disclosure() {
+    use autoshade::rationale::keys;
+    let (haze_src, haze_tgt) = haze_pair_fixture();
+    for (name, src, tgt) in [
+        ("coast", coast_frame(false), coast_frame(true)),
+        ("warm-rocks", canyon(false), canyon(true)),
+        ("haze", haze_src, haze_tgt),
+    ] {
+        let report = fit_recipe(&src, &tgt);
+        let has = |key| report.notes.iter().any(|n| n.key == key);
+        assert!(
+            !(has(keys::FIT_NOTE_CAST_PROJECTED) && has(keys::FIT_NOTE_CAST_ADMITTED)),
+            "{name}: one cast, two accounts of itself: {}",
+            report.recipe.rationale
+        );
+        assert!(
+            !(has(keys::FIT_NOTE_CAST_PROJECTED) && has(keys::FIT_NOTE_CAST_HUE_FANNED)),
+            "{name}: projected and refused at once: {}",
+            report.recipe.rationale
+        );
+        assert_eq!(
+            has(keys::FIT_NOTE_CAST_PROJECTED),
+            has(keys::FIT_NOTE_CAST_PROJECTED_FAN)
+                || has(keys::FIT_NOTE_CAST_PROJECTED_FAN_NA),
+            "{name}: the projection's fan clause went missing: {}",
+            report.recipe.rationale
+        );
+        if name == "coast" {
+            assert!(
+                has(keys::FIT_NOTE_CAST_PROJECTED),
+                "premise: the coast pair must exercise the projection arm: {}",
+                report.recipe.rationale
+            );
+        }
+    }
 }
 
 #[ignore = "slow showcase luminance range: run with scripts/fit_battery.sh"]

@@ -201,6 +201,7 @@ HTTP、CLI、文件结果或可见 GUI 进入。
 - `tests/denoise_behavior.rs`：零强度 identity、float mosaic 不可适用、缺失 RAW denoise sidecar；本轮追加有效 16-bit sidecar 产物采用，以及 timeout 后 buffer 不变和进程组清理。
 - `tests/fit_behavior.rs`：fit 预算随强度单调、joint reading 按值匹配且无证据时 abstain、明显色彩差异非零、semantic region 缺失/重叠/边界拒绝、最多返回请求数量的 region、bitmap 预算边界；退化 pair 的完整 fit 和 `fit_recipe_from` 保留 calibration base 作为显式慢 gate。
 - `tests/fit_workflow.rs`：合成纹理对真实执行 `fit_recipe`，比较实际渲染预览与目标的误差；`fit_recipe_from` 成功路径保留 calibration base，并验证带 calibration base 的拟合 preview 不恶化；缺失 sidecar 时真实执行 `fit_zoned`，验证 `ZONED_UNAVAILABLE`、可用 fallback 渲染和 claimed raster 释放；fake sidecar 成功时验证 sky zone 以 raster-backed mask 交付。
+- `tests/fit_workflow.rs`（本轮追加）：`a_cast_has_exactly_one_complete_disclosure` 在 coast、warm-rocks、haze 三组合成对上验证 projected、admitted、hue-fanned 三种 cast 披露互斥，且 projected 必带 fan 子句。删除 `SolveFacts.cast_admitted` 的 projected 排除条件时，coast 的“one cast, two accounts”断言变红；主 case `cast_curves_that_fan_a_coherent_sky_are_shrunk_not_shipped` 仍保留 shrink 数学的 open 状态。
 - `tests/library_behavior.rs`：同一参考库目录连续 build 时复用未变化 embedding，只在新增照片时再次调用 embedding sidecar；RAW sidecar 只有真实渲染接近 finished photo 时才作为 settings 附加。
 - `tests/serve_behavior.rs`：真实 `autoshade serve` 子进程、页面 session token 和 listing generation 下，`/api/export` 发布完整登记文件，`/api/download` 流式返回完整图像且不留下持久交付。
 - `tests/mcp_behavior.rs`：真实 `autoshade mcp` stdio 子进程完成 initialize、tools/list 和 frame.read；合法根目录文件可读，根目录外路径被拒绝。
