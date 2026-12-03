@@ -1148,7 +1148,7 @@ src/fit/tests.rs	9345	a_hand_off_white_balance_the_stage_would_shrink_is_refused
 src/fit/tests.rs	9433	the_mixer_stage_do_no_harm_withdraws_a_rotated_mixer_inside_its_bound	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	9464	the_mixer_against_its_absence_withdraws_a_rotated_mixer_inside_its_bound	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	9508	the_hand_off_walk_meets_white_balances_the_stage_gates_refuse	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	9549	the_white_balance_path_starts_at_as_shot	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	9549	the_white_balance_path_starts_at_as_shot	4	explicit-or-feature	rewritten	tests/fit_workflow.rs::the_white_balance_path_starts_at_as_shot	An identity pair through the public fit_recipe leaves temperature_k None and tint 0.
 src/generative.rs	1850	only_a_same_aspect_usable_shrink_counts_as_an_endpoint_cap	10	default	open		Awaiting assertion-by-assertion review.
 src/generative.rs	1890	pick_size_matches_orientation	4	default	open		Awaiting assertion-by-assertion review.
 src/generative.rs	1898	parse_size_roundtrips_and_falls_back	3	default	open		Awaiting assertion-by-assertion review.

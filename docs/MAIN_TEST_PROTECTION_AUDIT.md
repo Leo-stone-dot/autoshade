@@ -36,8 +36,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，649 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、266 条 `drop`、36 条 `external-gate`、1,226 条 `open`、
+当前校验结果：2,281 行与 main snapshot 精确一致，650 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、266 条 `drop`、36 条 `external-gate`、1,225 条 `open`、
 102 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
@@ -5481,9 +5481,9 @@ engine round trip、hazy、warm rocks、illuminant change、structure disclosure
 
 3 条 `external-gate`：`a_rescore_measures_against_the_base_the_caller_names`、`p36_fixture_recovers_the_lightroom_exposure_anchor`、`p36_full_rescore_round_trip_keeps_structural_evidence_absent`（calibration corpus）。
 
-已迁移 4 条 `rewritten`：`evidence_gating_does_not_regress_any_shipped_showcase_pair` → `evidence_gating_does_not_regress_the_shipped_showcase_panels`；`the_provider_is_consulted_only_on_a_content_divergent_pair` → 同名公开测试；`an_atmosphere_report_states_the_population_its_white_balance_came_from` → 同名公开测试；`ordinary_same_content_roundtrip_remains_in_full_fit_mode` → `ordinary_same_content_relight_remains_in_full_fit_mode`。Mutation：provider 门从 `mode == Atmosphere` 改成恒真 → provider 测试红；Atmosphere population note 改成 UNPAIRED → atmosphere 测试红；两次恢复后 `src/` 均无 diff。
+已迁移 5 条 `rewritten`：`evidence_gating_does_not_regress_any_shipped_showcase_pair` → `evidence_gating_does_not_regress_the_shipped_showcase_panels`；`the_provider_is_consulted_only_on_a_content_divergent_pair` → 同名公开测试；`an_atmosphere_report_states_the_population_its_white_balance_came_from` → 同名公开测试；`ordinary_same_content_roundtrip_remains_in_full_fit_mode` → `ordinary_same_content_relight_remains_in_full_fit_mode`；`the_white_balance_path_starts_at_as_shot` → 同名公开测试。Mutation：provider 门从 `mode == Atmosphere` 改成恒真 → provider 测试红；Atmosphere population note 改成 UNPAIRED → atmosphere 测试红；`fit_recipe` 的 base 预置 `temperature_k = 5500` → as-shot 测试红；三次恢复后 `src/` 均无 diff。
 
-其余 83 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
+其余 82 条保持 `open`：它们是 WB/atmosphere/cast projection/mixer/hand-off/budget/
 quantile/rank 等私有求解器与校准断言。下一步按公开 fit_workflow 的 8 条交付测试逐条
 映射；能映射的改 `rewritten`，纯私有数学 `drop`，只有公开测试确实没覆盖的产品行为
 才留 `blocked`。不在没有逐条证据时批量删除。

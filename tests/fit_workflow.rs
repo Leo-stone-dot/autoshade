@@ -1080,6 +1080,18 @@ fn ordinary_same_content_relight_remains_in_full_fit_mode() {
     assert_eq!(report.mode, FitMode::Full, "same-content relight must stay Full");
 }
 
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
+fn the_white_balance_path_starts_at_as_shot() {
+    let source = fit_fixture();
+    let report = fit_recipe(&source, &source);
+    assert_eq!(
+        report.recipe.temperature_k, None,
+        "an identity pair must not invent an illuminant"
+    );
+    assert_eq!(report.recipe.tint, 0.0, "an identity pair must not invent a tint");
+}
+
 #[ignore = "slow showcase luminance range: run with scripts/fit_battery.sh"]
 #[test]
 fn a_zoned_fit_attaches_a_measured_luminance_range_when_a_paired_look_improves() {
