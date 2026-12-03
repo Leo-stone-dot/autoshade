@@ -781,40 +781,40 @@ src/fit_zoned/freemask/tests.rs	690	p36_remainder_is_realised_or_honestly_refuse
 src/fit_zoned/freemask/tests.rs	750	free_mask_stage_publishes_its_own_realized_reading	2	explicit-or-feature	drop		Private free-mask tile/proposal/cap/ceiling/solver geometry; the product contract is the public fit output, which is separately blocked.
 src/fit_zoned/freemask/tests.rs	790	free_mask_real_zone_refusal_is_typed	6	explicit-or-feature	blocked		Private attach stage; needs a public fit fixture with a real-zone refusal.
 src/fit_zoned/freemask/tests.rs	829	every_typed_free_mask_refusal_reaches_the_ledger_under_its_label	3	explicit-or-feature	blocked		Private FreeMaskWhy/ledger; needs a public rationale fixture that exercises every refusal label.
-src/fit_zoned/range.rs	1928	field_proposals_enter_before_range_sort_and_cap	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	1963	field_proposal_union_merges_same_sign_and_refuses_opposite_overlap	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	1995	field_proposal_spans_are_mapped_through_the_pixels_that_occupy_them	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2020	range_band_derivation_follows_signed_residual_runs_and_caps_at_four	12	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2085	range_band_derivation_is_invariant_to_target_pixel_positions	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2117	range_band_abstains_with_one_sided_or_zero_structural_evidence	13	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2174	range_band_ramps_are_ordered_and_partition_weights_do_not_exceed_one	11	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2306	range_boundary_rim_rejects_the_measured_opposite_half_ev_stress	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2378	the_range_rim_budget_clears_the_window_that_bounds_an_untouched_render	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2412	range_boundary_gate_helper_shrinks_differentials_and_discloses_k	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2448	range_boundary_gate_shrinks_differentials_and_discloses_k	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2472	range_final_frame_ceiling_refuses_a_post_shrink_regression	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2488	range_conservation_all_frame_band_reproduces_global_fit	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2515	range_xmp_round_trip_preserves_host_and_luminance_range	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2542	range_serde_old_recipe_reads_and_new_range_recipe_is_explicitly_scoped	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2569	range_abstention_preserves_global_recipe_byte_for_byte	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2594	range_band_composed_frame_regression_is_dropped_while_neutral_or_better_is_kept	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2729	segmentation_success_does_not_derive_range_bands	0	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2735	semantic_success_still_does_not_derive_ranges	0	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2741	range_weights_are_unchanged_when_refinement_is_enabled	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2786	range_bands_compose_in_current_render_order	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	2850	refit_with_existing_custom_range_never_dispatches_on_mask_role	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3058	the_recut_ramp_probe_measures_every_ramp_the_producer_emits	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3109	the_tone_reversal_gate_shrinks_a_band_the_rim_ruler_cannot_see	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3171	the_transfer_reversal_reads_depth_and_ignores_compression	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3287	a_scattered_hue_band_becomes_a_native_colour_range_correction	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3312	a_colour_move_that_leaves_the_mask_is_refused_not_fitted	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3341	a_global_colour_move_leaves_no_colour_range_behind	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3408	a_one_sided_hue_band_abstains_instead_of_arguing_with_itself	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3475	the_colour_rim_reads_a_step_the_luma_ruler_is_blind_to	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3519	the_order_test_is_not_asked_of_a_radial_coordinate	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3592	the_luminance_boundary_readings_are_unchanged_by_the_selector_split	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3629	colour_range_round_trips_through_the_lightroom_sidecar	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit_zoned/range.rs	3677	calibration_colour_ranges_never_cost_a_corpus_pair	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit_zoned/range.rs	1928	field_proposals_enter_before_range_sort_and_cap	6	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	1963	field_proposal_union_merges_same_sign_and_refuses_opposite_overlap	8	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	1995	field_proposal_spans_are_mapped_through_the_pixels_that_occupy_them	2	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2020	range_band_derivation_follows_signed_residual_runs_and_caps_at_four	12	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2085	range_band_derivation_is_invariant_to_target_pixel_positions	1	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2117	range_band_abstains_with_one_sided_or_zero_structural_evidence	13	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2174	range_band_ramps_are_ordered_and_partition_weights_do_not_exceed_one	11	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2306	range_boundary_rim_rejects_the_measured_opposite_half_ev_stress	1	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2378	the_range_rim_budget_clears_the_window_that_bounds_an_untouched_render	5	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2412	range_boundary_gate_helper_shrinks_differentials_and_discloses_k	5	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2448	range_boundary_gate_shrinks_differentials_and_discloses_k	3	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2472	range_final_frame_ceiling_refuses_a_post_shrink_regression	3	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2488	range_conservation_all_frame_band_reproduces_global_fit	1	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2515	range_xmp_round_trip_preserves_host_and_luminance_range	5	explicit-or-feature	open		Public XMP/serde range-mask contract; migration pending.
+src/fit_zoned/range.rs	2542	range_serde_old_recipe_reads_and_new_range_recipe_is_explicitly_scoped	5	explicit-or-feature	open		Public XMP/serde range-mask contract; migration pending.
+src/fit_zoned/range.rs	2569	range_abstention_preserves_global_recipe_byte_for_byte	2	explicit-or-feature	blocked		Product behaviour of the public fit output (range abstention/colour range); needs a public fit fixture.
+src/fit_zoned/range.rs	2594	range_band_composed_frame_regression_is_dropped_while_neutral_or_better_is_kept	6	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2729	segmentation_success_does_not_derive_range_bands	0	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2735	semantic_success_still_does_not_derive_ranges	0	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2741	range_weights_are_unchanged_when_refinement_is_enabled	3	explicit-or-feature	blocked		Product behaviour of the public fit output (range abstention/colour range); needs a public fit fixture.
+src/fit_zoned/range.rs	2786	range_bands_compose_in_current_render_order	3	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	2850	refit_with_existing_custom_range_never_dispatches_on_mask_role	2	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	3058	the_recut_ramp_probe_measures_every_ramp_the_producer_emits	3	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	3109	the_tone_reversal_gate_shrinks_a_band_the_rim_ruler_cannot_see	6	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	3171	the_transfer_reversal_reads_depth_and_ignores_compression	2	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	3287	a_scattered_hue_band_becomes_a_native_colour_range_correction	7	explicit-or-feature	blocked		Product behaviour of the public fit output (range abstention/colour range); needs a public fit fixture.
+src/fit_zoned/range.rs	3312	a_colour_move_that_leaves_the_mask_is_refused_not_fitted	3	explicit-or-feature	blocked		Product behaviour of the public fit output (range abstention/colour range); needs a public fit fixture.
+src/fit_zoned/range.rs	3341	a_global_colour_move_leaves_no_colour_range_behind	3	explicit-or-feature	blocked		Product behaviour of the public fit output (range abstention/colour range); needs a public fit fixture.
+src/fit_zoned/range.rs	3408	a_one_sided_hue_band_abstains_instead_of_arguing_with_itself	5	explicit-or-feature	blocked		Product behaviour of the public fit output (range abstention/colour range); needs a public fit fixture.
+src/fit_zoned/range.rs	3475	the_colour_rim_reads_a_step_the_luma_ruler_is_blind_to	3	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	3519	the_order_test_is_not_asked_of_a_radial_coordinate	4	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	3592	the_luminance_boundary_readings_are_unchanged_by_the_selector_split	1	explicit-or-feature	drop		Private range/rim/ramp solver math; no public seam beyond the fit output.
+src/fit_zoned/range.rs	3629	colour_range_round_trips_through_the_lightroom_sidecar	8	explicit-or-feature	open		Public XMP/serde range-mask contract; migration pending.
+src/fit_zoned/range.rs	3677	calibration_colour_ranges_never_cost_a_corpus_pair	3	explicit-or-feature	external-gate		Requires the calibration corpus; explicit external gate.
 src/fit_zoned/semantic.rs	191	regions_partition_and_resolve_nested_overlap	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/semantic.rs	214	a_plane_of_another_geometry_is_skipped_instead_of_indexing_past_the_partition	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit_zoned/semantic.rs	231	region_order_is_stable	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.

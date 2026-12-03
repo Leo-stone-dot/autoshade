@@ -37,8 +37,8 @@ case 最终必须归入以下一种状态：
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 当前校验结果：2,281 行与 main snapshot 精确一致，641 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、90 条 `drop`、31 条 `external-gate`、1,466 条 `open`、
-51 条 `blocked`。
+`equivalent`、1 条 `lint`、114 条 `drop`、32 条 `external-gate`、1,435 条 `open`、
+57 条 `blocked`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5320,6 +5320,52 @@ subzone bands 是否替换/披露单 zone。前者 drop，后者 blocked。
 
 本批没有新增 mutation：保留的产品行为缺公开 subzone fixture，按 blocked 记录；
 其余是私有 band/partition 断言。
+
+## Fit：range masks（34 条）
+
+`range` 的 rim/ramp/band 判定是私有求解器；公开契约是 range-mask 的 XMP/serde
+round trip 与 fit 输出里的 abstention/colour range。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `range_xmp_round_trip_preserves_host_and_luminance_range` | `open` | 公开 XMP range-mask round trip；迁移待做 |
+| `range_serde_old_recipe_reads_and_new_range_recipe_is_explicitly_scoped` | `open` | 公开 serde 兼容契约；迁移待做 |
+| `colour_range_round_trips_through_the_lightroom_sidecar` | `open` | 公开 XMP colour-range round trip；迁移待做 |
+| `range_abstention_preserves_global_recipe_byte_for_byte` | `blocked` | 公开 fit 输出：range abstention 应保留 global recipe；需要公开 fixture |
+| `range_weights_are_unchanged_when_refinement_is_enabled` | `blocked` | 公开 fit 输出：refinement 不应改 range weights；需要公开 fixture |
+| `a_scattered_hue_band_becomes_a_native_colour_range_correction` | `blocked` | 公开 fit 输出：scattered hue band → native colour range；需要公开 fixture |
+| `a_colour_move_that_leaves_the_mask_is_refused_not_fitted` | `blocked` | 公开 fit 输出：越界 colour move 应拒绝；需要公开 fixture |
+| `a_global_colour_move_leaves_no_colour_range_behind` | `blocked` | 公开 fit 输出：全局 colour move 不应留下 range；需要公开 fixture |
+| `a_one_sided_hue_band_abstains_instead_of_arguing_with_itself` | `blocked` | 公开 fit 输出：单边 hue band 应 abstain；需要公开 fixture |
+| `calibration_colour_ranges_never_cost_a_corpus_pair` | `external-gate` | 需要 calibration corpus |
+| `field_proposals_enter_before_range_sort_and_cap` | `drop` | 私有 range proposal 排序/上限 |
+| `field_proposal_union_merges_same_sign_and_refuses_opposite_overlap` | `drop` | 私有 proposal 合并 |
+| `field_proposal_spans_are_mapped_through_the_pixels_that_occupy_them` | `drop` | 私有 span 映射 |
+| `range_band_derivation_follows_signed_residual_runs_and_caps_at_four` | `drop` | 私有 band 推导 |
+| `range_band_derivation_is_invariant_to_target_pixel_positions` | `drop` | 私有 band 推导 |
+| `range_band_abstains_with_one_sided_or_zero_structural_evidence` | `drop` | 私有 band abstention |
+| `range_band_ramps_are_ordered_and_partition_weights_do_not_exceed_one` | `drop` | 私有 ramp/weight |
+| `range_boundary_rim_rejects_the_measured_opposite_half_ev_stress` | `drop` | 私有 rim 判定 |
+| `the_range_rim_budget_clears_the_window_that_bounds_an_untouched_render` | `drop` | 私有 rim 预算 |
+| `range_boundary_gate_helper_shrinks_differentials_and_discloses_k` | `drop` | 私有 gate |
+| `range_boundary_gate_shrinks_differentials_and_discloses_k` | `drop` | 私有 gate |
+| `range_final_frame_ceiling_refuses_a_post_shrink_regression` | `drop` | 私有 ceiling |
+| `range_conservation_all_frame_band_reproduces_global_fit` | `drop` | 私有 conservation |
+| `range_band_composed_frame_regression_is_dropped_while_neutral_or_better_is_kept` | `drop` | 私有 composed regression |
+| `segmentation_success_does_not_derive_range_bands` | `drop` | 私有 dispatch |
+| `semantic_success_still_does_not_derive_ranges` | `drop` | 私有 dispatch |
+| `range_bands_compose_in_current_render_order` | `drop` | 私有 compose 顺序 |
+| `refit_with_existing_custom_range_never_dispatches_on_mask_role` | `drop` | 私有 dispatch |
+| `the_recut_ramp_probe_measures_every_ramp_the_producer_emits` | `drop` | 私有 ramp probe |
+| `the_tone_reversal_gate_shrinks_a_band_the_rim_ruler_cannot_see` | `drop` | 私有 reversal gate |
+| `the_transfer_reversal_reads_depth_and_ignores_compression` | `drop` | 私有 reversal |
+| `the_colour_rim_reads_a_step_the_luma_ruler_is_blind_to` | `drop` | 私有 colour rim |
+| `the_order_test_is_not_asked_of_a_radial_coordinate` | `drop` | 私有 order test |
+| `the_luminance_boundary_readings_are_unchanged_by_the_selector_split` | `drop` | 私有 boundary reading |
+
+本批裁决：3 `open`、6 `blocked`、1 `external-gate`、24 `drop`。
+
+本批没有新增 mutation：保留的公开 XMP/serde/fit 行为还没迁；私有 rim/ramp 断言不复制。
 
 ## 当前公开引擎基线
 
