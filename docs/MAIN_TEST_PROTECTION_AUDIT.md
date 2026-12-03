@@ -3,7 +3,8 @@
 审计基线：
 
 - 来源：`main@dce7e8a3594850bdaf6d05b2f50eb60dc6804414`
-- 当前工作树：`refactor/typed-routing`，包含尚未提交的行为测试
+- 当前工作树：`refactor/typed-routing`，工作树干净；逐 case 状态以
+  `docs/main_test_case_audit.tsv` 为准
 - 日期：2026-11-23
 
 本审计把 `main` 当作行为事实来源，不把旧测试代码当作可直接复制的资产。每个旧
@@ -41,7 +42,7 @@ case 最终必须归入以下一种状态：
 | 家族 | main cases | main 断言宏 | gated | 状态 |
 | --- | ---: | ---: | ---: | --- |
 | GUI | 444 | 2,538 | 1 | 审计中 |
-| Render | 350 | 1,403 | 1 | 待审计 |
+| Render | 350 | 1,403 | 1 | 审计中 |
 | XMP | 242 | 1,479 | 0 | 待审计 |
 | Fit Zoned | 241 | 1,168 | 240 | 审计中 |
 | Fit | 169 | 845 | 169 | 审计中 |
