@@ -992,21 +992,21 @@ src/fit/tests.rs	413	a_pair_whose_texture_was_resynthesised_is_read_by_populatio
 src/fit/tests.rs	484	wb_default_strength_is_byte_identical_to_head	11	explicit-or-feature	blocked		Public default-strength fit recipe must stay byte-identical to HEAD; needs a public fixture pinning the default recipe.
 src/fit/tests.rs	591	a_pair_that_changed_no_pixel_chromaticity_persists_no_cast	3	explicit-or-feature	blocked		Public fit must leave temperature/tint at neutral for a no-chromaticity-change pair; needs a public fixture.
 src/fit/tests.rs	634	a_readable_field_chooses_the_pairing_and_not_only_the_population	4	explicit-or-feature	drop		Private correspondence-field pairing choice; no public fit output is asserted.
-src/fit/tests.rs	703	a_sliver_the_other_way_does_not_veto_the_white_balance	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	728	the_white_balance_takes_only_the_colour_change_every_tonal_region_shares	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	756	a_split_tone_goes_to_the_grade_wheels_and_not_to_the_white_balance	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	826	the_grade_wheels_obey_the_strength_budget	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	871	global_cast_is_measured_when_every_band_is_one_sided_and_consistent	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	882	opposed_band_rotation_is_still_withheld	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	896	high_strength_discloses_instead_of_withholding	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	957	frame_regression_law_holds_at_strength_one	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	970	cast_ratio_is_pinned_to_head_at_default	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	979	wb_rotation_budget_opens_linearly_with_strength	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	992	synthetic_full_region_wb_rotation_exceeds_seventy_percent_budget	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1009	the_joint_veto_is_wired_at_both_terminal_sites	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1032	a_flat_side_reads_through_the_energy_term_alone	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1060	an_hsl_move_is_not_a_detail_only_companion	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	1077	a_rescore_measures_against_the_base_the_caller_names	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	703	a_sliver_the_other_way_does_not_veto_the_white_balance	2	explicit-or-feature	drop		Private wb_consensus threshold math.
+src/fit/tests.rs	728	the_white_balance_takes_only_the_colour_change_every_tonal_region_shares	6	explicit-or-feature	drop		Private wb_common consensus math.
+src/fit/tests.rs	756	a_split_tone_goes_to_the_grade_wheels_and_not_to_the_white_balance	6	explicit-or-feature	blocked		Public fit recipe: a split tone must go to the grade wheels, not WB; needs a public fixture.
+src/fit/tests.rs	826	the_grade_wheels_obey_the_strength_budget	5	explicit-or-feature	blocked		Public fit recipe: grade-wheel saturation must obey the strength budget; needs a public fixture.
+src/fit/tests.rs	871	global_cast_is_measured_when_every_band_is_one_sided_and_consistent	2	explicit-or-feature	drop		Private evidence_model global_cast reading.
+src/fit/tests.rs	882	opposed_band_rotation_is_still_withheld	1	explicit-or-feature	drop		Private evidence_model global_cast abstention.
+src/fit/tests.rs	896	high_strength_discloses_instead_of_withholding	2	explicit-or-feature	blocked		Public fit note: high strength must disclose the veto rather than withhold; needs a public fixture.
+src/fit/tests.rs	957	frame_regression_law_holds_at_strength_one	1	explicit-or-feature	blocked		Public fit report: strength 1 must not regress the frame; needs a public fixture.
+src/fit/tests.rs	970	cast_ratio_is_pinned_to_head_at_default	1	explicit-or-feature	drop		Private FitBudget constant.
+src/fit/tests.rs	979	wb_rotation_budget_opens_linearly_with_strength	4	explicit-or-feature	drop		Private FitBudget rotation schedule.
+src/fit/tests.rs	992	synthetic_full_region_wb_rotation_exceeds_seventy_percent_budget	2	explicit-or-feature	drop		Private rehued_share_weighted estimator.
+src/fit/tests.rs	1009	the_joint_veto_is_wired_at_both_terminal_sites	2	explicit-or-feature	drop		Source-text scan of terminal_harm call sites; forbidden implementation assertion, and the product do-no-harm behaviour is covered by the public fit_workflow improvement tests.
+src/fit/tests.rs	1032	a_flat_side_reads_through_the_energy_term_alone	4	explicit-or-feature	drop		Private structure_divergence energy/correlation math.
+src/fit/tests.rs	1060	an_hsl_move_is_not_a_detail_only_companion	3	explicit-or-feature	drop		Private only_detail_and_quantized_companions predicate.
+src/fit/tests.rs	1077	a_rescore_measures_against_the_base_the_caller_names	1	explicit-or-feature	external-gate		Requires the calibration corpus; explicit external gate.
 src/fit/tests.rs	1108	rescoring_round_trips_fractional_strength_and_budget	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	1135	rescoring_re_derives_the_high_strength_veto_disclosure_and_its_cap	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	1176	cast_admission_disclosure_tracks_strength_budget	3	explicit-or-feature	open		Awaiting assertion-by-assertion review.
