@@ -1,27 +1,27 @@
 # 测试审计剩余量盘点
 
-快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1655、rewritten 577、drop 29、external-gate 18、lint 1、equivalent 1。
+快照 `main@dce7e8a3`，共 2281 条。当前处置：open 1657、rewritten 574、drop 30、external-gate 18、lint 1、equivalent 1。
 
 ## 按模块分桶
 
 | 模块 | 剩余 open |
 | --- | ---: |
-| Fit/Advisor | 468 |
+| Fit/Advisor | 470 |
 | GUI | 441 |
 | Store/Pipeline/Recipe | 192 |
 | Other | 182 |
 | Decode/Denoise/Segment | 140 |
 | Serve/CLI | 105 |
-| Render | 102 |
+| Render | 104 |
 | XMP/LCP | 25 |
 
-合计 1655 条。
+合计 1657 条。
 
 ## 按文件（open 数前 40）
 
 | 文件 | open |
 | --- | ---: |
-| `src/fit/tests.rs` | 157 |
+| `src/fit/tests.rs` | 159 |
 | `src/fit_zoned/tests.rs` | 106 |
 | `src/pipeline.rs` | 98 |
 | `src/recipe.rs` | 50 |

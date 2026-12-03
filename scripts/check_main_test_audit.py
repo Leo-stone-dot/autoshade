@@ -20,6 +20,7 @@ GATES = {"default", "explicit-or-feature"}
 FN_AFTER_TEST = re.compile(
     r"(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\("
 )
+TEST_REF = re.compile(r"([A-Za-z0-9_./-]+\.rs)::([A-Za-z0-9_]+)")
 
 
 def git(*args: str) -> str:
@@ -63,7 +64,31 @@ def snapshot_tests() -> dict[tuple[str, str], int]:
     return tests
 
 
-def audit_rows() -> tuple[dict[tuple[str, str], dict[str, str]], list[str]]:
+def current_tests() -> set[tuple[str, str]]:
+    """Every #[test] function in the current worktree, keyed by path and name."""
+    files = [
+        line
+        for line in git("grep", "-l", r"#\[test\]", "--", "*.rs").splitlines()
+        if line
+    ]
+    tests: set[tuple[str, str]] = set()
+    for path in files:
+        text = (ROOT / path).read_text(encoding="utf-8")
+        at = 0
+        while True:
+            marker = text.find("#[test]", at)
+            if marker < 0:
+                break
+            match = FN_AFTER_TEST.search(text, marker, min(len(text), marker + 1200))
+            if match is not None:
+                tests.add((path, match.group(1)))
+            at = marker + len("#[test]")
+    return tests
+
+
+def audit_rows(
+    executable: set[tuple[str, str]],
+) -> tuple[dict[tuple[str, str], dict[str, str]], list[str]]:
     required = [
         "main_path",
         "line",
@@ -105,6 +130,17 @@ def audit_rows() -> tuple[dict[tuple[str, str], dict[str, str]], list[str]]:
                 findings.append(
                     f"{AUDIT}:{number}: {row['disposition']} needs current_evidence"
                 )
+            if row["disposition"] in {"rewritten", "equivalent"}:
+                refs = TEST_REF.findall(row["current_evidence"])
+                if not refs:
+                    findings.append(
+                        f"{AUDIT}:{number}: {row['disposition']} needs a path::test evidence reference"
+                    )
+                for path, name in refs:
+                    if (path, name) not in executable:
+                        findings.append(
+                            f"{AUDIT}:{number}: evidence {path}::{name} is not a current #[test]"
+                        )
         return rows, findings
 
 
@@ -119,7 +155,7 @@ def main() -> int:
 
     try:
         expected = snapshot_tests()
-        rows, findings = audit_rows()
+        rows, findings = audit_rows(current_tests())
     except (OSError, RuntimeError) as error:
         print(f"main test audit: {error}", file=sys.stderr)
         return 1

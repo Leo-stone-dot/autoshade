@@ -33,8 +33,10 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，469 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、7 条 `drop`、18 条 `external-gate`、1,785 条 `open`。
+当前校验结果：2,281 行与 main snapshot 精确一致，574 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、30 条 `drop`、18 条 `external-gate`、1,657 条 `open`。
+`rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
+`#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
 | 家族 | main cases | main 断言宏 | gated | 状态 |
 | --- | ---: | ---: | ---: | --- |
