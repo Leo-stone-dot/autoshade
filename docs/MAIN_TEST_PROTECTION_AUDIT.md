@@ -4797,6 +4797,16 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 余下 18 条（view/original 映射、profile 强度缩放、两路蒙版 warp 一致与往返、D2 相机
 模型的多条几何、掩膜坐标系与预览覆盖、几何阶段与蒙版链的顺序、暗角强度）留待下一批。
 
+### 第二批：掩膜随几何移动
+
+- `the_engine_evaluates_masks_before_the_geometry_stage` → `rewritten`：
+  `a_mask_stays_on_the_photograph_under_lens_geometry`。公开 `render_to_file` 上，桶形
+  profile 让画面里的亮标记移动一像素以上，而暗区（径向蒙版）以同一位移移动，两者相差
+  3 码以内——蒙版跟着照片走。把 `lr_mask_warp_norm` 或 `MaskUnwarp::engine_at` 变成恒等
+  都没能让它变红，说明 warp 不止一层在起作用；记录为多重决定，而不是声称已杀。
+
+余下 17 条留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

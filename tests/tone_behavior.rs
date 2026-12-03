@@ -1442,3 +1442,65 @@ fn lens_distortion_fills_the_frame_and_moves_content_radially() {
     // the dot's stored x at this radius.
     assert_ne!(outward, inward, "the sign must change the mapping");
 }
+
+#[test]
+fn a_mask_stays_on_the_photograph_under_lens_geometry() {
+    // A bright marker well outside the mask: whatever the distortion does to
+    // the picture, the darkened region must move by the same displacement.
+    let mut source = RgbImage::from_pixel(480, 320, Rgb([128; 3]));
+    for y in 157..=163 {
+        for x in 297..=303 {
+            source.put_pixel(x, y, Rgb([250; 3]));
+        }
+    }
+    let mask = LocalAdjustment {
+        mask: MaskGeometry::Radial {
+            top: 0.30,
+            left: 0.05,
+            bottom: 0.70,
+            right: 0.28,
+            feather: 0.0,
+            roundness: 0.0,
+            flipped: false,
+            angle: 0.0,
+            midpoint: 50.0,
+            mask_version: 0,
+        },
+        exposure_ev: -4.0,
+        ..LocalAdjustment::default()
+    };
+    let profile = autoshade::recipe::LensProfile {
+        distortion: (0..16).map(|i| 1.0 - 0.12 * (i as f32 / 15.0).powi(2)).collect(),
+        distortion_on: true,
+        ..autoshade::recipe::LensProfile::default()
+    };
+    let centroid = |img: &RgbImage, bright: bool| -> (f64, f64) {
+        let (mut sx, mut sy, mut n) = (0.0f64, 0.0f64, 0.0f64);
+        for (x, y, p) in img.enumerate_pixels() {
+            let v = f64::from(p[1]);
+            let w = if bright { (v - 150.0).max(0.0) } else { (100.0 - v).max(0.0) };
+            sx += f64::from(x) * w;
+            sy += f64::from(y) * w;
+            n += w;
+        }
+        (sx / n, sy / n)
+    };
+    let tree = support::TempTree::new("mask-rides-geometry");
+    let path = png(&tree, "src.png", &source);
+    let export = |name: &str, recipe: &EditRecipe| {
+        let out = tree.path().join(name);
+        autoshade::render::render_to_file(&path, recipe, &out, None, None, autoshade::diag::silent()).unwrap();
+        image::open(&out).unwrap().to_rgb8()
+    };
+    let off = export("off.png", &EditRecipe { masks: vec![mask.clone()], ..EditRecipe::default() });
+    let on = export("on.png", &EditRecipe { masks: vec![mask], lens_profile: profile, ..EditRecipe::default() });
+    let (marker_off, dark_off) = (centroid(&off, true), centroid(&off, false));
+    let (marker_on, dark_on) = (centroid(&on, true), centroid(&on, false));
+    let moved = (marker_on.0 - marker_off.0, marker_on.1 - marker_off.1);
+    let mask_moved = (dark_on.0 - dark_off.0, dark_on.1 - dark_off.1);
+    assert!(moved.0.abs() > 1.0, "premise: the geometry moves the picture ({moved:?})");
+    assert!(
+        (mask_moved.0 - moved.0).abs() < 3.0 && (mask_moved.1 - moved.1).abs() < 3.0,
+        "the mask must ride the photograph: picture moved {moved:?}, mask moved {mask_moved:?}"
+    );
+}
