@@ -1587,3 +1587,70 @@ fn the_profile_vignetting_strength_scales_the_corner_lift() {
     assert_eq!(none, 100, "0 is exactly no profile vignetting: the corner is untouched");
     assert!(half > none && full > half && double > full, "the strength must scale the lift: {none} {half} {full} {double}");
 }
+
+fn probe_radial(cx: f32, cy: f32, r: f32) -> LocalAdjustment {
+    LocalAdjustment {
+        mask: MaskGeometry::Radial {
+            top: cy - r,
+            left: cx - r,
+            bottom: cy + r,
+            right: cx + r,
+            feather: 0.0,
+            roundness: 0.0,
+            flipped: false,
+            angle: 0.0,
+            midpoint: 50.0,
+            mask_version: 0,
+        },
+        exposure_ev: -4.0,
+        ..LocalAdjustment::default()
+    }
+}
+
+fn barrel_profile() -> autoshade::recipe::LensProfile {
+    autoshade::recipe::LensProfile {
+        distortion: (0..16).map(|i| 1.0 - 0.12 * (i as f32 / 15.0).powi(2)).collect(),
+        distortion_on: true,
+        ..autoshade::recipe::LensProfile::default()
+    }
+}
+
+#[test]
+fn an_inactive_geometry_profile_leaves_the_mask_chain_untouched() {
+    use autoshade::render::MaskFrame;
+    let masks = vec![probe_radial(0.24, 0.5, 0.1)];
+    let none = EditRecipe { masks: masks.clone(), ..EditRecipe::default() };
+    let toggled_off = EditRecipe {
+        lens_profile: autoshade::recipe::LensProfile { distortion_on: false, ..barrel_profile() },
+        ..none.clone()
+    };
+    let reference = render_with(&RgbImage::from_pixel(240, 160, Rgb([128; 3])), &none);
+    let a = render_with(&RgbImage::from_pixel(240, 160, Rgb([128; 3])), &toggled_off);
+    assert_eq!(a.as_raw(), reference.as_raw(), "a toggled-off profile moved a mask");
+
+    // A profile that IS active by the gate but whose map is the identity must
+    // still leave the picture alone.
+    let flat = EditRecipe {
+        lens_profile: autoshade::recipe::LensProfile {
+            distortion: vec![1.0; 16],
+            distortion_on: true,
+            ..autoshade::recipe::LensProfile::default()
+        },
+        ..none.clone()
+    };
+    assert!(
+        MaskFrame::downstream(&flat.lens_profile, 0.0).warps(),
+        "premise: a flat profile is still active by the gate"
+    );
+    let d = render_with(&RgbImage::from_pixel(240, 160, Rgb([128; 3])), &flat);
+    assert_eq!(d.as_raw(), reference.as_raw(), "a distortion-free profile moved a mask");
+
+    let inert = autoshade::recipe::LensProfile::default();
+    assert!(!MaskFrame::downstream(&inert, 0.0).warps(), "an absent profile must not warp");
+    assert!(!MaskFrame::downstream(&toggled_off.lens_profile, 0.0).warps(), "a toggled-off profile must not warp");
+    assert!(MaskFrame::downstream(&barrel_profile(), 0.0).warps(), "profile knots warp");
+    assert!(MaskFrame::downstream(&inert, 25.0).warps(), "the manual amount alone warps");
+    let manual = EditRecipe { lens_distortion: 25.0, ..EditRecipe::default() };
+    let warped = render_with(&RgbImage::from_pixel(240, 160, Rgb([128; 3])), &manual);
+    assert_eq!((warped.width(), warped.height()), (240, 160), "the manual amount keeps the frame");
+}

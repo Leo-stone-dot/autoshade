@@ -4821,6 +4821,17 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 15 条留待下一批。
 
+### 第四批：几何未激活时蒙版链不动
+
+- `with_the_geometry_stage_inactive_the_mask_chain_is_untouched` → `rewritten`：
+  `an_inactive_geometry_profile_leaves_the_mask_chain_untouched`。公开 `develop_preview`
+  上，关闭开关的 profile 与“16 个结全是 1.0 但开关打开”的 profile 都与无 profile 配方逐
+  字节相同；`MaskFrame::downstream` 对缺席与关闭的 profile 报 `warps()` 假、对桶形结与
+  纯手动 amount 报真。把 downstream 的判定换成“结非空即 warp”即红。私有的
+  `MaskUnwarp::new` 短路不迁移。
+
+余下 14 条留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
