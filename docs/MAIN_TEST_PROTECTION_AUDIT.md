@@ -33,8 +33,8 @@ case 最终必须归入以下一种状态：
 完整逐 case 数据位于 `docs/main_test_case_audit.tsv`。默认运行
 `python3 scripts/check_main_test_audit.py` 会拒绝漏项、重复项、无证据裁决和任何
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
-当前校验结果：2,281 行与 main snapshot 精确一致，610 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、35 条 `drop`、18 条 `external-gate`、1,616 条 `open`。
+当前校验结果：2,281 行与 main snapshot 精确一致，620 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、36 条 `drop`、18 条 `external-gate`、1,605 条 `open`。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 
@@ -5045,6 +5045,37 @@ Mutation 证据（均先红后恢复，`src/` 无 diff）：
 - `geometry_profile` 忽略 `r.ca_r` → `manual_ca_units_undo_a_measured_red_magnification` 红。
 
 运行：`cargo test --locked --test lens_behavior`。
+
+## Render：Finish / Effects（12 条）
+
+`frame_and_finish` 是公开尾部，vignette 与 grain 都能从交付像素观察。源码扫描的
+web-preview case 不迁移；三段顺序的 case 因为 `perspective` 私有而保留 open。
+
+| main case | 状态 | 当前执行者或理由 |
+| --- | --- | --- |
+| `the_vignette_is_centred_on_the_crop_and_not_on_the_frame` | `rewritten` | crop 中心干净、crop 角变暗、frame 中心也变暗；Cut 与 Keep 在矩形内一致 |
+| `the_vignette_is_sampled_at_the_pixel_centre` | `rewritten` | 三对对称像素差 <2e-4 |
+| `the_companions_render_lightrooms_own_defaults_when_the_sidecar_is_silent` | `rewritten` | 静默 recipe 与显式 50/50/1 逐字节相同 |
+| `the_three_vignette_styles_differ_the_way_adobe_describes_them` | `rewritten` | Highlight Priority 恢复 clip 通道并移动线性比；Colour Priority 保持色相；Paint Overlay 压向黑 |
+| `highlights_only_spare_a_vignette_that_darkens` | `rewritten` | Highlights 100 只提亮变暗的 vignette，不救阴影，也不作用于变亮 |
+| `roundness_moves_the_contour_between_the_crops_edge_and_a_circle` | `rewritten` | 0 跟随 crop 比例；+100 圆；−100 贴边 |
+| `grain_is_deterministic_sized_in_film_pixels_and_fades_out_of_both_ends` | `rewritten` | 同帧同 grain；film-scaled raster 更细；纯黑/白逐字节不变 |
+| `the_web_preview_finishes_through_the_engines_own_tail` | `drop` | `include_str!("serve.rs")` 源码扫描；需要真实 HTTP preview 测试 |
+| `a_recipe_with_neither_effect_leaves_every_byte_alone` | `rewritten` | 16-bit 与 8-bit 静止帧逐字节相同，8-bit 仍 8-bit |
+| `an_eight_bit_preview_gets_the_same_vignette_as_the_sixteen_bit_render` | `rewritten` | 三个采样点差 <0.01 |
+| `the_frame_stage_runs_the_lens_then_the_transform_then_the_straighten` | `open` | lens/straighten 可公开组合，`perspective` 私有，三段顺序无法公开隔离 |
+| `constrain_crop_is_a_flag_and_lightrooms_own_answer_is_off` | `rewritten` | 未开 flag 保留整帧与 void；开 flag 收缩；已在内部的 crop 不缩 |
+
+本批裁决：10 `rewritten`、1 `open`、1 `drop`。
+
+Mutation 证据（均先红后恢复，`src/` 无 diff）：
+
+- vignette 以整帧而非 crop 为中心 → `the_vignette_is_centred_on_the_crop_and_not_on_the_frame` 红；
+- vignette 在像素角采样 → `the_vignette_is_sampled_at_the_pixel_centre` 红；
+- grain 直接跳过 → `grain_is_deterministic_sized_in_film_pixels_and_fades_out_of_both_ends` 红；
+- style 恒为 Highlight → `the_three_vignette_styles_differ_the_way_adobe_describes_them` 红。
+
+运行：`cargo test --locked --test finish_behavior`。
 
 ## 当前公开引擎基线
 
