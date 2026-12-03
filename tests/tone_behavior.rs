@@ -1654,3 +1654,37 @@ fn an_inactive_geometry_profile_leaves_the_mask_chain_untouched() {
     let warped = render_with(&RgbImage::from_pixel(240, 160, Rgb([128; 3])), &manual);
     assert_eq!((warped.width(), warped.height()), (240, 160), "the manual amount keeps the frame");
 }
+
+#[test]
+fn a_brush_is_not_frame_adapted_but_a_radial_is() {
+    use autoshade::render::MaskFrame;
+    let reference = DynamicImage::ImageRgb8(RgbImage::from_pixel(480, 320, Rgb([128; 3])));
+    let profile = barrel_profile();
+    let frame = MaskFrame::downstream(&profile, 0.0);
+    assert!(frame.warps(), "premise: this profile is active");
+    let brush = LocalAdjustment {
+        mask: MaskGeometry::Brush {
+            name: "Brush 1".into(),
+            blend_mode: 0,
+            value: 1.0,
+            inverted: false,
+            strokes: vec![autoshade::recipe::BrushStroke {
+                value: 1.0,
+                radius: 0.05,
+                flow: 1.0,
+                center_weight: 1.0,
+                dabs: "d 0.2 0.5".into(),
+                ..autoshade::recipe::BrushStroke::default()
+            }],
+        },
+        ..LocalAdjustment::default()
+    };
+    let plain = autoshade::render::mask_coverage(&brush, &reference, MaskFrame::AsRendered);
+    let warped = autoshade::render::mask_coverage(&brush, &reference, frame);
+    assert_eq!(plain.as_raw(), warped.as_raw(), "a brush must not be frame-adapted");
+
+    let radial = probe_radial(0.24, 0.5, 0.1);
+    let plain = autoshade::render::mask_coverage(&radial, &reference, MaskFrame::AsRendered);
+    let warped = autoshade::render::mask_coverage(&radial, &reference, frame);
+    assert_ne!(plain.as_raw(), warped.as_raw(), "a radial must be asked at the adapted point");
+}

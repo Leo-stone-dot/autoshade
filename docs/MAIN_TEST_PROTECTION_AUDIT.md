@@ -4832,6 +4832,16 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 14 条留待下一批。
 
+### 第五批：哪些形状做帧适配
+
+- `only_lightrooms_post_correction_shapes_are_frame_adapted` → `rewritten`：
+  `a_brush_is_not_frame_adapted_but_a_radial_is`。公开 `mask_coverage` 配
+  `MaskFrame::downstream`：笔刷光栅在有/无帧适配时逐字节相同，而径向会变。把 Brush 加进
+  引擎映射那一臂即红。原来的私有谓词 `is_lr_post_correction_geometry` 已不存在，真正执行
+  这个划分的是 `mask_weight_in` 的 match 臂——测试就钉在那里。
+
+余下 13 条留待下一批。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
