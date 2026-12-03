@@ -4883,6 +4883,38 @@ sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内
 
 余下 8 条留待下一批。
 
+### 第十批：D2 几何族与暗角表（裁决）
+
+`geometry_and_lens.rs` 剩下的 D2 用例逐条裁决如下，本文件由此收口（1 条 open 已在上文
+单独记录）：
+
+- `mask_frame_translates_a_radial_by_its_centres_engine_displacement` → `open`：这条的主张是
+  “把径向按其中心的引擎位移**平移**”，不是逐点的 `lens_ungeom_norm`。用公开
+  `mask_coverage` + `MaskFrame::downstream` 实测：适配后的质心停在存储中心 (0.0796,
+  0.1193)，而 `lens_ungeom_norm` 会把它搬到 (0.0574, 0.0995)——公开映射是这条 case 的
+  错误期望。要表达它需要私有的 `MaskUnwarp::radial_at`。
+- `the_two_mask_warp_sources_agree_to_the_measured_tolerance` → `open`：拿相机元数据 warp
+  与 LCP 夹具 `lcp_24mm_warp` 比 40 px 内，而 LCP 那一侧是私有夹具（一份转储的 0.7037
+  数组），公开版本只能拿相机侧与它自己比。
+- `linear_with_active_camera_profile_lands_on_the_line_through_its_carried_handles`、
+  `linear_with_correction_off_stays_on_its_stored_handles`、
+  `linear_off_path_rendered_boundary_stays_straight_instead_of_h1_bowing`、
+  `radial_with_disabled_profile_and_retained_linear_map_follows_the_photograph`、
+  `mask_warp_uses_the_full_raw_centre_in_stored_coordinates`、
+  `d2_wired_camera_mask_lands_at_the_lr_transported_coordinate`、
+  `a_parametric_radial_follows_the_photograph_at_its_stored_size_under_lens_geometry`
+  → `open`：这一族探针都把轮廓交点与私有夹具（16 结原生数组加 `d2_midline`/`coverage`
+  辅助）相比。用公开替代物试过，量的是另一个东西——见上面径向平移那条的实测：适配质心
+  停在存储中心，而逐点映射把它搬走 2% 画幅。与其断言一个为假的相等，保持 open。
+- `d2_zero_parameter_camera_model_closes_all_41_measured_vectors` → `drop`：41 个向量的
+  闭式拟合表，是对私有 D2 辅助的测量保真度钉，不是产品行为。
+- `the_vignetting_strength_is_camera_raws_on_two_flat_fields` → `drop`：直接读私有
+  `profile_vignette_lut` 对五行 Camera Raw EV 数据。产品主张（强度缩放角落抬升、0 时
+  不动）由 `the_profile_vignetting_strength_scales_the_corner_lift` 执行。
+
+至此 `src/render/tests/geometry_and_lens.rs` 的 23 个 main cases 裁决为：13 条
+`rewritten`（含此前 3 条）、2 条 `drop`、8 条 `open`。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但
