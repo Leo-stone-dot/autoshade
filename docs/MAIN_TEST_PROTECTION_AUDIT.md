@@ -4638,6 +4638,26 @@ tone LUT 单调、强高光保饱和、点曲线单一法则）留待下一批�
 sRGB 标记、色域变换、广色域开发、Adobe TRC、广色域 profile 内嵌、暗角增益、导出缩放与
 锐化、按尺寸导出、开发半径按比例）留待下一批。
 
+### 第二批：局部处理与暗角
+
+- `local_noise_reduction_smooths_only_inside_the_mask` → `rewritten`：公开
+  `develop_preview` 上被遮罩的一半失去起伏，未遮罩的一半与无遮罩渲染逐字节相同。
+  让局部降噪无视权重即红。
+- `luminance_range_mask_gates_by_pixel_brightness` → `rewritten`：暗块与对照逐字节相同、
+  亮块压暗 20 码以上、斜坡中点只动一部分。让 `range_weight` 恒为 1 即红。
+- `color_range_mask_selects_chroma_not_brightness` → `rewritten`：橙色键控把橙去饱和，
+  蓝色与灰色逐字节不动。同一个 `range_weight` mutant 即红。
+- `full_frame_local_wb_matches_the_global_wb_stage` → `rewritten`：满权重局部温度/色调与
+  全局绝对色温渲染相差不超过 3 码。把局部温度符号取反即红。
+- `vignette_gain_is_radial_and_linear_light` → `rewritten`：正暗角不碰中心、角落亮 20 码
+  以上、中间半径居中。把暗角退化成均匀增益即红。
+- `colour_gain_lut_matches_the_exact_linear_light_formula` → `drop`：它拿私有色增益 LUT
+  和精确传递函数比到 1.5e-5，是优化保真度；它保护的产品主张（满帧局部 WB 落在全局
+  舞台上）由上面那条 3 码门限的测试执行。
+
+至此该文件 21 条中已裁决 12 条，剩 9 条：三种格式的 sRGB 标记、色域变换、广色域开发
+（四条）、导出缩放与锐化、按尺寸导出、开发半径按比例。
+
 ## 当前公开引擎基线
 
 以下当前测试文件已按新原则重写 main 中的一批底层事实。它们进入本审计的基线，但

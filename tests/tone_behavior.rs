@@ -1,5 +1,5 @@
 use autoshade::recipe::{
-    ColorGrade, Crop, CurvePoint, EditRecipe, LocalAdjustment, MaskGeometry,
+    ColorGrade, Crop, CurvePoint, EditRecipe, LocalAdjustment, MaskGeometry, RangeMask,
 };
 use autoshade::render::{develop_preview, rotate_straighten};
 use image::{DynamicImage, Rgb, RgbImage};
@@ -631,4 +631,140 @@ fn a_stamped_as_shot_anchor_only_moves_kelvin_edits() {
         ..EditRecipe::default()
     });
     assert!(at_as_shot.iter().all(|c| c.abs_diff(128) <= 1), "target == as-shot must not shift: {at_as_shot:?}");
+}
+
+#[test]
+fn local_noise_reduction_smooths_only_inside_the_mask() {
+    let source = DynamicImage::ImageRgb8(RgbImage::from_fn(8, 1, |x, _| {
+        let v = if x % 2 == 0 { 120u8 } else { 135 };
+        Rgb([v; 3])
+    }));
+    let recipe = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::Linear { zero_x: 0.5, zero_y: 0.5, full_x: 1.0, full_y: 0.5 },
+            amount: 1.0,
+            noise_reduction: 100.0,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let control = develop_preview(&source, &EditRecipe::default()).to_rgb8();
+    let smoothed = develop_preview(&source, &recipe).to_rgb8();
+    let spread = |img: &RgbImage, from: u32| {
+        let values: Vec<i32> = (from..8).map(|x| i32::from(img.get_pixel(x, 0)[0])).collect();
+        values.iter().max().unwrap() - values.iter().min().unwrap()
+    };
+    assert!(
+        spread(&smoothed, 4) < spread(&control, 4),
+        "the masked half must smooth: {} against {}",
+        spread(&smoothed, 4),
+        spread(&control, 4)
+    );
+    for x in 0..4 {
+        assert_eq!(smoothed.get_pixel(x, 0), control.get_pixel(x, 0), "the unmasked half moved at {x}");
+    }
+}
+
+#[test]
+fn a_luminance_range_gates_the_mask_by_pixel_brightness() {
+    let source = DynamicImage::ImageRgb8(RgbImage::from_fn(3, 1, |x, _| {
+        Rgb([[38u8; 3], [159; 3], [217; 3]][x as usize])
+    }));
+    let recipe = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::Linear { zero_x: 0.5, zero_y: 0.5, full_x: 0.5, full_y: 0.5 },
+            range: Some(RangeMask::Luminance { lo_outer: 0.55, lo: 0.7, hi: 1.0, hi_outer: 1.0 }),
+            amount: 1.0,
+            exposure_ev: -2.0,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let control = develop_preview(&source, &EditRecipe::default()).to_rgb8();
+    let out = develop_preview(&source, &recipe).to_rgb8();
+    assert_eq!(out.get_pixel(0, 0), control.get_pixel(0, 0), "below the range must be skipped");
+    assert!(
+        i32::from(out.get_pixel(2, 0)[0]) < i32::from(control.get_pixel(2, 0)[0]) - 20,
+        "the bright pixel must darken"
+    );
+    let mid = i32::from(control.get_pixel(1, 0)[0]) - i32::from(out.get_pixel(1, 0)[0]);
+    let bright = i32::from(control.get_pixel(2, 0)[0]) - i32::from(out.get_pixel(2, 0)[0]);
+    assert!(mid > 2 && mid < bright, "the ramp midpoint must be partial: {mid} against {bright}");
+}
+
+#[test]
+fn a_colour_range_selects_chroma_not_brightness() {
+    let source = DynamicImage::ImageRgb8(RgbImage::from_fn(3, 1, |x, _| {
+        Rgb([[230u8, 120, 40], [40, 120, 230], [128, 128, 128]][x as usize])
+    }));
+    let recipe = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::Linear { zero_x: 0.5, zero_y: 0.5, full_x: 0.5, full_y: 0.5 },
+            range: Some(RangeMask::Color { r: 0.9, g: 0.47, b: 0.16, amount: 0.5, px: 0.0, py: 0.0 }),
+            amount: 1.0,
+            saturation: -100.0,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let control = develop_preview(&source, &EditRecipe::default()).to_rgb8();
+    let out = develop_preview(&source, &recipe).to_rgb8();
+    let spread = |p: image::Rgb<u8>| i32::from(p[0].max(p[1]).max(p[2]) - p[0].min(p[1]).min(p[2]));
+    assert!(spread(*out.get_pixel(0, 0)) < 10, "the keyed orange must desaturate: {:?}", out.get_pixel(0, 0));
+    assert_eq!(out.get_pixel(1, 0), control.get_pixel(1, 0), "blue is outside the colour range");
+    assert_eq!(out.get_pixel(2, 0), control.get_pixel(2, 0), "a grey has no chroma to match");
+}
+
+#[test]
+fn a_full_frame_local_white_balance_matches_the_global_stage() {
+    let source = DynamicImage::ImageRgb8(RgbImage::from_fn(3, 1, |x, _| {
+        Rgb([[179u8, 140, 89], [51, 89, 153], [128, 128, 128]][x as usize])
+    }));
+    let (temperature, tint) = (60.0f32, -25.0f32);
+    let global = develop_preview(
+        &source,
+        &EditRecipe {
+            temperature_k: Some(autoshade::render::local_temp_to_kelvin(temperature)),
+            tint,
+            ..EditRecipe::default()
+        },
+    )
+    .to_rgb8();
+    let local = develop_preview(
+        &source,
+        &EditRecipe {
+            masks: vec![LocalAdjustment {
+                mask: MaskGeometry::Linear { zero_x: 0.5, zero_y: 0.5, full_x: 0.5, full_y: 0.5 },
+                amount: 1.0,
+                temperature,
+                tint,
+                ..LocalAdjustment::default()
+            }],
+            ..EditRecipe::default()
+        },
+    )
+    .to_rgb8();
+    for x in 0..3 {
+        let (a, b) = (global.get_pixel(x, 0), local.get_pixel(x, 0));
+        for c in 0..3 {
+            assert!(
+                a[c].abs_diff(b[c]) <= 3,
+                "full-frame local WB drifted from the global stage at ({x},{c}): {a:?} vs {b:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_vignette_gain_is_radial_and_keeps_the_centre() {
+    let source = DynamicImage::ImageRgb8(RgbImage::from_pixel(64, 64, Rgb([160; 3])));
+    let recipe = EditRecipe { lens_vignette: 60.0, ..EditRecipe::default() };
+    let out = develop_preview(&source, &recipe).to_rgb8();
+    let centre = out.get_pixel(32, 32)[0];
+    let corner = out.get_pixel(0, 0)[0];
+    assert!(centre.abs_diff(160) <= 3, "the centre must be untouched: {centre}");
+    assert!(corner > centre + 20, "the corner must brighten under a positive vignette: {corner} against {centre}");
+    // Radial, not linear: the midpoint radius sits between the two.
+    let mid = out.get_pixel(32, 12)[0];
+    assert!(corner > mid && mid > centre, "the falloff must be radial: {corner} > {mid} > {centre}");
 }
