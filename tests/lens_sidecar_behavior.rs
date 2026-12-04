@@ -200,4 +200,27 @@ fn a_sidecar_that_switched_the_lens_profile_off_names_its_identity_warp() {
         MaskWarpSource::DisabledInSidecar,
         "the stamp still says WHY it is identity"
     );
+    // The camera's solved map is not thrown away: RADIAL stops using it, but
+    // LINEAR's handle rule still reads it, and the fact is PERSISTED.
+    let armed = fresh_lens_profile_for_sidecar(&raw, Some(&on));
+    assert!(
+        !armed.mask_warp.is_empty(),
+        "premise: the camera's knots solve a mask warp"
+    );
+    assert_eq!(
+        disabled.linear_handle_warp(),
+        armed.mask_warp,
+        "the solved map is retained for the linear handles, not deleted"
+    );
+    let json = serde_json::to_string(&disabled).unwrap();
+    assert!(json.contains("\"linear_handle_warp\""), "the frame fact is persisted: {json}");
+    let reopened: autoshade::recipe::LensProfile = serde_json::from_str(&json).unwrap();
+    assert_eq!(reopened, disabled, "the persisted profile round-trips");
+    let mut legacy: serde_json::Value = serde_json::from_str(&json).unwrap();
+    legacy.as_object_mut().unwrap().remove("linear_handle_warp");
+    let legacy: autoshade::recipe::LensProfile = serde_json::from_value(legacy).unwrap();
+    assert!(
+        legacy.linear_handle_warp().is_empty(),
+        "a recipe written before this fact existed reads as legacy identity"
+    );
 }
