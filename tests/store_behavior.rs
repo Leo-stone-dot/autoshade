@@ -1152,6 +1152,35 @@ fn an_oversized_saved_recipe_is_refused_before_the_open_path_parses_it() {
 }
 
 #[test]
+fn a_saved_recipe_file_stays_within_the_mask_cap() {
+    let store = TempStore::new("recipe-mask-cap");
+    let raw = photo(store.root(), "mask-cap.dng");
+    let hostile = EditRecipe {
+        masks: (0..1000)
+            .map(|_| LocalAdjustment {
+                exposure_ev: 1.0,
+                ..LocalAdjustment::default()
+            })
+            .collect(),
+        ..EditRecipe::default()
+    };
+
+    let out = autoshade::pipeline::write_recipe(&raw, &hostile, None, autoshade::diag::silent())
+        .expect("an over-cap recipe is saved by clamping, not refused");
+
+    let on_disk: EditRecipe = serde_json::from_str(
+        &std::fs::read_to_string(&out).expect("the saved recipe is readable"),
+    )
+    .expect("the saved recipe parses");
+    assert_eq!(on_disk.masks.len(), 64, "the file on disk stays within the cap");
+    assert_eq!(
+        hostile.masks.len(),
+        1000,
+        "the caller's in-memory recipe is not clamped underneath it"
+    );
+}
+
+#[test]
 fn an_oversized_variant_strip_is_unresolved_and_left_untouched() {
     let store = TempStore::new("variants-oversized-read");
     let raw = photo(store.root(), "oversized-variants.dng");
