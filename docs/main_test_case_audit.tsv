@@ -1297,9 +1297,9 @@ src/pipeline.rs	4417	a_revision_replaces_the_recipe_only_when_the_rejudge_holds_
 src/pipeline.rs	4461	an_identical_revision_short_circuits_without_paying_for_more_calls	4	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	4488	the_convergence_ladder_is_gated_and_ordered	7	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	4521	the_round_predicate_keeps_r20s_first_round_and_then_converges	9	default	open		Awaiting assertion-by-assertion review.
-src/pipeline.rs	4566	a_multi_round_chain_converges_short_circuits_and_does_no_harm	8	default	open		Awaiting assertion-by-assertion review.
+src/pipeline.rs	4566	a_multi_round_chain_converges_short_circuits_and_does_no_harm	8	default	rewritten	tests/product_behavior.rs::a_multi_round_judge_chain_stops_when_the_model_repeats_its_settings + a_lower_scoring_revision_is_discarded_and_the_reviewed_recipe_stands	Driven through produce_recipe with a scripted pi harness: a repeated-settings proposal buys no verify or re-judge and the reviewed recipe stands; a lower re-score ends the chain and discards the revision. Trap fixtures make both failures observable; comparing whole structs instead of stripped settings, or always adopting, turns a case red.
 src/pipeline.rs	4676	the_unattended_surfaces_can_never_think	5	default	open		Awaiting assertion-by-assertion review.
-src/pipeline.rs	4695	every_failure_keeps_the_reviewed_recipe	6	default	open		Awaiting assertion-by-assertion review.
+src/pipeline.rs	4695	every_failure_keeps_the_reviewed_recipe	6	default	rewritten	tests/product_behavior.rs::a_failed_revision_keeps_the_reviewed_recipe	A guided proposal that fails to produce a recipe leaves the reviewed develop and its verdict untouched, and the chain stops. Resetting the recipe on the failure arm turns the case red.
 src/pipeline.rs	4723	refine_keeps_what_the_ai_schema_cannot_return	12	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	4799	explicit_zeros_survive_a_refine	5	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	4821	a_refine_is_no_more_current_than_its_base	5	default	open		Awaiting assertion-by-assertion review.

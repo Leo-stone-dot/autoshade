@@ -1058,6 +1058,300 @@ fn a_fresh_analysis_returns_the_deferred_harness_recipe_and_verdict() {
     assert!(notes.is_empty());
 }
 
+#[cfg(unix)]
+#[test]
+fn a_multi_round_judge_chain_stops_when_the_model_repeats_its_settings() {
+    let tree = TempTree::new("produce-recipe-multi-round");
+    let photo = tree.path().join("photo.png");
+    RgbImage::from_pixel(16, 16, image::Rgb([96, 120, 144]))
+        .save(&photo)
+        .unwrap();
+
+    // One fixture per model call, served in order: the initial propose/verify/
+    // judge, one guided round, and a second guided proposal that returns the
+    // SAME settings with fresh prose.
+    let seq = tree.path().join("seq");
+    std::fs::create_dir_all(&seq).unwrap();
+    std::fs::write(seq.join("counter"), b"1").unwrap();
+    let recipe = |exposure: f32, rationale: &str| {
+        serde_json::json!({
+            "exposure_ev": exposure,
+            "contrast": 10.0,
+            "rationale": rationale,
+        })
+        .to_string()
+    };
+    let accept = || r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let judged = |score: u32| {
+        format!(
+            r#"{{"score":{score},"decision":"revise","critique":"c","hint":"keep going"}}"#
+        )
+    };
+    let calls = [
+        recipe(0.9, "first revision"),
+        accept(),
+        judged(50),
+        recipe(1.2, "second revision"),
+        accept(),
+        judged(60),
+        recipe(1.2, "same settings, new words"),
+        // Traps: a chain that failed to short-circuit would reach these and
+        // adopt a different recipe, so the assertions below can see it.
+        recipe(2.0, "should never be asked"),
+        accept(),
+        judged(99),
+    ];
+    for (index, text) in calls.iter().enumerate() {
+        std::fs::write(
+            seq.join(format!("{}.json", index + 1)),
+            serde_json::json!({ "ok": true, "text": text }).to_string(),
+        )
+        .unwrap();
+    }
+
+    let fake_node = tree.path().join("fake-node");
+    std::fs::write(
+        &fake_node,
+        b"#!/bin/sh\nset -eu\nn=$(cat \"$AUTOSHADE_TEST_SEQ/counter\")\ncp \"$AUTOSHADE_TEST_SEQ/$n.json\" \"$AUTOSHADE_MODEL_RESULT\"\necho $((n + 1)) > \"$AUTOSHADE_TEST_SEQ/counter\"\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&fake_node, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let harness = tree.path().join("complete.mjs");
+    std::fs::write(&harness, b"synthetic harness").unwrap();
+
+    let mut env = ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+    env.set("AUTOSHADE_PIPELINE", "harness");
+    env.set("AUTOSHADE_NODE", &fake_node);
+    env.set("AUTOSHADE_PI_HARNESS", &harness);
+    env.set("AUTOSHADE_TEST_SEQ", &seq);
+    env.set("DEEPSEEK_API_KEY", "synthetic-key");
+    env.set("OPENAI_API_KEY", "synthetic-key");
+    let config = Config::load();
+
+    let base = EditRecipe {
+        exposure_ev: 0.5,
+        contrast: 10.0,
+        ..EditRecipe::default()
+    };
+    let (recipe, verdict, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        Some("brighter"),
+        Some(&base),
+        GradeRequest {
+            think: true,
+            ..GradeRequest::default()
+        },
+        true,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert!(
+        (recipe.exposure_ev - 1.2).abs() < 1e-6,
+        "the reviewed revision stands when the next one changes nothing: {recipe:?}"
+    );
+    assert_eq!(verdict.decision, autoshade::advisor::Decision::Accept);
+    let consumed: u32 = std::fs::read_to_string(seq.join("counter"))
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    assert_eq!(
+        consumed, 8,
+        "the unchanged proposal must buy no verify and no re-judge"
+    );
+}
+
+#[cfg(unix)]
+fn scripted_model(tree: &TempTree, calls: &[String]) -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {
+    let seq = tree.path().join("seq");
+    std::fs::create_dir_all(&seq).unwrap();
+    std::fs::write(seq.join("counter"), b"1").unwrap();
+    for (index, text) in calls.iter().enumerate() {
+        std::fs::write(
+            seq.join(format!("{}.json", index + 1)),
+            serde_json::json!({ "ok": true, "text": text }).to_string(),
+        )
+        .unwrap();
+    }
+    let node = tree.path().join("fake-node");
+    std::fs::write(
+        &node,
+        b"#!/bin/sh\nset -eu\nn=$(cat \"$AUTOSHADE_TEST_SEQ/counter\")\ncp \"$AUTOSHADE_TEST_SEQ/$n.json\" \"$AUTOSHADE_MODEL_RESULT\"\necho $((n + 1)) > \"$AUTOSHADE_TEST_SEQ/counter\"\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let harness = tree.path().join("complete.mjs");
+    std::fs::write(&harness, b"synthetic harness").unwrap();
+    (node, harness, seq)
+}
+
+#[cfg(unix)]
+fn scripted_model_env(tree: &TempTree, node: &Path, harness: &Path, seq: &Path) -> ScopedEnv {
+    let mut env = ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+    env.set("AUTOSHADE_PIPELINE", "harness");
+    env.set("AUTOSHADE_NODE", node);
+    env.set("AUTOSHADE_PI_HARNESS", harness);
+    env.set("AUTOSHADE_TEST_SEQ", seq);
+    env.set("DEEPSEEK_API_KEY", "synthetic-key");
+    env.set("OPENAI_API_KEY", "synthetic-key");
+    env
+}
+
+#[cfg(unix)]
+fn scripted_model_calls(seq: &Path) -> u32 {
+    std::fs::read_to_string(seq.join("counter"))
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap()
+}
+
+#[cfg(unix)]
+fn refine_photo(tree: &TempTree) -> std::path::PathBuf {
+    let photo = tree.path().join("photo.png");
+    RgbImage::from_pixel(16, 16, image::Rgb([96, 120, 144]))
+        .save(&photo)
+        .unwrap();
+    photo
+}
+
+#[cfg(unix)]
+fn refine_base() -> EditRecipe {
+    EditRecipe {
+        exposure_ev: 0.5,
+        contrast: 10.0,
+        ..EditRecipe::default()
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_lower_scoring_revision_is_discarded_and_the_reviewed_recipe_stands() {
+    let tree = TempTree::new("produce-recipe-no-harm");
+    let photo = refine_photo(&tree);
+    let recipe = |exposure: f32, rationale: &str| {
+        serde_json::json!({
+            "exposure_ev": exposure,
+            "contrast": 10.0,
+            "rationale": rationale,
+        })
+        .to_string()
+    };
+    let accept = || r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let judged = |score: u32| {
+        format!(r#"{{"score":{score},"decision":"revise","critique":"c","hint":"keep going"}}"#)
+    };
+    let (node, harness, seq) = scripted_model(
+        &tree,
+        &[
+            recipe(0.9, "first revision"),
+            accept(),
+            judged(50),
+            // The guided revision re-scores LOWER than the held recipe.
+            recipe(1.5, "worse revision"),
+            accept(),
+            judged(40),
+            // Traps: a chain that adopted the worse revision would reach these.
+            recipe(2.0, "should never be asked"),
+            accept(),
+            judged(99),
+        ],
+    );
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, verdict, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        Some("brighter"),
+        Some(&refine_base()),
+        GradeRequest {
+            think: true,
+            ..GradeRequest::default()
+        },
+        true,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert!(
+        (recipe.exposure_ev - 0.9).abs() < 1e-6,
+        "a revision that re-scores lower is discarded: {recipe:?}"
+    );
+    assert_eq!(verdict.decision, autoshade::advisor::Decision::Accept);
+    assert_eq!(
+        scripted_model_calls(&seq),
+        7,
+        "a lower re-score ends the chain instead of buying another round"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_failed_revision_keeps_the_reviewed_recipe() {
+    let tree = TempTree::new("produce-recipe-round-failed");
+    let photo = refine_photo(&tree);
+    let recipe = |exposure: f32, rationale: &str| {
+        serde_json::json!({
+            "exposure_ev": exposure,
+            "contrast": 10.0,
+            "rationale": rationale,
+        })
+        .to_string()
+    };
+    let accept = || r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let judged = |score: u32| {
+        format!(r#"{{"score":{score},"decision":"revise","critique":"c","hint":"keep going"}}"#)
+    };
+    let (node, harness, seq) = scripted_model(
+        &tree,
+        &[
+            recipe(0.9, "first revision"),
+            accept(),
+            judged(50),
+            // The guided proposal fails outright.
+            r#"{"ok":false,"error":"synthetic propose failure"}"#.to_string(),
+            // Traps: a chain that kept going would reach these.
+            recipe(2.0, "should never be asked"),
+            accept(),
+            judged(99),
+        ],
+    );
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, verdict, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        Some("brighter"),
+        Some(&refine_base()),
+        GradeRequest {
+            think: true,
+            ..GradeRequest::default()
+        },
+        true,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert!(
+        (recipe.exposure_ev - 0.9).abs() < 1e-6,
+        "a failed round leaves the reviewed recipe untouched: {recipe:?}"
+    );
+    assert_eq!(verdict.decision, autoshade::advisor::Decision::Accept);
+    assert_eq!(scripted_model_calls(&seq), 5, "the chain stopped at the failed proposal");
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
