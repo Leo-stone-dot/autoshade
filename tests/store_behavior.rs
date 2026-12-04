@@ -3446,3 +3446,43 @@ fn a_develop_over_ai_pixels_forks_the_record_and_keeps_the_pristine_card() {
     assert_eq!(taken.others[0].origin.as_deref(), Some(Path::new("reimagine.png")));
     assert_eq!(record(member(&neutral, &master)).active_kind, "generated");
 }
+
+fn commit_sum(bytes: &[u8]) -> String {
+    format!("{:016x}", fnv1a64_reference(bytes))
+}
+
+#[test]
+fn a_half_applied_commit_finishes_instead_of_tearing() {
+    let store = TempStore::new("commit-half");
+    let raw = photo(store.root(), "_commit_half.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    let m1 = dev.join("m1.png");
+    std::fs::write(&m1, b"px-one").expect("master is writable");
+    let r2 = b"gen2-recipe".to_vec();
+    std::fs::write(recipe_target(&raw), &r2).expect("recipe is writable");
+    std::fs::write(dev.join("recipe.json.bak"), b"gen1-recipe").expect("bak is writable");
+    std::fs::write(pixel_source_path(&raw), pixel_source_record_bytes(&raw, &m1, false).unwrap())
+        .expect("pixel source record is writable");
+
+    let cdir = dev.join(".commit");
+    std::fs::create_dir_all(&cdir).expect("stage is creatable");
+    std::fs::write(cdir.join("recipe.json"), &r2).expect("staged recipe is writable");
+    let manifest = serde_json::json!({
+        "v": 1, "recipe": "write", "pixels": "clear", "variants": "keep",
+        "sums": { "recipe.json": commit_sum(&r2) },
+    });
+    std::fs::write(cdir.join("COMMIT"), serde_json::to_vec(&manifest).unwrap())
+        .expect("marker is writable");
+
+    recover_orphan_baks(&raw).expect("the replay converges");
+
+    assert_eq!(std::fs::read(recipe_target(&raw)).unwrap(), r2);
+    assert_eq!(
+        std::fs::read(dev.join("recipe.json.bak")).unwrap(),
+        b"gen1-recipe",
+        "the idempotent replay must not re-retire the new bytes over gen1's .bak"
+    );
+    assert!(!pixel_source_path(&raw).exists(), "the pixels clear finished");
+    assert!(!cdir.exists(), "the stage is consumed");
+}

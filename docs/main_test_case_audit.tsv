@@ -1957,7 +1957,7 @@ src/store/tests.rs	1090	list_edits_joins_the_strip_with_the_version_history	15	d
 src/store/tests.rs	1165	a_committed_generation_replays_over_a_stale_triple	7	default	open		Awaiting assertion-by-assertion review.
 src/store/tests.rs	1230	the_projection_replays_with_its_generation	12	default	open		Awaiting assertion-by-assertion review.
 src/store/tests.rs	1305	a_develop_over_ai_pixels_forks_the_record_and_keeps_the_pristine_card	32	default	rewritten	tests/store_behavior.rs::a_develop_over_ai_pixels_forks_the_record_and_keeps_the_pristine_card	A develop over AI pixels forks variants.json: the edited card is born without the old identity, the pristine generated card keeps its id, name, raster origin and neutral recipe, a new master appends a second pristine card, and a source slot taken by edits gets the pristine card inserted instead of inheriting identity.
-src/store/tests.rs	1412	a_half_applied_commit_finishes_instead_of_tearing	4	default	open		Awaiting assertion-by-assertion review.
+src/store/tests.rs	1412	a_half_applied_commit_finishes_instead_of_tearing	4	default	rewritten	tests/store_behavior.rs::a_half_applied_commit_finishes_instead_of_tearing	A marker whose recipe member is already live replays the remaining members (the pixels clear lands), keeps gen1 in recipe.json.bak instead of re-retiring the new bytes, and consumes the stage directory.
 src/store/tests.rs	1453	an_unmarked_stage_rolls_back	2	default	open		Awaiting assertion-by-assertion review.
 src/store/tests.rs	1475	a_corrupt_commit_refuses_loudly_and_keeps_the_evidence	3	default	open		Awaiting assertion-by-assertion review.
 src/store/tests.rs	1507	a_committed_clear_takes_the_retired_bak_with_it	4	default	open		Awaiting assertion-by-assertion review.
