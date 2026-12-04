@@ -1,5 +1,6 @@
 use autoshade::recipe::{
-    AdherenceTier, ColourField, CreativeLook, Crop, CurvePoint, DirectionAdherence, EditRecipe,
+    AdherenceTier, BrushStroke, ClampSummary, ColourField, CreativeLook, Crop, CurvePoint,
+    DirectionAdherence, EditRecipe,
     GradeStrength, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpSource, PointColor,
     RangeMask, StrengthTier, COORD_ERA, PARAMETRIC_SPLITS,
 };
@@ -989,4 +990,145 @@ fn a_point_color_range_rebuilds_its_windows_about_the_sampled_colour() {
     let mut wild = base.clone();
     wild.set_range(7.0);
     assert_eq!(wild.range_amount, 1.0, "the slider saturates at its top");
+}
+
+#[test]
+fn an_over_long_rationale_keeps_its_typed_notes_and_discloses_the_cut() {
+    use autoshade::rationale::{keys, render_en, Note};
+    let notes = vec![
+        Note::new(keys::FIT_NOTE_STRENGTH, vec![("pct", "80".into())]),
+        Note::plain(keys::FIT_NOTE_WB_WITHHELD_FOREIGN_HUE),
+        Note::new(keys::PROPOSAL_LIMITS_DISCARDED, vec![("dropped", "exposure_ev".into())]),
+    ];
+    let tail = render_en(&notes);
+    let prose = "The model explains itself at length.\n".repeat(30_000);
+    let original = prose.len() + tail.len();
+    let mut r = EditRecipe { rationale: format!("{prose}{tail}"), ..EditRecipe::default() };
+    let summary = r.clamp();
+    assert!(r.rationale.len() < original, "the ceiling still cuts");
+    assert!(r.rationale.ends_with(&tail), "the typed disclosures were dropped");
+    assert!(r.rationale.starts_with("[rationale truncated"), "the cut is not disclosed");
+    assert!(
+        r.rationale.contains(&format!("the original was {original} bytes")),
+        "the original length is not recoverable from the string"
+    );
+    assert!(summary.truncated_string_bytes > 0, "the loss must be reported");
+    let body = r.rationale.split("bytes] ").nth(1).expect("the marker and its survivor");
+    assert!(body.starts_with("The model explains"), "cut mid-sentence: {:?}", &body[..40]);
+    let again = r.clamp();
+    assert_eq!(again.truncated_string_bytes, 0, "a clamped rationale is already inside the ceiling");
+}
+
+#[test]
+fn a_rationale_that_fits_is_left_alone_and_reports_no_loss() {
+    let mut r = EditRecipe { rationale: "x".repeat(4_096), ..EditRecipe::default() };
+    let summary = r.clamp();
+    assert_eq!(r.rationale, "x".repeat(4_096), "an in-budget rationale is untouched");
+    assert_eq!(summary.truncated_string_bytes, 0);
+}
+
+#[test]
+fn a_full_note_vector_survives_the_rationale_ceiling() {
+    use autoshade::rationale::{keys, render_en, Note, MAX_NOTES};
+    let notes: Vec<Note> = (0..MAX_NOTES)
+        .map(|i| Note::new(keys::FIT_NOTE_STRENGTH, vec![("pct", i.to_string())]))
+        .collect();
+    let tail = render_en(&notes);
+    let prose = "The model explains itself at length.\n".repeat(30_000);
+    let mut r = EditRecipe { rationale: format!("{prose}{tail}"), ..EditRecipe::default() };
+    r.clamp();
+    assert!(r.rationale.ends_with(&tail), "a full note vector lost a disclosure to the ceiling");
+}
+
+#[test]
+fn an_over_cap_dab_stream_is_cut_between_tokens_never_inside_one() {
+    let dabs = std::iter::repeat_n("d 0 0", 65_536).collect::<Vec<_>>().join("\n");
+    let original = dabs.len();
+    assert_eq!(original, 393_215, "premise: the payload really is over the cap");
+    let mut r = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::Brush {
+                name: "brush".into(),
+                blend_mode: 0,
+                value: 1.0,
+                inverted: false,
+                strokes: vec![BrushStroke { dabs, ..Default::default() }],
+            },
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let dropped = r.clamp();
+    let MaskGeometry::Brush { strokes, .. } = &r.masks[0].mask else { panic!() };
+    let kept = &strokes[0].dabs;
+    assert!(kept.len() <= 256 * 1024, "the cap is still a bound: {}", kept.len());
+    assert!(kept.len() + 7 > 256 * 1024, "the cut gave up more than one token: {}", kept.len());
+    assert!(!kept.ends_with('\n'), "storage form joins, never terminates");
+    for (i, tok) in kept.split('\n').enumerate() {
+        assert_eq!(tok, "d 0 0", "token {i} was cut apart: {tok:?}");
+    }
+    assert_eq!(dropped.truncated_string_bytes, original - kept.len());
+    assert_eq!(dropped.dropped_components, 0, "truncating a stream is not dropping a stroke");
+}
+
+#[test]
+fn a_single_token_larger_than_the_cap_drops_the_stroke_and_counts_it() {
+    let mut r = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::Brush {
+                name: "brush".into(),
+                blend_mode: 0,
+                value: 1.0,
+                inverted: false,
+                strokes: vec![
+                    BrushStroke { dabs: format!("d 0 {}", "9".repeat(300_000)), ..Default::default() },
+                    BrushStroke { dabs: "r 0.5\nd 0 0".into(), ..Default::default() },
+                ],
+            },
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let dropped = r.clamp();
+    let MaskGeometry::Brush { strokes, .. } = &r.masks[0].mask else { panic!() };
+    assert_eq!(strokes.len(), 1, "the dab-less stroke is gone");
+    assert_eq!(strokes[0].dabs, "r 0.5\nd 0 0", "the healthy stroke is untouched");
+    assert_eq!(dropped.dropped_components, 1, "and it was disclosed, not swallowed");
+}
+
+#[test]
+fn absorb_folds_every_count_and_describe_names_only_real_losses() {
+    let mut acc = ClampSummary::default();
+    acc.absorb(ClampSummary {
+        dropped_masks: 1,
+        dropped_components: 0,
+        truncated_curve_points: 44,
+        truncated_string_bytes: 0,
+    });
+    acc.absorb(ClampSummary {
+        dropped_masks: 0,
+        dropped_components: 2,
+        truncated_curve_points: 1,
+        truncated_string_bytes: 7,
+    });
+    assert_eq!(
+        acc,
+        ClampSummary {
+            dropped_masks: 1,
+            dropped_components: 2,
+            truncated_curve_points: 45,
+            truncated_string_bytes: 7,
+        }
+    );
+    assert_eq!(
+        acc.describe(),
+        "1 mask(s), 2 mask component(s), 45 curve point(s), 7 string byte(s)"
+    );
+    let curve_only = ClampSummary { truncated_curve_points: 44, ..Default::default() };
+    assert_eq!(
+        curve_only.describe(),
+        "44 curve point(s)",
+        "zero categories stay out of the line"
+    );
+    assert!(ClampSummary::default().is_empty());
 }
