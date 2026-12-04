@@ -1335,7 +1335,7 @@ src/pipeline.rs	6788	no_zone_pair_weight_survives_where_the_target_is_absent	6	d
 src/pipeline.rs	6823	the_fit_source_is_the_whole_frame_at_the_working_edge	4	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	6938	every_worker_reachable_warning_flows_through_the_sink	5	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	7052	saved_calibration_resolves_by_newest_intent	4	default	open		Awaiting assertion-by-assertion review.
-src/pipeline.rs	7111	the_guard_protects_photos_not_folders	6	default	open		Awaiting assertion-by-assertion review.
+src/pipeline.rs	7111	the_guard_protects_photos_not_folders	6	default	rewritten	tests/product_behavior.rs::the_export_guard_refuses_a_sibling_library_photo_but_allows_new_names	A new name in the library folder, a subfolder under it, the default delivery folder and a sibling write beside an out-folder source are all allowed; an existing sibling photo and a `..` detour at it are refused; and the lexical fold keeps the root's parent at the root. Removing the fold turns the case red.
 src/pipeline.rs	7187	find_raws_accepts_every_raw_format_the_app_can_decode	2	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	7239	one_raw_list_and_one_baked_list_serve_every_surface	6	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	7313	photo_scan_survives_a_directory_link_cycle_and_finds_each_raw_once	3	default	open		Awaiting assertion-by-assertion review.

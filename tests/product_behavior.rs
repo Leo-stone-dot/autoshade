@@ -2119,6 +2119,26 @@ fn the_export_guard_refuses_a_sibling_library_photo_but_allows_new_names() {
         "a new name in the photo's own folder is a destination"
     );
     assert!(
+        autoshade::pipeline::guard_readonly(&a.join("out/nested.tif"), &raw).is_ok(),
+        "a subfolder under the library is a destination too"
+    );
+    assert!(
+        autoshade::pipeline::guard_readonly(
+            &autoshade::pipeline::default_out(&raw, "developed", "tif"),
+            &raw
+        )
+        .is_ok(),
+        "the default delivery folder outside the library is always allowed"
+    );
+    assert!(
+        autoshade::pipeline::guard_readonly(
+            Path::new("out/DSC0001.matched.json"),
+            Path::new("out/DSC0001.preview.jpg")
+        )
+        .is_ok(),
+        "a source that lives in our own out folder may be written beside"
+    );
+    assert!(
         autoshade::pipeline::guard_readonly(&victim, &raw).is_err(),
         "a sibling folder's existing photo must be refused"
     );
@@ -2136,6 +2156,20 @@ fn the_export_guard_refuses_a_sibling_library_photo_but_allows_new_names() {
         std::fs::read(&victim).unwrap(),
         b"an existing library photo",
         "the refused photo is left byte-for-byte untouched"
+    );
+    let dodge = a.join("..").join("TripB").join("DSC2.jpg");
+    assert!(
+        autoshade::pipeline::guard_readonly(&dodge, &raw).is_err(),
+        "a `..` detour must not replace a photo either"
+    );
+
+    // The path fold itself: the root's parent IS the root, so a root-level
+    // `..` cannot produce a drive-relative spelling that dodges the check.
+    let slash_root = std::path::PathBuf::from(std::path::MAIN_SEPARATOR.to_string());
+    assert_eq!(
+        autoshade::pipeline::normalize_lexical(&slash_root.join("../Photography/x")),
+        slash_root.join("Photography/x"),
+        "the root's parent is the root"
     );
 }
 
