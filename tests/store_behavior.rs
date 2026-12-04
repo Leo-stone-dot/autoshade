@@ -24,11 +24,12 @@ use autoshade::store::{
     lightroom_sidecar, list_edits, list_versions, mask_family, migrate_legacy,
     migrate_legacy_from_many, photo_key, pixel_source_path,
     read_develop_snapshot, read_pixel_source, read_variants_checked, recipe_revision,
+    recorded_pixel_source,
     pixel_source_record_bytes, recipe_target, record_version_meta, recover_orphan_baks,
     relativize_mask_paths,
     render_source_checked,
     resolve_mask_paths, saved_quarter_turns, set_version_name, snapshot_rasters,
-    variants_member, variants_path, version_target, volume_folds_case,
+    variants_member, variants_path, variants_record_bytes, version_target, volume_folds_case,
     with_develop_lock, with_settings_lock, write_pixel_source, write_variants, xmp_target,
 };
 use autoshade::pipeline::{ProjectionOutcome, commit_analyzed_develop};
@@ -3484,5 +3485,127 @@ fn a_half_applied_commit_finishes_instead_of_tearing() {
         "the idempotent replay must not re-retire the new bytes over gen1's .bak"
     );
     assert!(!pixel_source_path(&raw).exists(), "the pixels clear finished");
+    assert!(!cdir.exists(), "the stage is consumed");
+}
+
+#[test]
+fn the_projection_replays_with_its_generation() {
+    let store = TempStore::new("commit-projection");
+    let raw = photo(store.root(), "_commit_projection.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    std::fs::write(recipe_target(&raw), b"gen1-recipe").unwrap();
+    std::fs::write(xmp_target(&raw), b"<x:xmpmeta>gen1</x:xmpmeta>").unwrap();
+    let cdir = dev.join(".commit");
+    let stage = |recipe: &[u8], xmp: Option<&[u8]>, word: &str| {
+        std::fs::create_dir_all(&cdir).unwrap();
+        std::fs::write(cdir.join("recipe.json"), recipe).unwrap();
+        let mut sums = serde_json::Map::new();
+        sums.insert("recipe.json".into(), commit_sum(recipe).into());
+        if let Some(x) = xmp {
+            std::fs::write(cdir.join("projection.xmp"), x).unwrap();
+            sums.insert("projection.xmp".into(), commit_sum(x).into());
+        }
+        let mut manifest = serde_json::json!({
+            "v": 1, "recipe": "write", "pixels": "keep", "variants": "keep", "sums": sums,
+        });
+        if !word.is_empty() {
+            manifest["xmp"] = word.into();
+        }
+        std::fs::write(cdir.join("COMMIT"), serde_json::to_vec(&manifest).unwrap()).unwrap();
+    };
+
+    stage(b"gen2-recipe", Some(b"<x:xmpmeta>gen2</x:xmpmeta>"), "write");
+    recover_orphan_baks(&raw).unwrap();
+    assert_eq!(std::fs::read(recipe_target(&raw)).unwrap(), b"gen2-recipe");
+    assert_eq!(
+        std::fs::read(xmp_target(&raw)).unwrap(),
+        b"<x:xmpmeta>gen2</x:xmpmeta>",
+        "the projection rolled forward with its recipe"
+    );
+    assert!(!cdir.exists(), "the stage is consumed");
+
+    stage(b"gen3-recipe", None, "clear");
+    recover_orphan_baks(&raw).unwrap();
+    assert_eq!(std::fs::read(recipe_target(&raw)).unwrap(), b"gen3-recipe");
+    assert!(!xmp_target(&raw).exists(), "a stale projection dies with the generation that has none");
+
+    std::fs::write(xmp_target(&raw), b"<x:xmpmeta>standing</x:xmpmeta>").unwrap();
+    stage(b"gen4-recipe", None, "");
+    recover_orphan_baks(&raw).unwrap();
+    assert_eq!(std::fs::read(recipe_target(&raw)).unwrap(), b"gen4-recipe");
+    assert_eq!(
+        std::fs::read(xmp_target(&raw)).unwrap(),
+        b"<x:xmpmeta>standing</x:xmpmeta>",
+        "a marker from before the member existed keeps the projection"
+    );
+
+    assert!(recorded_pixel_source(&raw).is_none(), "no record at all");
+    let gone = dev.join("nowhere.png");
+    std::fs::write(pixel_source_path(&raw), pixel_source_record_bytes(&raw, &gone, true).unwrap())
+        .unwrap();
+    assert!(read_pixel_source(&raw).is_none(), "premise: the recorded master does not resolve");
+    let (recorded, generated) =
+        recorded_pixel_source(&raw).expect("the RECORD says generated, resolvable or not");
+    assert!(generated);
+    assert_eq!(recorded.file_name().and_then(|n| n.to_str()), Some("nowhere.png"));
+    std::fs::write(pixel_source_path(&raw), pixel_source_record_bytes(&raw, &gone, false).unwrap())
+        .unwrap();
+    assert_eq!(
+        recorded_pixel_source(&raw).map(|(_, g)| g),
+        Some(false),
+        "an in-place master is a source develop"
+    );
+}
+
+#[test]
+fn a_committed_generation_replays_over_a_stale_triple() {
+    let store = TempStore::new("commit-replay");
+    let raw = photo(store.root(), "_commit_replay.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    let m1 = dev.join("m1.png");
+    let m2 = dev.join("m2.png");
+    std::fs::write(&m1, b"px-one").unwrap();
+    std::fs::write(&m2, b"px-two").unwrap();
+    std::fs::write(recipe_target(&raw), b"gen1-recipe").unwrap();
+    std::fs::write(pixel_source_path(&raw), pixel_source_record_bytes(&raw, &m1, false).unwrap())
+        .unwrap();
+    std::fs::write(variants_path(&raw), variants_record_bytes(&raw, &strip_record("fitted")).unwrap())
+        .unwrap();
+
+    let cdir = dev.join(".commit");
+    std::fs::create_dir_all(&cdir).unwrap();
+    let r2 = b"gen2-recipe".to_vec();
+    let p2 = pixel_source_record_bytes(&raw, &m2, false).unwrap();
+    let v2 = variants_record_bytes(&raw, &strip_record("generated")).unwrap();
+    std::fs::write(cdir.join("recipe.json"), &r2).unwrap();
+    std::fs::write(cdir.join("pixels.json"), &p2).unwrap();
+    std::fs::write(cdir.join("variants.json"), &v2).unwrap();
+    let manifest = serde_json::json!({
+        "v": 1, "recipe": "write", "pixels": "write", "variants": "write",
+        "sums": {
+            "recipe.json": commit_sum(&r2),
+            "pixels.json": commit_sum(&p2),
+            "variants.json": commit_sum(&v2),
+        },
+    });
+    std::fs::write(cdir.join("COMMIT"), serde_json::to_vec(&manifest).unwrap()).unwrap();
+
+    recover_orphan_baks(&raw).unwrap();
+
+    assert_eq!(std::fs::read(recipe_target(&raw)).unwrap(), r2, "recipe rolled forward");
+    assert_eq!(
+        std::fs::read(dev.join("recipe.json.bak")).unwrap(),
+        b"gen1-recipe",
+        "the previous generation retired to its .bak"
+    );
+    let (master, generated) = read_pixel_source(&raw).expect("gen2 master restored");
+    assert_eq!(master.file_name().unwrap().to_str().unwrap(), "m2.png");
+    assert!(!generated);
+    match read_variants_checked(&raw) {
+        VariantsRead::Strip(rec) => assert_eq!(rec.active_kind, "generated"),
+        _ => panic!("gen2 strip must be readable"),
+    }
     assert!(!cdir.exists(), "the stage is consumed");
 }
