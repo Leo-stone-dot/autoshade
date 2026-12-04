@@ -363,3 +363,49 @@ fn a_legitimate_haze_cast_is_admitted_and_ships_its_curves() {
         report.recipe.rationale
     );
 }
+
+fn one_sided_colour_pair() -> (DynamicImage, DynamicImage) {
+    let (w, h) = (64u32, 64u32);
+    let source = RgbImage::from_fn(w, h, |x, _| {
+        let p: [f32; 3] = if x % 2 == 0 { [0.10, 0.25, 0.70] } else { [0.18, 0.35, 0.82] };
+        image::Rgb(p.map(|c| (c * 255.0).round() as u8))
+    });
+    let target = RgbImage::from_fn(w, h, |x, _| {
+        let p: [f32; 3] = if x % 2 == 0 { [0.70, 0.25, 0.10] } else { [0.82, 0.35, 0.18] };
+        image::Rgb(p.map(|c| (c * 255.0).round() as u8))
+    });
+    (DynamicImage::ImageRgb8(source), DynamicImage::ImageRgb8(target))
+}
+
+#[test]
+#[ignore = "slow: one real reverse solve, about 2 s; run with -- --ignored"]
+fn a_colour_range_only_the_source_populates_is_withheld_and_named() {
+    use autoshade::rationale::keys;
+    let (src, tgt) = one_sided_colour_pair();
+    let rep = fit_recipe(&src, &tgt);
+    let withheld = rep
+        .notes
+        .iter()
+        .find(|n| n.key == keys::FIT_NOTE_EVIDENCE_WITHHELD)
+        .unwrap_or_else(|| panic!("a one-sided colour range must be disclosed: {}", rep.recipe.rationale));
+    let one_sided = withheld
+        .args
+        .iter()
+        .find(|(k, _)| *k == "one_sided")
+        .map(|(_, v)| v.as_str())
+        .expect("the disclosure names the one-sided ranges");
+    assert!(
+        one_sided.contains("Blue"),
+        "the band only the source populates must be named: {one_sided}"
+    );
+    let blue = autoshade::recipe::HSL_BANDS
+        .iter()
+        .position(|b| *b == "Blue")
+        .expect("Blue is one of the eight bands");
+    let h = &rep.recipe.hsl;
+    assert_eq!(
+        (h.hue[blue], h.saturation[blue], h.luminance[blue]),
+        (0.0, 0.0, 0.0),
+        "a band the target never populates ships no mixer move"
+    );
+}

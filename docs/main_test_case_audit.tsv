@@ -1096,7 +1096,7 @@ src/fit/tests.rs	6364	an_adjusted_recipe_gets_re_derived_notes_not_the_solves	11
 src/fit/tests.rs	6439	the_terminal_check_reads_both_metrics_and_fails_open	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6473	the_joint_reading_can_only_lower_confidence	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6509	quantile_and_cdf_are_inverse_on_a_ramp	1	explicit-or-feature	drop		Private quantile/CDF math.
-src/fit/tests.rs	6526	evidence_gate_withholds_one_sided_value_ranges	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	6526	evidence_gate_withholds_one_sided_value_ranges	2	explicit-or-feature	rewritten	tests/fit_contract_behavior.rs::a_colour_range_only_the_source_populates_is_withheld_and_named	A source-only colour band makes the fit disclose FIT_NOTE_EVIDENCE_WITHHELD, name Blue among the one-sided ranges, and ship a neutral mixer for that band. Main read the evidence model weight directly, which is pub(crate); the public test pins the user-visible disclosure and the shipped recipe.
 src/fit/tests.rs	6549	rank_pairing_uses_a_cumulative_target_quota	1	explicit-or-feature	drop		Private rank pairing math.
 src/fit/tests.rs	6611	structure_blind_reaggregates_structural_withholding_but_keeps_population_vetoes	11	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	6680	a_luma_range_label_names_the_bins_actually_folded	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
