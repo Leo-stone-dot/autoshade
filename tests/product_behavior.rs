@@ -701,6 +701,56 @@ exit 0
 }
 
 #[test]
+#[allow(clippy::disallowed_methods)]
+fn a_segmentation_call_waits_for_the_model_slot() {
+    let tree = TempTree::new("segment-model-slot");
+    let script = tree.path().join("segment.py");
+    std::fs::write(&script, "# stand-in\n").unwrap();
+    let input = tree.path().join("in.png");
+    std::fs::write(&input, b"synthetic input").unwrap();
+    let output = tree.path().join("mask.png");
+    let opts = autoshade::segment::SegmentOpts {
+        python_bin: tree
+            .path()
+            .join("no-such-python")
+            .to_string_lossy()
+            .into_owned(),
+        script,
+        target: "sky".to_string(),
+        reference_point: None,
+        prompt_points: None,
+    };
+    let (started_tx, started_rx) = std::sync::mpsc::channel();
+    let (result_tx, result_rx) = std::sync::mpsc::channel();
+
+    let handle = autoshade::with_model_slot(|| {
+        let handle = std::thread::spawn(move || {
+            started_tx.send(()).unwrap();
+            let result = autoshade::segment::segment_file(&opts, &input, &output);
+            result_tx.send(result.is_err()).unwrap();
+        });
+        started_rx
+            .recv_timeout(std::time::Duration::from_secs(1))
+            .expect("the segmentation worker must start");
+        assert!(
+            result_rx
+                .recv_timeout(std::time::Duration::from_millis(100))
+                .is_err(),
+            "segment_file ran without the model slot"
+        );
+        handle
+    });
+
+    assert!(
+        result_rx
+            .recv_timeout(std::time::Duration::from_secs(2))
+            .expect("the segmentation call must finish after the slot is released"),
+        "the missing python must fail after the slot is released"
+    );
+    handle.join().unwrap();
+}
+
+#[test]
 fn produce_recipe_without_a_harness_key_refuses_before_decoding() {
     let tree = TempTree::new("produce-recipe-no-key");
     let raw = tree.path().join("not-a-raw.dng");
