@@ -3181,6 +3181,59 @@ fn the_settings_block_lands_after_the_real_root_not_a_quoted_one() {
 }
 
 #[test]
+fn an_oversized_sidecar_is_disclosed_and_the_save_falls_back_to_our_projection() {
+    let store = TempStore::new("xmp-oversized-sidecar");
+    let raw = photo(store.root(), "oversized.dng");
+    let sibling = raw.with_extension("xmp");
+    std::fs::write(
+        &sibling,
+        "<rdf:Description rdf:about=\"\" \
+         xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\" \
+         crs:PointColor=\"0\"></rdf:Description>\n",
+    )
+    .unwrap();
+    let r1 = EditRecipe {
+        exposure_ev: 0.5,
+        ..EditRecipe::default()
+    };
+    let (_, note, _) =
+        autoshade::pipeline::write_xmp(&raw, &r1, autoshade::diag::silent()).unwrap();
+    assert!(
+        note.is_none(),
+        "the mergeable base has nothing to disclose: {note:?}"
+    );
+
+    let mut big = String::with_capacity(16 * 1024 * 1024 + 64);
+    big.push_str("<x:xmpmeta>");
+    while big.len() <= 16 * 1024 * 1024 {
+        big.push_str("<!-- pad -->");
+    }
+    std::fs::write(&sibling, &big).unwrap();
+
+    let r2 = EditRecipe {
+        exposure_ev: 0.75,
+        ..EditRecipe::default()
+    };
+    let (out, note, _) =
+        autoshade::pipeline::write_xmp(&raw, &r2, autoshade::diag::silent()).unwrap();
+
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert!(
+        (autoshade::xmp::xmp_to_recipe(&text).exposure_ev - 0.75).abs() < 0.011,
+        "the save still happens instead of failing"
+    );
+    assert!(
+        text.contains("crs:PointColor=\"0\""),
+        "the previous projection carries forward what the first merge preserved: {text}"
+    );
+    let note = note.expect("an unreadable Lightroom sidecar must be disclosed");
+    assert!(
+        note.contains("oversized.xmp") && note.contains("16 MiB"),
+        "the note names the file and the reason: {note}"
+    );
+}
+
+#[test]
 fn an_unaccountable_base_is_named_in_the_note_as_untouched() {
     let store = TempStore::new("xmp-base-named");
     let raw = photo(store.root(), "base-named.dng");
