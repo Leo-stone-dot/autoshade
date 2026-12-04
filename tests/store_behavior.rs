@@ -1130,6 +1130,28 @@ fn a_commit_with_an_oversized_member_leaves_no_partial_generation() {
 }
 
 #[test]
+fn an_oversized_saved_recipe_is_refused_before_the_open_path_parses_it() {
+    let store = TempStore::new("snapshot-oversized-recipe");
+    let raw = photo(store.root(), "oversized-recipe.dng");
+    std::fs::create_dir_all(develop_dir(&raw)).expect("develop directory is creatable");
+    std::fs::write(
+        recipe_target(&raw),
+        vec![b'x'; MAX_STORE_JSON as usize + 1],
+    )
+    .expect("oversized recipe is writable");
+
+    let snapshot = read_develop_snapshot(&raw).expect("the open path returns a disclosed snapshot");
+    assert!(
+        snapshot.recipe.is_none(),
+        "an oversized recipe must not reach the parser"
+    );
+    let error = snapshot
+        .recipe_err
+        .expect("the open path must disclose the refused recipe");
+    assert!(error.contains("limit"), "error={error}");
+}
+
+#[test]
 fn a_commit_that_fails_after_its_commit_point_recovers_on_the_next_touch() {
     let store = TempStore::new("commit-recovery-after-point");
     let raw = photo(store.root(), "recover-commit.dng");
