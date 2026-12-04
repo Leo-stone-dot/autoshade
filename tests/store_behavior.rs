@@ -1244,6 +1244,38 @@ fn an_oversized_lightroom_sidecar_is_disclosed_by_the_snapshot() {
 }
 
 #[test]
+fn an_oversized_version_metadata_file_is_ignored_without_failing_the_save() {
+    let store = TempStore::new("version-meta-oversized");
+    let raw = photo(store.root(), "oversized-version-meta.dng");
+    std::fs::create_dir_all(develop_dir(&raw)).expect("develop directory is creatable");
+    record_version_meta(
+        &raw,
+        &VersionMetaEntry {
+            n: 1,
+            name: Some("keep".to_string()),
+            from_kind: None,
+            from_id: None,
+            origin: Some(VERSION_ORIGIN_USER.to_string()),
+        },
+    )
+    .expect("version metadata is writable");
+    let path = develop_dir(&raw).join(".version-meta.json");
+    let mut bytes = std::fs::read(&path).expect("version metadata is readable");
+    bytes.resize(MAX_STORE_JSON as usize + 1, b' ');
+    std::fs::write(&path, &bytes).expect("oversized version metadata is writable");
+
+    assert!(
+        autoshade::store::read_version_meta(&raw).is_empty(),
+        "oversized version metadata must degrade to no names, not be parsed"
+    );
+    assert_eq!(
+        std::fs::read(&path).expect("the oversized metadata remains readable"),
+        bytes,
+        "the refused metadata must be left byte-for-byte untouched"
+    );
+}
+
+#[test]
 fn a_commit_that_fails_after_its_commit_point_recovers_on_the_next_touch() {
     let store = TempStore::new("commit-recovery-after-point");
     let raw = photo(store.root(), "recover-commit.dng");
