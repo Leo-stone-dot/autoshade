@@ -1112,7 +1112,7 @@ fn a_multi_round_judge_chain_stops_when_the_model_repeats_its_settings() {
     let fake_node = tree.path().join("fake-node");
     std::fs::write(
         &fake_node,
-        b"#!/bin/sh\nset -eu\nn=$(cat \"$AUTOSHADE_TEST_SEQ/counter\")\ncp \"$AUTOSHADE_TEST_SEQ/$n.json\" \"$AUTOSHADE_MODEL_RESULT\"\necho $((n + 1)) > \"$AUTOSHADE_TEST_SEQ/counter\"\n",
+        b"#!/bin/sh\nset -eu\nn=$(cat \"$AUTOSHADE_TEST_SEQ/counter\")\ncp \"$AUTOSHADE_TEST_SEQ/$n.json\" \"$AUTOSHADE_MODEL_RESULT\"\ncp \"$AUTOSHADE_MODEL_REQUEST\" \"$AUTOSHADE_TEST_SEQ/request-$n.json\"\necho $((n + 1)) > \"$AUTOSHADE_TEST_SEQ/counter\"\n",
     )
     .unwrap();
     std::fs::set_permissions(&fake_node, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -1181,7 +1181,7 @@ fn scripted_model(tree: &TempTree, calls: &[String]) -> (std::path::PathBuf, std
     let node = tree.path().join("fake-node");
     std::fs::write(
         &node,
-        b"#!/bin/sh\nset -eu\nn=$(cat \"$AUTOSHADE_TEST_SEQ/counter\")\ncp \"$AUTOSHADE_TEST_SEQ/$n.json\" \"$AUTOSHADE_MODEL_RESULT\"\necho $((n + 1)) > \"$AUTOSHADE_TEST_SEQ/counter\"\n",
+        b"#!/bin/sh\nset -eu\nn=$(cat \"$AUTOSHADE_TEST_SEQ/counter\")\ncp \"$AUTOSHADE_TEST_SEQ/$n.json\" \"$AUTOSHADE_MODEL_RESULT\"\ncp \"$AUTOSHADE_MODEL_REQUEST\" \"$AUTOSHADE_TEST_SEQ/request-$n.json\"\necho $((n + 1)) > \"$AUTOSHADE_TEST_SEQ/counter\"\n",
     )
     .unwrap();
     std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -2597,6 +2597,75 @@ fn a_renamed_state_bearing_mask_falls_back_to_the_base_masks() {
         recipe.rationale.contains("did not preserve mask identities"),
         "the silent revert must be disclosed: {:?}",
         recipe.rationale
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn the_adjust_envelope_carries_the_edit_and_the_request() {
+    let tree = TempTree::new("produce-recipe-envelope");
+    let photo = refine_photo(&tree);
+    let base = EditRecipe {
+        exposure_ev: 0.25,
+        ..EditRecipe::default()
+    };
+    let proposed = EditRecipe {
+        exposure_ev: 0.4,
+        ..EditRecipe::default()
+    };
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) =
+        scripted_model(&tree, &[serde_json::to_string(&proposed).unwrap(), accept]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        Some("darken the sky a little"),
+        Some(&base),
+        GradeRequest {
+            guide: autoshade::pipeline::Guide::Direction,
+            ..GradeRequest::default()
+        },
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    let request: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(seq.join("request-1.json")).expect("the first model request"),
+    )
+    .unwrap();
+    let instruction = request["instruction"].as_str().expect("an instruction");
+    let base_json = serde_json::to_string(&base).unwrap();
+    assert!(
+        instruction.contains(&base_json),
+        "the current edit rides verbatim in the prompt"
+    );
+    // The envelope itself ends with the request; the full prompt appends the
+    // control catalogue after it, so the public contract is that the request
+    // is carried verbatim.
+    assert!(
+        instruction.contains("REQUEST: darken the sky a little"),
+        "the request rides verbatim in the prompt: {}",
+        instruction.chars().take(600).collect::<String>()
+    );
+    assert!(
+        instruction.contains("COMPLETE EditRecipe that REPLACES"),
+        "a full recipe, not a delta"
+    );
+    for what in autoshade::advisor::catalogue::AI_MASK_TARGETS {
+        assert!(
+            instruction.contains(&format!("what={what}")),
+            "the envelope names `{what}` as the schema does"
+        );
+    }
+    assert!(
+        instruction.contains("byte-exact"),
+        "an existing mask is edited by name, not duplicated"
     );
 }
 
