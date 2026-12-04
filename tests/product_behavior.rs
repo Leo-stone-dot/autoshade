@@ -1629,6 +1629,101 @@ fn an_explicit_zero_survives_a_refine_that_cannot_state_it() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn a_refine_is_no_more_current_than_its_base() {
+    let tree = TempTree::new("produce-recipe-era");
+    let photo = refine_photo(&tree);
+    let doc = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n\
+               \x20<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n\
+               \x20 <rdf:Description rdf:about=\"\"\n\
+               \x20   xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n\
+               \x20   crs:ProcessVersion=\"15.4\"\n\
+               \x20   crs:ParametricShadows=\"0\"\n\
+               \x20   crs:ParametricDarks=\"+40\"\n\
+               \x20   crs:ParametricLights=\"0\"\n\
+               \x20   crs:ParametricHighlights=\"0\"\n\
+               \x20   crs:ParametricShadowSplit=\"25\"\n\
+               \x20   crs:ParametricMidtoneSplit=\"50\"\n\
+               \x20   crs:ParametricHighlightSplit=\"75\"\n\
+               \x20   crs:HasSettings=\"True\"/>\n\
+               \x20</rdf:RDF>\n\
+               </x:xmpmeta>\n";
+
+    // A v1.4 recipe beside that sidecar: era 1, and so holding no parametric
+    // curve at all.
+    let base = EditRecipe {
+        schema_era: 1,
+        exposure_ev: 0.2,
+        ..EditRecipe::default()
+    };
+    let proposed = EditRecipe {
+        exposure_ev: 0.5,
+        ..EditRecipe::default()
+    };
+    let proposed_json = serde_json::to_string(&proposed).unwrap();
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) = scripted_model(&tree, &[proposed_json.clone(), accept.clone()]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(&base),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert_eq!(
+        recipe.schema_era, 1,
+        "the carried defaults are a v1.4 recipe's, not the response's"
+    );
+    let merged = autoshade::xmp::merge_recipe_into_xmp(doc, &recipe).expect("mergeable");
+    assert!(
+        merged.doc.contains("crs:ParametricDarks=\"+40\""),
+        "the refine's save must not delete the photographer's curve: {}",
+        merged.doc
+    );
+    assert_eq!(recipe.exposure_ev, 0.5, "…and the refine itself stands");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_current_refine_base_keeps_the_response_current() {
+    let tree = TempTree::new("produce-recipe-era-current");
+    let photo = refine_photo(&tree);
+    let proposed = EditRecipe {
+        exposure_ev: 0.5,
+        ..EditRecipe::default()
+    };
+    let proposed_json = serde_json::to_string(&proposed).unwrap();
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) = scripted_model(&tree, &[proposed_json, accept]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (fresh, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(&EditRecipe::default()),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert_eq!(fresh.schema_era, autoshade::recipe::SCHEMA_ERA);
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
