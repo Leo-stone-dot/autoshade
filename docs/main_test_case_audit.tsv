@@ -1834,7 +1834,7 @@ src/retouch.rs	1714	without_a_limit_the_heal_is_byte_identical_to_the_engine_on_
 src/segment.rs	1435	multi_class_planes_are_normalised_and_ordered	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/segment.rs	1447	single_class_sky_call_is_unchanged	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/segment.rs	1524	malformed_multi_class_manifest_falls_back_as_one_layer	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/segment.rs	1533	oversized_multi_manifest_is_refused	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/segment.rs	1533	oversized_multi_manifest_is_refused	1	explicit-or-feature	rewritten	tests/product_behavior.rs::an_oversized_semantic_manifest_is_refused_before_parsing	Public read_multi_manifest refuses a valid 65 KiB manifest with the too-large error; weakening either size guard parses it and the case fails.
 src/segment.rs	1544	linked_plane_path_is_refused	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/segment.rs	1568	multi_sidecar_plane_files_are_removed	2	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/segment.rs	1596	segment_file_waits_for_the_model_slot	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.

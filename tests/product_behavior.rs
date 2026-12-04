@@ -1911,6 +1911,22 @@ fn a_manifest_plane_path_cannot_escape_the_manifest_folder() {
 }
 
 #[test]
+fn an_oversized_semantic_manifest_is_refused_before_parsing() {
+    let tree = TempTree::new("semantic-oversized");
+    image::GrayImage::from_pixel(1, 1, image::Luma([255]))
+        .save(tree.path().join("plane.png"))
+        .unwrap();
+    let manifest = tree.path().join("manifest.json");
+    let mut bytes = br#"{"version":1,"width":1,"height":1,"planes":[{"class_id":1,"label":"sky","mean_confidence":0.9,"share":1.0,"path":"plane.png"}]}"#.to_vec();
+    bytes.resize(65 * 1024, b' ');
+    std::fs::write(&manifest, &bytes).unwrap();
+
+    let error = autoshade::segment::read_multi_manifest(&manifest).unwrap_err();
+
+    assert!(error.to_string().contains("too large"), "error={error}");
+}
+
+#[test]
 fn a_multi_class_manifest_sorts_planes_by_class_id() {
     let tree = TempTree::new("semantic-sort");
     image::GrayImage::from_pixel(4, 4, image::Luma([10]))
