@@ -1207,6 +1207,86 @@ fn a_fallback_alpha_is_renewed_when_the_primary_segmenter_becomes_available() {
     assert_ne!(std::fs::read(&alpha).unwrap(), old_alpha);
 }
 
+#[cfg(unix)]
+#[test]
+fn a_fallback_alpha_is_not_renewed_when_the_backend_was_already_available() {
+    let tree = TempTree::new("resolve-ai-termination");
+    let raw = tree.path().join("photo.dng");
+    let src = tree.path().join("photo.png");
+    let first_mask = tree.path().join("first-mask.png");
+    let second_mask = tree.path().join("second-mask.png");
+    RgbImage::from_pixel(8, 8, image::Rgb([40, 80, 120]))
+        .save(&src)
+        .unwrap();
+    image::GrayImage::from_pixel(8, 8, image::Luma([255]))
+        .save(&first_mask)
+        .unwrap();
+    image::GrayImage::from_pixel(8, 8, image::Luma([64]))
+        .save(&second_mask)
+        .unwrap();
+    let fake_sidecar = tree.path().join("fake-segment");
+    let fake_script = tree.path().join("fake-segment.py");
+    std::fs::write(
+        &fake_sidecar,
+        "#!/bin/sh\nset -eu\nprobe=0\nout=\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --probe-backend) probe=1; shift;;\n    --output) out=\"$2\"; shift 2;;\n    *) shift;;\n  esac\ndone\nif [ \"$probe\" -eq 1 ]; then\n  printf '%s\\n' 'segment.py: subject backend deps [ok]'\n  exit 0\nfi\ncp \"$AUTOSHADE_FAKE_MASK\" \"$out\"\nprintf '%s\\n' 'segment.py: subject mask [BiRefNet synthetic]'\nprintf '%s\\n' 'segment.py: subject backend deps [ok]'\n",
+    )
+    .unwrap();
+    std::fs::write(&fake_script, b"fake").unwrap();
+    std::fs::set_permissions(&fake_sidecar, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut env = ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+    env.set("AUTOSHADE_FAKE_MASK", &first_mask);
+    let mut config = Config::load();
+    config.python_bin = fake_sidecar.to_string_lossy().into_owned();
+    config.segment_script = fake_script.to_string_lossy().into_owned();
+    let mut recipe = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::AiMask {
+                name: "subject".to_string(),
+                subtype: 0,
+                ref_x: 0.5,
+                ref_y: 0.5,
+                blend_mode: 0,
+                value: 1.0,
+                inverted: false,
+                mask_version: 1,
+                provenance: Vec::new(),
+                gesture: Vec::new(),
+                raster: None,
+            },
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let first = autoshade::segment::resolve_ai_masks(&config, &raw, &src, &mut recipe);
+    assert_eq!(first.resolved, 1);
+    let alpha = match &recipe.masks[0].mask {
+        MaskGeometry::AiMask {
+            raster: Some(path), ..
+        } => std::path::PathBuf::from(path),
+        other => panic!("the first resolve must install an alpha: {other:?}"),
+    };
+    let marker = alpha.with_extension("backend");
+    std::fs::write(
+        &marker,
+        b"autoshade-ai-mask-backend v1\nbackend=U^2-Net (FALLBACK - BiRefNet did not run)\nbirefnet-deps=ok\n",
+    )
+    .unwrap();
+    let old_alpha = std::fs::read(&alpha).unwrap();
+    env.set("AUTOSHADE_FAKE_MASK", &second_mask);
+
+    let second = autoshade::segment::resolve_ai_masks(&config, &raw, &src, &mut recipe);
+
+    assert_eq!(second.resolved, 1);
+    assert_eq!(second.renewed, 0);
+    assert_eq!(second.cached, 1);
+    assert_eq!(
+        std::fs::read(&alpha).unwrap(),
+        old_alpha,
+        "a fallback that already had the backend must not be retried"
+    );
+}
+
 #[test]
 fn a_staged_export_publish_replaces_the_delivery_once_written() {
     let tree = TempTree::new("stage-publish-success");
