@@ -2770,6 +2770,36 @@ fn writing_a_standalone_xmp_projection_creates_a_readable_sidecar() {
     assert!((autoshade::xmp::xmp_to_recipe(&xmp).exposure_ev - 0.75).abs() < 0.011);
 }
 
+#[test]
+fn writing_xmp_merges_over_the_lightroom_sidecar_beside_the_raw() {
+    let store = TempStore::new("write-xmp-merge");
+    let raw = photo(store.root(), "merge.dng");
+    let sibling = raw.with_extension("xmp");
+    let foreign = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" crs:Exposure2012="-1.25" xmp:Label="autoshade-foreign"/></rdf:RDF></x:xmpmeta>"#;
+    std::fs::write(&sibling, foreign).unwrap();
+    let recipe = EditRecipe {
+        exposure_ev: 0.75,
+        ..EditRecipe::default()
+    };
+
+    let (path, _, losses) =
+        autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+
+    assert_eq!(path, xmp_target(&raw));
+    let xmp = std::fs::read_to_string(&path).unwrap();
+    assert!((autoshade::xmp::xmp_to_recipe(&xmp).exposure_ev - 0.75).abs() < 0.011);
+    assert!(
+        xmp.contains("autoshade-foreign"),
+        "the Lightroom-only property must survive the merge"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&sibling).unwrap(),
+        foreign,
+        "the Lightroom sidecar itself must stay untouched"
+    );
+    assert!(losses.is_empty());
+}
+
 #[cfg(unix)]
 #[test]
 fn a_failed_xmp_publish_leaves_the_previous_projection_intact() {
