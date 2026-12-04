@@ -3609,3 +3609,116 @@ fn a_committed_generation_replays_over_a_stale_triple() {
     }
     assert!(!cdir.exists(), "the stage is consumed");
 }
+
+fn stage_manifest(dev: &Path, members: &[(&str, &[u8])], manifest: serde_json::Value) {
+    let cdir = dev.join(".commit");
+    std::fs::create_dir_all(&cdir).expect("stage is creatable");
+    for (name, bytes) in members {
+        std::fs::write(cdir.join(name), bytes).expect("staged member is writable");
+    }
+    std::fs::write(cdir.join("COMMIT"), serde_json::to_vec(&manifest).unwrap())
+        .expect("marker is writable");
+}
+
+#[test]
+fn an_unmarked_stage_rolls_back() {
+    let store = TempStore::new("commit-unmarked");
+    let raw = photo(store.root(), "_commit_unmarked.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    std::fs::write(recipe_target(&raw), b"gen1-recipe").unwrap();
+    let cdir = dev.join(".commit");
+    std::fs::create_dir_all(&cdir).expect("stage is creatable");
+    std::fs::write(cdir.join("recipe.json"), b"gen2-recipe").unwrap();
+
+    recover_orphan_baks(&raw).unwrap();
+
+    assert_eq!(
+        std::fs::read(recipe_target(&raw)).unwrap(),
+        b"gen1-recipe",
+        "a stage the crash caught before the marker is no commitment at all"
+    );
+    assert!(!cdir.exists(), "the unmarked stage is discarded");
+}
+
+#[test]
+fn a_corrupt_commit_refuses_loudly_and_keeps_the_evidence() {
+    let store = TempStore::new("commit-corrupt");
+    let raw = photo(store.root(), "_commit_corrupt.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    std::fs::write(recipe_target(&raw), b"gen1-recipe").unwrap();
+    stage_manifest(
+        &dev,
+        &[("recipe.json", b"gen2-recipe")],
+        serde_json::json!({
+            "v": 1, "recipe": "write", "pixels": "keep", "variants": "keep",
+            "sums": { "recipe.json": commit_sum(b"different bytes entirely") },
+        }),
+    );
+
+    let err = recover_orphan_baks(&raw).expect_err("a sum mismatch must refuse");
+    assert!(
+        err.to_string().contains("delete that directory"),
+        "the refusal names the remedy: {err}"
+    );
+    assert_eq!(
+        std::fs::read(recipe_target(&raw)).unwrap(),
+        b"gen1-recipe",
+        "nothing was published from the suspect stage"
+    );
+    assert!(dev.join(".commit").exists(), "the evidence stays for the user to inspect");
+}
+
+#[test]
+fn a_committed_clear_takes_the_retired_bak_with_it() {
+    let store = TempStore::new("commit-clear-bak");
+    let raw = photo(store.root(), "_commit_clear_bak.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    let m1 = dev.join("m1.png");
+    std::fs::write(&m1, b"px-one").unwrap();
+    std::fs::write(recipe_target(&raw), b"gen1-recipe").unwrap();
+    std::fs::write(dev.join("pixels.json.bak"), pixel_source_record_bytes(&raw, &m1, false).unwrap())
+        .unwrap();
+    stage_manifest(
+        &dev,
+        &[],
+        serde_json::json!({
+            "v": 1, "recipe": "keep", "pixels": "clear", "variants": "keep", "sums": {},
+        }),
+    );
+
+    recover_orphan_baks(&raw).unwrap();
+
+    assert!(!pixel_source_path(&raw).exists(), "the cleared member stays cleared");
+    assert!(!dev.join("pixels.json.bak").exists(), "no resurrection bait survives");
+    assert!(!has_pixel_source(&raw));
+    assert!(!dev.join(".commit").exists());
+}
+
+#[test]
+fn a_cleared_develop_takes_its_pending_commit_with_it() {
+    let store = TempStore::new("commit-vs-clear");
+    let raw = photo(store.root(), "_commit_vs_clear.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    std::fs::write(recipe_target(&raw), b"gen1-recipe").unwrap();
+    let r2 = b"gen2-recipe".to_vec();
+    stage_manifest(
+        &dev,
+        &[("recipe.json", &r2)],
+        serde_json::json!({
+            "v": 1, "recipe": "write", "pixels": "keep", "variants": "keep",
+            "sums": { "recipe.json": commit_sum(&r2) },
+        }),
+    );
+    std::fs::write(dev.join("clear.pending"), b"develop clear in progress\n").unwrap();
+
+    recover_orphan_baks(&raw).unwrap();
+
+    assert!(!recipe_target(&raw).exists(), "the clear won: no replay");
+    assert!(!dev.join(".commit").exists(), "the crashed commit died with the clear");
+    assert!(dev.join("cleared.txt").exists());
+    assert!(!dev.join("clear.pending").exists());
+}
