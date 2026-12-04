@@ -1,4 +1,6 @@
-use autoshade::recipe::{Crop, CurvePoint, EditRecipe, LocalAdjustment, MaskGeometry};
+use autoshade::recipe::{
+    Crop, CurvePoint, EditRecipe, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpSource,
+};
 
 #[test]
 fn upright_matrices_past_the_sixth_are_dropped() {
@@ -164,4 +166,200 @@ fn clamp_normalizes_untrusted_crop() {
     };
     degenerate.clamp();
     assert_eq!(degenerate.crop, None);
+}
+
+fn camera_profile() -> LensProfile {
+    LensProfile {
+        vignette: vec![1.0, 1.2],
+        distortion: vec![1.0, 0.95],
+        ca_r: vec![1.0],
+        ca_b: vec![1.0],
+        vignette_on: true,
+        distortion_on: true,
+        ca_on: true,
+        mask_warp_src: MaskWarpSource::CameraMetadata,
+        ..LensProfile::default()
+    }
+}
+
+#[test]
+fn lens_profile_as_opened_distinguishes_the_two_stamps_from_edits() {
+    assert!(
+        LensProfile::default().is_as_opened(),
+        "no calibration is an open state too"
+    );
+    let camera = camera_profile();
+    // The all-off exception belongs to the sidecar's stamp alone.
+    let cases = [
+        ((false, false, false), false, true),
+        ((false, false, true), false, false),
+        ((false, true, false), false, false),
+        ((false, true, true), false, false),
+        ((true, false, false), false, false),
+        ((true, false, true), false, false),
+        ((true, true, false), false, false),
+        ((true, true, true), true, true),
+    ];
+    for source in MaskWarpSource::ALL {
+        for ((vignette_on, distortion_on, ca_on), other, sidecar) in cases {
+            let p = LensProfile {
+                vignette_on,
+                distortion_on,
+                ca_on,
+                mask_warp_src: source,
+                ..camera.clone()
+            };
+            let expected = if source == MaskWarpSource::DisabledInSidecar {
+                sidecar
+            } else {
+                other
+            };
+            assert_eq!(
+                p.is_as_opened(),
+                expected,
+                "{source:?}, toggles {vignette_on}/{distortion_on}/{ca_on}: only the two open stamps are neutral"
+            );
+        }
+        for (vignette_on, distortion_on, ca_on) in [
+            (true, false, false),
+            (false, true, false),
+            (false, false, true),
+        ] {
+            let p = LensProfile {
+                vignette_on,
+                distortion_on,
+                ca_on,
+                mask_warp_src: source,
+                ..LensProfile::default()
+            };
+            assert!(
+                !p.is_as_opened(),
+                "{source:?}: enabling a component without data is an edit"
+            );
+        }
+    }
+    // A half-damaged CA pair is unavailable: its toggle must stay off.
+    for (ca_r, ca_b) in [(vec![1.0], vec![]), (vec![], vec![1.0])] {
+        let mut p = LensProfile {
+            ca_r,
+            ca_b,
+            ca_on: false,
+            ..camera.clone()
+        };
+        assert!(p.is_as_opened(), "an unavailable CA pair is stamped off");
+        p.ca_on = true;
+        assert!(!p.is_as_opened(), "a half-damaged CA pair enabled is not an open stamp");
+    }
+    assert!(EditRecipe {
+        lens_profile: camera.clone(),
+        ..EditRecipe::default()
+    }
+    .is_noop());
+    let disabled = LensProfile {
+        vignette_on: false,
+        distortion_on: false,
+        ca_on: false,
+        mask_warp_src: MaskWarpSource::DisabledInSidecar,
+        ..camera
+    };
+    assert!(disabled.is_as_opened());
+    assert!(!disabled.is_as_stamped());
+    assert!(
+        !EditRecipe {
+            lens_profile: disabled,
+            ..EditRecipe::default()
+        }
+        .is_noop(),
+        "header neutrality must not change SavedDevelop precedence or the unsaved badge"
+    );
+}
+
+#[test]
+fn lens_profile_legacy_json_noop_and_toggle_semantics() {
+    // A pre-profile recipe.json has no lens_profile: the byte-identical legacy
+    // render contract.
+    let legacy: EditRecipe = serde_json::from_str(r#"{"exposure_ev":0.5}"#).unwrap();
+    assert_eq!(legacy.lens_profile, LensProfile::default());
+
+    // As-stamped is calibration, not an edit.
+    let stamped = EditRecipe {
+        lens_profile: camera_profile(),
+        ..EditRecipe::default()
+    };
+    assert!(stamped.is_noop(), "as-stamped profile must stay a no-op");
+    let mut toggled = stamped.clone();
+    toggled.lens_profile.distortion_on = false;
+    assert!(!toggled.is_noop(), "a toggle away from the stamp is an edit");
+
+    // The pass-through blocks are provenance too: a Lightroom Transform block
+    // must not out-rank the stored develop on open.
+    let carried = EditRecipe {
+        passthrough: [
+            ("PerspectiveUpright".to_string(), "0".to_string()),
+            ("CameraProfile".to_string(), "Adobe Standard".to_string()),
+        ]
+        .into_iter()
+        .collect(),
+        ..EditRecipe::default()
+    };
+    assert!(carried.is_noop(), "a Lightroom Transform block is not an edit");
+    let edited = EditRecipe {
+        exposure_ev: 0.5,
+        ..carried.clone()
+    };
+    assert!(!edited.is_noop(), "…and it does not mask a real one either");
+
+    // Round-trip.
+    let json = serde_json::to_string(&toggled).unwrap();
+    let back: EditRecipe = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.lens_profile, toggled.lens_profile);
+}
+
+#[test]
+fn base_curve_legacy_json_noop_and_round_trip() {
+    // A pre-0.14 recipe.json has no base_curve.
+    let legacy: EditRecipe = serde_json::from_str(r#"{"exposure_ev":0.5}"#).unwrap();
+    assert!(legacy.base_curve.is_empty(), "legacy files must deserialise to NO base look");
+    // A stamped-but-untouched recipe is still a no-op.
+    let stamped = EditRecipe {
+        base_curve: vec![[0.0, 0.0], [0.5, 0.7], [1.0, 1.0]],
+        ..EditRecipe::default()
+    };
+    assert!(stamped.is_noop());
+    let back: EditRecipe =
+        serde_json::from_str(&serde_json::to_string(&stamped).unwrap()).unwrap();
+    assert_eq!(back.base_curve, stamped.base_curve);
+    // clamp() sanitises corrupt knot coordinates into [0,1].
+    let mut wild = EditRecipe {
+        base_curve: vec![[-0.5, 2.0], [0.5, 0.7]],
+        ..EditRecipe::default()
+    };
+    wild.clamp();
+    assert_eq!(wild.base_curve, vec![[0.0, 1.0], [0.5, 0.7]]);
+}
+
+#[test]
+fn as_shot_anchor_is_calibration_not_an_edit() {
+    // Legacy JSON (no as-shot fields) deserialises to None.
+    let legacy: EditRecipe = serde_json::from_str(r#"{"exposure_ev":0.5}"#).unwrap();
+    assert_eq!((legacy.as_shot_k, legacy.as_shot_tint), (None, None));
+    // A stamped-but-untouched recipe is still a no-op, and the stamp survives
+    // the JSON round trip.
+    let stamped = EditRecipe {
+        as_shot_k: Some(4830.0),
+        as_shot_tint: Some(6.0),
+        ..EditRecipe::default()
+    };
+    assert!(stamped.is_noop(), "an as-shot stamp must stay a no-op");
+    let back: EditRecipe =
+        serde_json::from_str(&serde_json::to_string(&stamped).unwrap()).unwrap();
+    assert_eq!((back.as_shot_k, back.as_shot_tint), (Some(4830.0), Some(6.0)));
+    // clamp() sanitises: NaN becomes unknown, out-of-band goes to the band.
+    let mut wild = EditRecipe {
+        as_shot_k: Some(f32::NAN),
+        as_shot_tint: Some(900.0),
+        ..EditRecipe::default()
+    };
+    wild.clamp();
+    assert_eq!((wild.as_shot_k, wild.as_shot_tint), (None, Some(150.0)));
 }
