@@ -157,3 +157,101 @@ fn an_uncorrected_target_over_a_corrected_master_is_undecided() {
     );
     assert_eq!(base, was, "the profile is left as it was");
 }
+
+#[test]
+fn an_uncorrected_target_keeps_its_evidence_and_drops_the_profile_geometry() {
+    let src = sensor_texture(300, 200, 41);
+    let mut base = distorting_base();
+    base.lens_profile.ca_r = vec![1.0, 1.0002];
+    base.lens_profile.ca_b = vec![1.0, 0.9998];
+    base.lens_profile.ca_on = true;
+    let before_base = base.clone();
+    let target = autoshade::render::develop_preview(&src, &base);
+    let mut src_plate = Plate::baked(src);
+
+    let fitted = fit_target(&mut src_plate, None, &target, &mut base).expect("no RAW to develop");
+
+    assert!(
+        matches!(fitted.geometry, TargetGeometry::AsShot { .. }),
+        "an as-shot export reads as shot: {:?}",
+        fitted.geometry
+    );
+    assert!(
+        fitted.image.as_bytes() == target.as_bytes(),
+        "paired as it stands"
+    );
+    assert!(
+        !base.lens_profile.distortion_on && !base.lens_profile.ca_on,
+        "the profile's geometry is switched off so the render keeps the target's frame"
+    );
+    assert_eq!(
+        EditRecipe {
+            lens_profile: before_base.lens_profile.clone(),
+            ..base.clone()
+        },
+        before_base,
+        "nothing but the two geometry switches moved"
+    );
+    assert_eq!(
+        base.lens_profile.vignette_on, before_base.lens_profile.vignette_on,
+        "the vignette switch is not part of the frame question"
+    );
+}
+
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
+fn an_as_shot_pair_keeps_the_fits_evidence_to_the_bit() {
+    let src = sensor_texture(300, 200, 41);
+    let mut base = distorting_base();
+    base.lens_profile.ca_r = vec![1.0, 1.0002];
+    base.lens_profile.ca_b = vec![1.0, 0.9998];
+    base.lens_profile.ca_on = true;
+    let before_base = base.clone();
+    let target = autoshade::render::develop_preview(&src, &base);
+    let mut src_plate = Plate::baked(src);
+    let fitted = fit_target(&mut src_plate, None, &target, &mut base).expect("no RAW to develop");
+    let (was, now) = (
+        autoshade::fit::fit_recipe_from(&src_plate, &target, &before_base),
+        autoshade::fit::fit_recipe_from(&src_plate, &fitted.image, &base),
+    );
+    assert_eq!(
+        was.err_before.to_bits(),
+        now.err_before.to_bits(),
+        "the same evidence, to the bit"
+    );
+    assert_eq!(was.divergence, now.divergence);
+}
+
+#[test]
+fn a_calibration_with_no_geometry_leaves_the_pair_as_it_was() {
+    let mut src = Plate::baked(sensor_texture(300, 200, 7));
+    let target = sensor_texture(300, 200, 8);
+
+    for lens_profile in [
+        LensProfile::default(),
+        LensProfile {
+            vignette: vec![1.0, 1.2],
+            vignette_on: true,
+            ..LensProfile::default()
+        },
+        // The switch is ON but there are no knots to move a pixel with: the
+        // base must come back with the switch still on.
+        LensProfile {
+            distortion_on: true,
+            ..LensProfile::default()
+        },
+    ] {
+        let mut base = EditRecipe {
+            lens_profile,
+            ..EditRecipe::default()
+        };
+        let was = base.clone();
+        let fitted = fit_target(&mut src, None, &target, &mut base).expect("no RAW to develop");
+        assert_eq!(fitted.geometry, TargetGeometry::Unmoved);
+        assert!(
+            fitted.image.as_bytes() == target.as_bytes(),
+            "the target is the one the fit always had"
+        );
+        assert_eq!(base, was, "a calibration that moves no pixel asks no question");
+    }
+}
