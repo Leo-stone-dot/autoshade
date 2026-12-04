@@ -1372,13 +1372,13 @@ src/pipeline.rs	8692	the_calibration_recipe_is_calibration_only	5	default	rewrit
 src/pipeline.rs	8735	the_composed_fit_preserves_and_solves_on_its_calibration	5	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	8810	a_degenerate_pair_still_carries_the_calibration	2	default	rewritten	tests/calibration_behavior.rs::a_degenerate_pair_still_carries_the_calibration (slow gate: scripts/fit_battery.sh)	A degenerate (flat) pair refuses but keeps the camera base curve and reports the base look's own error on both sides. Returning a default recipe on the refusal turns the case red.
 src/pipeline.rs	8866	r16_composed_fit_on_a_real_pair	5	default	external-gate		The main case is already #[ignore]d and needs AUTOSHADE_FIT_REPRO_RAW / _TARGET (a real photo and a rendition of it); it is a measurement harness, not a synthetic-fixture behaviour.
-src/pipeline.rs	9049	preflight_out_refuses_a_directory_target	1	default	open		Awaiting assertion-by-assertion review.
-src/pipeline.rs	9069	preflight_out_leaves_no_probe_residue	1	default	open		Awaiting assertion-by-assertion review.
-src/pipeline.rs	9091	a_missing_harness_key_refuses_before_the_paid_proposal	1	default	open		Awaiting assertion-by-assertion review.
+src/pipeline.rs	9049	preflight_out_refuses_a_directory_target	1	default	rewritten	tests/preflight_behavior.rs::preflight_out_refuses_a_directory_target	preflight_out refuses a directory target with a message that names it, before any paid call. Skipping the is_dir check turns the case red.
+src/pipeline.rs	9069	preflight_out_leaves_no_probe_residue	1	default	rewritten	tests/preflight_behavior.rs::preflight_out_leaves_no_probe_residue	A writable parent passes and the write probe is gone afterwards. Leaving the probe file behind turns the case red.
+src/pipeline.rs	9091	a_missing_harness_key_refuses_before_the_paid_proposal	1	default	rewritten	tests/product_behavior.rs::produce_recipe_without_a_harness_key_refuses_before_decoding	With no harness key produce_recipe refuses with the pi-harness message before decoding (the fixture is not a RAW and is left untouched). Making key_present always true turns the case red.
 src/pipeline.rs	9146	every_silent_style_arm_now_discloses_itself	8	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	9190	a_develop_names_the_reference_looks_it_followed	3	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	9205	a_develop_is_guided_by_the_library_or_the_direction_never_both	13	default	open		Awaiting assertion-by-assertion review.
-src/pipeline.rs	9241	preflight_out_creates_a_missing_parent_and_refuses_a_file_parent	2	default	open		Awaiting assertion-by-assertion review.
+src/pipeline.rs	9241	preflight_out_creates_a_missing_parent_and_refuses_a_file_parent	2	default	rewritten	tests/preflight_behavior.rs::preflight_out_creates_a_missing_parent_and_refuses_a_file_parent	A missing parent chain is created, and a file in the chain refuses. Dropping ensure_parent turns the case red.
 src/pipeline.rs	9277	the_style_look_summary_reaches_every_reviewer_including_the_revision_round	6	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	9310	the_reviewers_are_given_the_look_the_references_name	2	default	open		Awaiting assertion-by-assertion review.
 src/pipeline.rs	9326	the_adjust_envelope_carries_the_edit_and_the_request	6	default	open		Awaiting assertion-by-assertion review.
