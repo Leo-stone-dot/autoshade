@@ -223,26 +223,80 @@ fn positive_exposure_renders_a_mid_grey_preview_brighter() {
 #[test]
 fn two_same_stem_photos_in_one_batch_get_distinct_deliverables() {
     let tree = TempTree::new("batch-names");
-    let mut names = BatchNames::rooted(tree.path().to_path_buf());
+    let root = tree.path().to_path_buf();
+    let mut names = BatchNames::rooted(root.clone());
 
-    let first = names.claim(Path::new("camera-a/DSC0001.ARW"), "develop", "jpg");
-    let second = names.claim(Path::new("camera-b/DSC0001.ARW"), "develop", "jpg");
+    let a = names.claim(Path::new("camera-a/DSC00001.ARW"), "developed", "tif");
+    let b = names.claim(Path::new("camera-b/DSC00001.ARW"), "developed", "tif");
+    // Case folds: the filesystem collides DSC with dsc even though the
+    // strings differ.
+    let c = names.claim(Path::new("camera-c/dsc00001.arw"), "developed", "tif");
 
-    assert_ne!(first, second);
+    assert_eq!(a, root.join("DSC00001.developed.tif"));
+    assert_eq!(b, root.join("DSC00001 (2).developed.tif"));
+    assert_eq!(c, root.join("dsc00001 (3).developed.tif"));
+    assert_eq!(names.renamed.len(), 2, "only the deviations are disclosed");
+    assert!(names.renamed[0].contains("DSC00001 (2).developed.tif"));
+    assert!(
+        names.renamed[0].contains("camera-b"),
+        "the SOURCE photo is named: {}",
+        names.renamed[0]
+    );
+
+    let d = names.claim(Path::new("camera-a/DSC00002.ARW"), "developed", "tif");
+    assert_eq!(d, root.join("DSC00002.developed.tif"), "a distinct stem is untouched");
+    assert_eq!(names.renamed.len(), 2, "the first claimant of a stem is silent");
+}
+
+#[test]
+fn a_rooted_batch_names_and_discloses_inside_its_root() {
+    let tree = TempTree::new("rooted-batch");
+    let root = tree.path().join("tripA");
+    let mut names = BatchNames::rooted(root.clone());
+
+    let a = names.claim(Path::new("roll1/DSC00001.ARW"), "developed", "tif");
+    let b = names.claim(Path::new("roll2/DSC00001.ARW"), "developed", "tif");
+
+    assert_eq!(a, root.join("DSC00001.developed.tif"));
+    assert_eq!(
+        b,
+        root.join("DSC00001 (2).developed.tif"),
+        "the dedup arm is rooted too"
+    );
     assert_eq!(names.renamed.len(), 1);
+    assert!(
+        names.renamed[0].contains(&root.join("DSC00001 (2).developed.tif").display().to_string()),
+        "the disclosure names the real destination: {}",
+        names.renamed[0]
+    );
+
+    let raw = Path::new("roll1/DSC00001.ARW");
+    let mut plain = BatchNames::default();
+    assert_eq!(
+        plain.claim(raw, "developed", "tif"),
+        autoshade::pipeline::default_out(raw, "developed", "tif"),
+        "an un-rooted batch is exactly default_out"
+    );
 }
 
 #[test]
 fn claiming_a_numbered_deliverable_does_not_replace_existing_bytes() {
     let tree = TempTree::new("numbered-delivery");
-    let first = tree.path().join("photo.jpg");
+    let out = tree.path().join("sub").join("photo.developed.jpg");
+
+    let first = autoshade::pipeline::claim_numbered(&out).unwrap();
+    assert_eq!(first, out, "a free name is the name itself");
+    assert!(out.parent().unwrap().is_dir(), "the parent folder is made");
     std::fs::write(&first, b"first delivery").unwrap();
 
-    let second = autoshade::pipeline::claim_numbered(&first).unwrap();
-    let third = autoshade::pipeline::claim_numbered(&first).unwrap();
-
-    assert_eq!(second.file_name().unwrap(), "photo-2.jpg");
-    assert_eq!(third.file_name().unwrap(), "photo-3.jpg");
+    let second = autoshade::pipeline::claim_numbered(&out).unwrap();
+    assert_eq!(second.file_name().unwrap(), "photo.developed-2.jpg");
+    assert!(
+        second.exists() && std::fs::read(&second).unwrap().is_empty(),
+        "the claimed name is reserved on disk as an empty placeholder"
+    );
+    let third = autoshade::pipeline::claim_numbered(&out).unwrap();
+    assert_eq!(third.file_name().unwrap(), "photo.developed-3.jpg");
     assert_eq!(std::fs::read(&first).unwrap(), b"first delivery");
 }
 
