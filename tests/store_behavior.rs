@@ -24,7 +24,8 @@ use autoshade::store::{
     lightroom_sidecar, list_edits, list_versions, mask_family, migrate_legacy,
     migrate_legacy_from_many, photo_key, pixel_source_path,
     read_develop_snapshot, read_pixel_source, read_variants_checked, recipe_revision,
-    recipe_target, record_version_meta, recover_orphan_baks, relativize_mask_paths,
+    pixel_source_record_bytes, recipe_target, record_version_meta, recover_orphan_baks,
+    relativize_mask_paths,
     render_source_checked,
     resolve_mask_paths, saved_quarter_turns, set_version_name, snapshot_rasters,
     variants_member, variants_path, version_target, volume_folds_case,
@@ -3339,4 +3340,109 @@ fn saved_local_settings_are_private_to_the_user() {
 
     let mode = std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
+}
+
+fn strip_record(kind: &str) -> VariantsRecord {
+    VariantsRecord {
+        extra: Default::default(),
+        active_id: None,
+        active_name: None,
+        v: 1,
+        active_kind: kind.to_string(),
+        active_pos: 0,
+        others: Vec::new(),
+    }
+}
+
+#[test]
+fn a_develop_over_ai_pixels_forks_the_record_and_keeps_the_pristine_card() {
+    let store = TempStore::new("ai-fork");
+    let raw = photo(store.root(), "_ai_fork.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    let master = dev.join("reimagine.png");
+    std::fs::write(&master, b"png").expect("master is writable");
+    std::fs::write(pixel_source_path(&raw), pixel_source_record_bytes(&raw, &master, true).unwrap())
+        .expect("pixel source record is writable");
+    let edits = EditRecipe { contrast: 7.0, ..EditRecipe::default() };
+    let neutral = EditRecipe::default();
+    let member = |recipe: &EditRecipe, master: &Path| {
+        variants_member(&raw, ActiveWrite::DevelopOnAiPixels { recipe, master }).unwrap()
+    };
+    let record = |m: CommitMember| -> VariantsRecord {
+        let CommitMember::Write(b) = m else { panic!("expected a written record") };
+        serde_json::from_slice(&b).unwrap()
+    };
+
+    assert!(matches!(member(&edits, &master), CommitMember::Keep), "no record: nothing to keep truthful");
+
+    write_variants(
+        &raw,
+        &VariantsRecord {
+            extra: Default::default(),
+            v: 1,
+            active_kind: "generated".into(),
+            active_pos: 1,
+            active_id: Some("g1".into()),
+            active_name: Some("sky".into()),
+            others: vec![VariantEntry {
+                extra: Default::default(),
+                kind: "original".into(),
+                recipe: EditRecipe { exposure_ev: 0.4, ..EditRecipe::default() },
+                origin: None,
+                id: Some("original".into()),
+                name: None,
+            }],
+        },
+    )
+    .unwrap();
+    assert!(
+        matches!(member(&neutral, &master), CommitMember::Keep),
+        "a neutral develop over its own master is the pristine card"
+    );
+    let forked = record(member(&edits, &master));
+    assert_eq!(forked.active_kind, "edited");
+    assert_eq!(forked.active_pos, 2);
+    assert_eq!(forked.active_id, None, "an edited card is born without an identity to inherit");
+    assert_eq!(forked.active_name, None);
+    assert_eq!(forked.others.len(), 2);
+    assert_eq!(forked.others[0].kind, "original", "the negative keeps its place");
+    assert_eq!(forked.others[1].kind, "generated");
+    assert_eq!(forked.others[1].id.as_deref(), Some("g1"), "the pristine card keeps its identity");
+    assert_eq!(forked.others[1].name.as_deref(), Some("sky"), "and its name");
+    assert!(forked.others[1].recipe.is_noop(), "and stays neutral");
+    assert_eq!(
+        forked.others[1].origin.as_deref(),
+        Some(Path::new("reimagine.png")),
+        "on its raster, relativized by the record writer"
+    );
+
+    write_variants(&raw, &forked).unwrap();
+    assert!(
+        matches!(member(&edits, &master), CommitMember::Keep),
+        "the develop inside the edited card is replaced, the card stands"
+    );
+    assert!(
+        matches!(member(&neutral, &master), CommitMember::Keep),
+        "an edited card back at neutral keeps its word"
+    );
+
+    let master2 = dev.join("reimagine-2.png");
+    std::fs::write(&master2, b"png").expect("second master is writable");
+    let regenerated = record(member(&edits, &master2));
+    assert_eq!(regenerated.active_kind, "edited");
+    assert_eq!(regenerated.active_pos, 3);
+    assert_eq!(regenerated.others.len(), 3);
+    assert_eq!(regenerated.others[2].kind, "generated");
+    assert_eq!(regenerated.others[2].origin.as_deref(), Some(Path::new("reimagine-2.png")));
+
+    write_variants(&raw, &strip_record("original")).unwrap();
+    let taken = record(member(&edits, &master));
+    assert_eq!(taken.active_kind, "edited");
+    assert_eq!(taken.active_pos, 1);
+    assert_eq!(taken.active_id, None);
+    assert_eq!(taken.others.len(), 1);
+    assert_eq!(taken.others[0].kind, "generated");
+    assert_eq!(taken.others[0].origin.as_deref(), Some(Path::new("reimagine.png")));
+    assert_eq!(record(member(&neutral, &master)).active_kind, "generated");
 }
