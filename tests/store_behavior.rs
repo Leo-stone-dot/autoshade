@@ -3756,3 +3756,69 @@ fn a_network_or_device_origin_is_never_restored_and_a_share_mask_ref_is_disabled
         "the share ref must be repointed at the never-existing sentinel: {path}"
     );
 }
+
+#[test]
+fn a_newer_lightroom_sidecar_is_snapshotted_before_a_programmatic_write() {
+    let store = TempStore::new("lr-backup");
+    let raw = photo(store.root(), "_store_lr_backup.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    let stored = EditRecipe { exposure_ev: 0.5, ..EditRecipe::default() };
+    std::fs::write(recipe_target(&raw), serde_json::to_string(&stored).unwrap()).unwrap();
+    let lr = raw.with_extension("xmp");
+    let lr_text = autoshade::xmp::recipe_to_xmp(&EditRecipe {
+        contrast: 33.0,
+        ..EditRecipe::default()
+    });
+    std::fs::write(&lr, &lr_text).unwrap();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&lr)
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(3600))
+        .unwrap();
+
+    let incoming = EditRecipe { exposure_ev: 1.5, ..EditRecipe::default() };
+    let n = backup_saved_develop(&raw, Some(&incoming)).unwrap();
+    assert_eq!(n, Some(2), "two snapshots: the store develop, then the newer sidecar");
+    assert_eq!(list_versions(&raw), vec![1, 2]);
+    let v1: EditRecipe =
+        serde_json::from_str(&std::fs::read_to_string(version_target(&raw, 1)).unwrap()).unwrap();
+    assert_eq!(v1.exposure_ev, 0.5, "v1 is the store develop (older intent)");
+    let stem = autoshade::pipeline::stem(&raw);
+    assert_eq!(
+        std::fs::read_to_string(dev.join(format!("v2.{stem}.xmp"))).unwrap(),
+        lr_text,
+        "v2 carries the sidecar's lossless bytes (newer intent)"
+    );
+
+    std::fs::write(recipe_target(&raw), serde_json::to_string(&incoming).unwrap()).unwrap();
+    let versions_before = list_versions(&raw);
+    let again = backup_saved_develop(&raw, Some(&incoming)).unwrap();
+    assert_eq!(again, None, "nothing new to snapshot");
+    assert_eq!(list_versions(&raw), versions_before);
+    assert_eq!(std::fs::read_to_string(&lr).unwrap(), lr_text, "the sidecar is never touched");
+}
+
+#[test]
+fn a_sidecar_only_develop_is_snapshotted_and_a_neutral_one_is_not() {
+    let store = TempStore::new("lr-only-backup");
+    let raw = photo(store.root(), "_store_lr_only.arw");
+    let dev = develop_dir(&raw);
+    let lr = raw.with_extension("xmp");
+    let lr_text = autoshade::xmp::recipe_to_xmp(&EditRecipe {
+        contrast: 12.0,
+        ..EditRecipe::default()
+    });
+    std::fs::write(&lr, &lr_text).unwrap();
+
+    let n = backup_saved_develop(&raw, None).unwrap();
+    assert_eq!(n, Some(1), "the sidecar IS the develop and is preserved");
+    let stem = autoshade::pipeline::stem(&raw);
+    assert_eq!(std::fs::read_to_string(dev.join(format!("v1.{stem}.xmp"))).unwrap(), lr_text);
+
+    let raw2 = photo(store.root(), "_store_lr_neutral.arw");
+    std::fs::write(raw2.with_extension("xmp"), b"<x:xmpmeta/>").unwrap();
+    assert_eq!(backup_saved_develop(&raw2, None).unwrap(), None, "a neutral sidecar is not a save");
+    assert!(list_versions(&raw2).is_empty());
+}
