@@ -1028,7 +1028,7 @@ src/fit/tests.rs	1942	the_field_remap_is_identity_under_an_identity_field	3	expl
 src/fit/tests.rs	1970	a_confident_shift_field_recovers_the_pairs_the_shift_broke	2	explicit-or-feature	drop		Private correspondence remap and paired-robust recovery.
 src/fit/tests.rs	2037	the_provider_is_consulted_only_on_a_content_divergent_pair	6	explicit-or-feature	rewritten	tests/fit_workflow.rs::the_provider_is_consulted_only_on_a_content_divergent_pair	The public fit_recipe_with gate consults the provider zero times on a Full pair, once on a divergent pair, discloses the failure, and leaves the recipe unchanged.
 src/fit/tests.rs	2078	an_atmosphere_report_states_the_population_its_white_balance_came_from	4	explicit-or-feature	rewritten	tests/fit_workflow.rs::an_atmosphere_report_states_the_population_its_white_balance_came_from	The public Atmosphere report discloses the reference population; a Full report does not.
-src/fit/tests.rs	2109	the_unpaired_share_reads_as_unmeasured_when_there_is_no_field	8	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	2109	the_unpaired_share_reads_as_unmeasured_when_there_is_no_field	8	explicit-or-feature	rewritten	tests/fit_contract_behavior.rs::an_unavailable_field_reads_the_unpaired_share_as_unmeasured	With no provider the report says the unpaired share is UNMEASURED and does not claim an unpaired number; a failing provider keeps that sentence and adds its own reason.
 src/fit/tests.rs	2291	the_atmosphere_solve_drops_target_content_no_source_answers_for	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	2357	the_reference_restriction_moves_both_marginals_together	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	2403	no_correspondence_field_leaves_the_atmosphere_dials_untouched	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
@@ -1039,12 +1039,12 @@ src/fit/tests.rs	2597	the_reference_disclosure_names_exactly_one_population	10	e
 src/fit/tests.rs	2652	the_retained_share_is_the_evidence_mass_the_mask_keeps	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	2721	the_atmosphere_contract_survives_the_reference_restriction	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	2758	the_unpaired_share_is_read_from_the_targets_side	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	2803	an_identity_field_discloses_and_changes_no_dial	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	2803	an_identity_field_discloses_and_changes_no_dial	4	explicit-or-feature	rewritten	tests/fit_contract_behavior.rs::an_identity_field_changes_no_dial_and_says_so	An identity field on the structural permutation pair keeps Atmosphere mode, discloses FIT_CORRESPONDENCE and leaves exposure, tint and saturation equal to the plain fit. Residual: main also read report.correspondence, which is pub(crate).
 src/fit/tests.rs	2831	content_divergent_calibration_keeps_an_atmosphere_recipe	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	2871	calibration_atmosphere_report_uses_one_population_ruler	9	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	2913	calibration_atmosphere_rescore_reproduces_report_ruler	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	2940	atmosphere_global_obeys_ev_wb_saturation_and_curve_budgets	7	explicit-or-feature	open		Awaiting assertion-by-assertion review.
-src/fit/tests.rs	2971	atmosphere_global_never_emits_rgb_curves_and_caps_confidence	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/fit/tests.rs	2940	atmosphere_global_obeys_ev_wb_saturation_and_curve_budgets	7	explicit-or-feature	rewritten	tests/fit_contract_behavior.rs::a_divergent_pair_promotes_atmosphere_inside_its_budgets	A structural permutation pair promotes to Atmosphere and the shipped recipe stays inside the EV 1.0, saturation 30, five-point tone map with 0.5-1.5 slopes, and WB gain budgets. The budget constants are pub(super), so the public test states the numbers as the contract.
+src/fit/tests.rs	2971	atmosphere_global_never_emits_rgb_curves_and_caps_confidence	5	explicit-or-feature	rewritten	tests/fit_contract_behavior.rs::a_divergent_pair_promotes_atmosphere_inside_its_budgets	The same Atmosphere report emits no per-channel RGB curves and its confidence stays at or below the 0.50 cap.
 src/fit/tests.rs	2983	a_divergent_sky_promotes_the_global_fit_when_it_covers_35_percent	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	2998	residual_curve_cannot_exceed_two_to_one_slope	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/fit/tests.rs	3032	atmosphere_saturation_cap_is_load_bearing	5	explicit-or-feature	open		Awaiting assertion-by-assertion review.
