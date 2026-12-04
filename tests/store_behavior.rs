@@ -1224,6 +1224,26 @@ fn an_oversized_pixel_source_is_not_adopted() {
 }
 
 #[test]
+fn an_oversized_lightroom_sidecar_is_disclosed_by_the_snapshot() {
+    let store = TempStore::new("sidecar-oversized-read");
+    let raw = photo(store.root(), "oversized-sidecar.dng");
+    let sidecar = raw.with_extension("xmp");
+    let mut bytes = autoshade::xmp::recipe_to_xmp(&EditRecipe {
+        contrast: 12.0,
+        ..EditRecipe::default()
+    })
+    .into_bytes();
+    bytes.resize(16 * 1024 * 1024 + 1, b' ');
+    std::fs::write(&sidecar, &bytes).expect("oversized Lightroom sidecar is writable");
+
+    let snapshot = read_develop_snapshot(&raw).expect("the open path returns a disclosed snapshot");
+    let why = snapshot
+        .lr_unreadable
+        .expect("the oversized Lightroom sidecar must be disclosed");
+    assert!(why.contains("16 MiB"), "why={why}");
+}
+
+#[test]
 fn a_commit_that_fails_after_its_commit_point_recovers_on_the_next_touch() {
     let store = TempStore::new("commit-recovery-after-point");
     let raw = photo(store.root(), "recover-commit.dng");
