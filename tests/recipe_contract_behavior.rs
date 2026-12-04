@@ -1,6 +1,7 @@
 use autoshade::recipe::{
-    AdherenceTier, Crop, CurvePoint, DirectionAdherence, EditRecipe, GradeStrength, LensProfile,
-    LocalAdjustment, MaskGeometry, MaskWarpSource, StrengthTier,
+    AdherenceTier, ColourField, CreativeLook, Crop, CurvePoint, DirectionAdherence, EditRecipe,
+    GradeStrength, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpSource, RangeMask,
+    StrengthTier,
 };
 
 #[test]
@@ -507,4 +508,239 @@ fn temper_knees_scale_with_strength_but_the_white_point_guard_never_does() {
     // The calibration point reproduces the pre-R23 arithmetic to the bit.
     assert_eq!(GradeStrength::calibrated().soft_cap_factor(), 1.0);
     assert_eq!(calib.shadows, 50.0 + 20.0 * (45.0 / 65.0));
+}
+
+#[test]
+fn masks_round_trip_and_v1_compatible() {
+    assert!(EditRecipe::default().masks.is_empty());
+    let mut recipe = EditRecipe {
+        masks: vec![
+            LocalAdjustment {
+                mask: MaskGeometry::Linear {
+                    zero_x: 0.5,
+                    zero_y: 0.35,
+                    full_x: 0.5,
+                    full_y: 0.0,
+                },
+                // A deliberately ill-formed trapezoid: clamp sorts lo/hi and
+                // pins the outers around them.
+                range: Some(RangeMask::Luminance {
+                    lo_outer: 0.9,
+                    lo: 0.8,
+                    hi: 0.5,
+                    hi_outer: 0.2,
+                }),
+                name: "sky".into(),
+                exposure_ev: -0.4,
+                highlights: -200.0,
+                ..LocalAdjustment::default()
+            },
+            LocalAdjustment {
+                mask: MaskGeometry::Radial {
+                    top: 0.3,
+                    left: 0.35,
+                    bottom: 0.7,
+                    right: 0.65,
+                    feather: 0.5,
+                    roundness: 0.0,
+                    flipped: false,
+                    angle: 0.0,
+                    midpoint: 50.0,
+                    mask_version: 2,
+                },
+                range: Some(RangeMask::Color {
+                    r: 0.9,
+                    g: 0.6,
+                    b: 0.2,
+                    amount: 1.7,
+                    px: 0.5,
+                    py: 0.5,
+                }),
+                name: "subject".into(),
+                shadows: 15.0,
+                ..LocalAdjustment::default()
+            },
+        ],
+        ..EditRecipe::default()
+    };
+    recipe.clamp();
+    assert_eq!(recipe.masks[0].highlights, -100.0);
+    assert_eq!(
+        recipe.masks[0].range,
+        Some(RangeMask::Luminance {
+            lo_outer: 0.5,
+            lo: 0.5,
+            hi: 0.8,
+            hi_outer: 0.8
+        })
+    );
+    match recipe.masks[1].range {
+        Some(RangeMask::Color { amount, .. }) => assert_eq!(amount, 1.0),
+        ref other => panic!("color range lost in clamp: {other:?}"),
+    }
+    let json = serde_json::to_string_pretty(&recipe).unwrap();
+    let back: EditRecipe = serde_json::from_str(&json).unwrap();
+    assert_eq!(recipe, back);
+    assert!(!recipe.is_noop(), "masks present means not a no-op");
+    // A v1 recipe JSON (no "masks" key) still deserializes.
+    let v1 = r#"{ "exposure_ev": 0.5, "rationale": "x", "confidence": 0.9 }"#;
+    assert!(serde_json::from_str::<EditRecipe>(v1).unwrap().masks.is_empty());
+}
+
+#[test]
+fn a_colour_field_round_trips_and_its_absence_costs_no_bytes() {
+    let bare = serde_json::to_string(&EditRecipe::default()).unwrap();
+    assert!(
+        !bare.contains("colour_field"),
+        "a recipe with no field must not write the key at all"
+    );
+    assert_eq!(
+        EditRecipe::default().schema_era,
+        autoshade::recipe::SCHEMA_ERA,
+        "the era stamp is unchanged: the field owns no crs: key"
+    );
+
+    let field = ColourField {
+        x: 2,
+        y: 2,
+        b: 2,
+        grid: (0..8)
+            .map(|i| [i as f32 / 3.0, 0.0, 0.0, 0.0, 0.125])
+            .collect(),
+        amount: 0.5,
+        enabled: true,
+    };
+    let mut solved = EditRecipe {
+        colour_field: Some(field.clone()),
+        ..EditRecipe::default()
+    };
+    let json = serde_json::to_string(&solved).unwrap();
+    assert!(json.contains("colour_field"));
+    let back: EditRecipe = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.colour_field.as_ref(), Some(&field));
+
+    // Rounding is to 1e-4 and it is idempotent.
+    solved.colour_field.as_mut().unwrap().round();
+    let rounded = solved.colour_field.clone().unwrap();
+    let mut again = rounded.clone();
+    again.round();
+    assert_eq!(again, rounded, "rounding twice is rounding once");
+    for vertex in &rounded.grid {
+        for p in vertex {
+            assert_eq!(*p, (*p * 10_000.0).round() / 10_000.0);
+        }
+    }
+    // `renderable` refuses every shape it cannot read.
+    assert!(rounded.renderable());
+    for broken in [
+        ColourField {
+            enabled: false,
+            ..rounded.clone()
+        },
+        ColourField {
+            amount: 0.0,
+            ..rounded.clone()
+        },
+        ColourField {
+            x: 3,
+            ..rounded.clone()
+        },
+        ColourField {
+            b: 0,
+            ..rounded.clone()
+        },
+        ColourField {
+            grid: Vec::new(),
+            ..rounded.clone()
+        },
+    ] {
+        assert!(!broken.renderable(), "{broken:?} must not render");
+    }
+}
+
+#[test]
+fn clamp_bounds_the_camera_profile_and_the_creative_look_like_everything_else() {
+    let long = "p".repeat(10_000);
+    let curve = |n: usize| -> Vec<CurvePoint> {
+        (0..n)
+            .map(|i| CurvePoint {
+                input: (i % 256) as u8,
+                output: 0,
+            })
+            .collect()
+    };
+    let mut recipe = EditRecipe {
+        camera_profile: long.clone(),
+        look: Some(CreativeLook {
+            name: long.clone(),
+            base_profile: long.clone(),
+            table: long.clone(),
+            amount: 4.0,
+            clarity: f32::NAN,
+            highlights: -1e30,
+            shadows: 1e30,
+            tone_curve: curve(5000),
+            red_curve: curve(300),
+            unrendered: (0..200).map(|i| format!("{long}{i}")).collect(),
+            ..CreativeLook::default()
+        }),
+        ..EditRecipe::default()
+    };
+    let summary = recipe.clamp();
+    assert!(recipe.camera_profile.len() <= 512, "{}", recipe.camera_profile.len());
+    let look = recipe.look.as_ref().expect("a bounded Look is still a Look");
+    assert!(look.name.len() <= 512 && look.base_profile.len() <= 512 && look.table.len() <= 512);
+    assert!(look.unrendered.len() <= 64, "{}", look.unrendered.len());
+    assert!(look.unrendered.iter().all(|k| k.len() <= 512));
+    assert_eq!((look.tone_curve.len(), look.red_curve.len()), (256, 256));
+    assert_eq!(
+        (look.amount, look.clarity, look.highlights, look.shadows),
+        (1.0, 0.0, -100.0, 100.0)
+    );
+    assert_eq!(
+        summary.truncated_curve_points,
+        (5000 - 256) + (300 - 256)
+    );
+    assert!(summary.truncated_string_bytes > 0);
+
+    // …and a Look as Lightroom writes one rides through untouched.
+    let adobe_color = CreativeLook {
+        name: "Adobe Color".to_string(),
+        amount: 1.0,
+        base_profile: "Adobe Standard".to_string(),
+        table: "0123456789abcdef0123456789abcdef".to_string(),
+        tone_curve: vec![
+            CurvePoint {
+                input: 0,
+                output: 0,
+            },
+            CurvePoint {
+                input: 64,
+                output: 60,
+            },
+            CurvePoint {
+                input: 255,
+                output: 255,
+            },
+        ],
+        ..CreativeLook::default()
+    };
+    let mut clean = EditRecipe {
+        camera_profile: "Adobe Standard".to_string(),
+        look: Some(adobe_color.clone()),
+        ..EditRecipe::default()
+    };
+    assert_eq!(clean.clamp(), autoshade::recipe::ClampSummary::default());
+    assert_eq!(clean.look.as_ref(), Some(&adobe_color));
+    assert_eq!(clean.camera_profile, "Adobe Standard");
+}
+
+#[test]
+fn absent_schema_era_reads_as_the_legacy_control_set() {
+    let legacy = r#"{"version":2,"contrast":7.0}"#;
+    assert_eq!(
+        serde_json::from_str::<EditRecipe>(legacy).unwrap().schema_era,
+        0,
+        "a file with no schema_era key predates the R25 keys"
+    );
 }
