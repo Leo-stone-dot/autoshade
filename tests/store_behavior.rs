@@ -3038,6 +3038,183 @@ fn an_unmergeable_sidecar_drops_the_foreign_property_and_names_what_went() {
 }
 
 #[test]
+fn an_empty_sidecar_beside_the_raw_is_not_a_loss() {
+    let store = TempStore::new("xmp-empty-base");
+    let raw = photo(store.root(), "empty-base.dng");
+    let sibling = raw.with_extension("xmp");
+    let recipe = EditRecipe {
+        exposure_ev: 0.75,
+        ..EditRecipe::default()
+    };
+
+    std::fs::write(&sibling, b"").unwrap();
+    let (_, note, _) =
+        autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+    assert!(
+        note.is_none(),
+        "a zero-byte sidecar carries nothing to disclose: {note:?}"
+    );
+
+    std::fs::write(&sibling, b"  \n\t\n").unwrap();
+    let (_, note, _) =
+        autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+    assert!(note.is_none(), "whitespace is not a merge base: {note:?}");
+}
+
+#[test]
+fn a_baked_photos_neighbour_xmp_is_not_interpreted() {
+    let store = TempStore::new("xmp-baked-neighbour");
+    let baked = photo(store.root(), "baked.png");
+    std::fs::write(
+        baked.with_extension("xmp"),
+        "<rdf:Description rdf:about=\"\" xmlns:crs=\"c\" crs:PointColor=\"0\">\n",
+    )
+    .unwrap();
+
+    let (_, note, _) = autoshade::pipeline::write_xmp(
+        &baked,
+        &EditRecipe {
+            exposure_ev: 0.75,
+            ..EditRecipe::default()
+        },
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert!(
+        note.is_none(),
+        "a baked photo's neighbour .xmp is someone else's file: {note:?}"
+    );
+}
+
+#[test]
+fn a_ratings_sidecar_merges_silently_and_survives_a_resave() {
+    let store = TempStore::new("xmp-ratings");
+    let raw = photo(store.root(), "ratings.dng");
+    let sibling = raw.with_extension("xmp");
+    let ratings = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n \
+         <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n  \
+         <rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" \
+         xmp:Rating=\"5\" xmp:Label=\"Green\"></rdf:Description>\n \
+         </rdf:RDF>\n</x:xmpmeta>\n";
+    std::fs::write(&sibling, ratings).unwrap();
+    let recipe = EditRecipe {
+        exposure_ev: 0.75,
+        ..EditRecipe::default()
+    };
+
+    let (out, note, _) =
+        autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+    assert!(
+        note.is_none(),
+        "a foreign sidecar we can merge has no loss to report: {note:?}"
+    );
+    let merged = std::fs::read_to_string(&out).unwrap();
+    assert!(merged.contains("xmp:Rating=\"5\""), "the rating survives: {merged}");
+    assert!(merged.contains("xmp:Label=\"Green\""), "the label survives: {merged}");
+    assert!(
+        (autoshade::xmp::xmp_to_recipe(&merged).exposure_ev - 0.75).abs() < 0.011,
+        "our settings landed: {merged}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&sibling).unwrap(),
+        ratings,
+        "the sidecar beside the RAW is never written"
+    );
+
+    let (out2, note, _) =
+        autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+    let again = std::fs::read_to_string(&out2).unwrap();
+    assert!(
+        note.is_none(),
+        "the second save has nothing to disclose either: {note:?}"
+    );
+    assert_eq!(
+        again.matches("crs:Exposure2012=").count(),
+        1,
+        "one settings block, not two: {again}"
+    );
+    assert!(again.contains("xmp:Rating=\"5\""), "the rating survives the re-save: {again}");
+}
+
+#[test]
+fn the_settings_block_lands_after_the_real_root_not_a_quoted_one() {
+    let store = TempStore::new("xmp-quoted-root");
+    let raw = photo(store.root(), "quoted.dng");
+    let sibling = raw.with_extension("xmp");
+    let recipe = EditRecipe {
+        exposure_ev: 0.75,
+        ..EditRecipe::default()
+    };
+
+    for quoted in [
+        "<!-- template root: <rdf:RDF xmlns:rdf=\"x\"> -->\n",
+        "<![CDATA[ sample: <rdf:RDF xmlns:rdf=\"x\"> ]]>\n",
+        "<?doc <rdf:RDF xmlns:rdf=\"x\"> ?>\n",
+    ] {
+        std::fs::write(
+            &sibling,
+            format!(
+                "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n{quoted}\
+                 <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n  \
+                 <rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" \
+                 xmp:Rating=\"4\"></rdf:Description>\n </rdf:RDF>\n</x:xmpmeta>\n"
+            ),
+        )
+        .unwrap();
+        let (out, _, _) =
+            autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+        let text = std::fs::read_to_string(&out).unwrap();
+        let settings = text
+            .find("crs:Exposure2012")
+            .expect("our settings landed somewhere");
+        let real_root = text.rfind("<rdf:RDF").expect("the real root survives");
+        assert!(
+            settings > real_root,
+            "the settings block was spliced into quoted text ({quoted:?}): {text}"
+        );
+        assert!(
+            text.contains("xmp:Rating=\"4\""),
+            "the user's rating survives ({quoted:?}): {text}"
+        );
+    }
+}
+
+#[test]
+fn an_unaccountable_base_is_named_in_the_note_as_untouched() {
+    let store = TempStore::new("xmp-base-named");
+    let raw = photo(store.root(), "base-named.dng");
+    let sibling = raw.with_extension("xmp");
+    std::fs::write(
+        &sibling,
+        "<rdf:Description rdf:about=\"\" \
+         xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\" \
+         crs:PointColor=\"0\">\n",
+    )
+    .unwrap();
+
+    let (_, note, _) = autoshade::pipeline::write_xmp(
+        &raw,
+        &EditRecipe {
+            exposure_ev: 0.75,
+            ..EditRecipe::default()
+        },
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    let note = note.expect("an unaccountable base is a real loss");
+    assert!(
+        note.contains("base-named.xmp"),
+        "the note names the base sidecar, not only the output: {note}"
+    );
+    assert!(
+        note.contains("untouched"),
+        "the note is honest that the base was not modified: {note}"
+    );
+}
+
+#[test]
 fn an_unmergeable_sidecar_is_regenerated_with_a_loss_note() {
     let store = TempStore::new("xmp-regenerate");
     let raw = photo(store.root(), "regenerate.dng");
