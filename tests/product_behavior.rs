@@ -2104,6 +2104,42 @@ fn a_renamed_radial_carries_nothing_from_the_photographers_mask() {
 }
 
 #[test]
+fn the_export_guard_refuses_a_sibling_library_photo_but_allows_new_names() {
+    let tree = TempTree::new("guard-sibling");
+    let (a, b) = (tree.path().join("TripA"), tree.path().join("TripB"));
+    std::fs::create_dir_all(&a).unwrap();
+    std::fs::create_dir_all(&b).unwrap();
+    let raw = a.join("DSC1.arw");
+    let victim = b.join("DSC2.jpg");
+    std::fs::write(&raw, b"raw").unwrap();
+    std::fs::write(&victim, b"an existing library photo").unwrap();
+
+    assert!(
+        autoshade::pipeline::guard_readonly(&a.join("out.tif"), &raw).is_ok(),
+        "a new name in the photo's own folder is a destination"
+    );
+    assert!(
+        autoshade::pipeline::guard_readonly(&victim, &raw).is_err(),
+        "a sibling folder's existing photo must be refused"
+    );
+    assert!(
+        autoshade::pipeline::guard_readonly(&b.join("brand-new.tif"), &raw).is_ok(),
+        "a new file in that sibling folder loses nothing"
+    );
+    let notes = b.join("notes.txt");
+    std::fs::write(&notes, b"x").unwrap();
+    assert!(
+        autoshade::pipeline::guard_readonly(&notes, &raw).is_ok(),
+        "a non-photo file is not ours to protect"
+    );
+    assert_eq!(
+        std::fs::read(&victim).unwrap(),
+        b"an existing library photo",
+        "the refused photo is left byte-for-byte untouched"
+    );
+}
+
+#[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
     let raw = tree.path().join("baked.png");
