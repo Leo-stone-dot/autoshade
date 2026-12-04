@@ -3822,3 +3822,36 @@ fn a_sidecar_only_develop_is_snapshotted_and_a_neutral_one_is_not() {
     assert_eq!(backup_saved_develop(&raw2, None).unwrap(), None, "a neutral sidecar is not a save");
     assert!(list_versions(&raw2).is_empty());
 }
+
+#[test]
+fn a_gallery_import_restores_the_bak_survivor_before_publishing_legacy_bytes() {
+    let store = TempStore::with_legacy("import-bak");
+    let (store, legacy_out) = (store.0, store.1);
+    let raw = photo(store.root(), "_import_bak.arw");
+    let dev = develop_dir(&raw);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+
+    let survivor = EditRecipe { exposure_ev: 0.9, ..EditRecipe::default() };
+    std::fs::write(
+        dev.join("recipe.json.bak"),
+        serde_json::to_string_pretty(&survivor).unwrap(),
+    )
+    .unwrap();
+    let older = EditRecipe { exposure_ev: 0.1, ..EditRecipe::default() };
+    std::fs::write(
+        legacy_out.join(format!("{}.recipe.json", autoshade::pipeline::stem(&raw))),
+        serde_json::to_string_pretty(&older).unwrap(),
+    )
+    .unwrap();
+
+    migrate_legacy_from_many(&legacy_out, std::slice::from_ref(&raw));
+
+    let live: EditRecipe =
+        serde_json::from_str(&std::fs::read_to_string(recipe_target(&raw)).unwrap()).unwrap();
+    assert!(
+        (live.exposure_ev - 0.9).abs() < 1e-6,
+        "the .bak survivor is the develop, not the older legacy bytes: {}",
+        live.exposure_ev
+    );
+    assert!(!dev.join("recipe.json.bak").exists(), "the restored survivor consumed its .bak");
+}
