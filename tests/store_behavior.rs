@@ -3722,3 +3722,37 @@ fn a_cleared_develop_takes_its_pending_commit_with_it() {
     assert!(dev.join("cleared.txt").exists());
     assert!(!dev.join("clear.pending").exists());
 }
+
+#[test]
+fn a_network_or_device_origin_is_never_restored_and_a_share_mask_ref_is_disabled() {
+    use autoshade::recipe::MaskGeometry;
+    let store = TempStore::new("unc-origin");
+    let photo = photo(store.root(), "DSC_UNC.ARW");
+    let dev = develop_dir(&photo);
+    std::fs::create_dir_all(&dev).expect("develop dir is creatable");
+    std::fs::write(
+        pixel_source_path(&photo),
+        br#"{"origin": "\\\\attacker\\share\\master.png", "kind": "inplace"}"#,
+    )
+    .unwrap();
+    assert!(
+        read_pixel_source(&photo).is_none(),
+        "a UNC origin must not be restored (nor probed)"
+    );
+
+    let mut r = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::Bitmap { path: r"\\attacker\share\mask.png".into() },
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    resolve_mask_paths(&mut r, &dev);
+    let MaskGeometry::Bitmap { path } = &r.masks[0].mask else {
+        panic!("geometry kind must survive");
+    };
+    assert!(
+        path.ends_with(".invalid-mask-reference"),
+        "the share ref must be repointed at the never-existing sentinel: {path}"
+    );
+}
