@@ -1352,6 +1352,85 @@ fn a_failed_revision_keeps_the_reviewed_recipe() {
     assert_eq!(scripted_model_calls(&seq), 5, "the chain stopped at the failed proposal");
 }
 
+#[cfg(unix)]
+#[test]
+fn an_unattended_request_can_never_buy_a_thinking_round() {
+    assert!(
+        !GradeRequest::default().think,
+        "the struct default is the batch default"
+    );
+    assert!(
+        !GradeRequest::with_style(0.3).think,
+        "`batch` builds its request through with_style"
+    );
+    let eval_request = GradeRequest {
+        strength: autoshade::recipe::GradeStrength::calibrated(),
+        ..GradeRequest::default()
+    };
+    assert!(!eval_request.think, "eval must keep measuring the bare proposal");
+    assert_eq!(
+        eval_request.strength.get(),
+        autoshade::recipe::GradeStrength::CALIBRATED
+    );
+
+    // Even with the judge ON, a request that did not ask to think gets ONE
+    // guided round: the ungated cap is 1, so no second proposal is bought.
+    let tree = TempTree::new("produce-recipe-no-think");
+    let photo = refine_photo(&tree);
+    let recipe = |exposure: f32, rationale: &str| {
+        serde_json::json!({
+            "exposure_ev": exposure,
+            "contrast": 10.0,
+            "rationale": rationale,
+        })
+        .to_string()
+    };
+    let accept = || r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let judged = |score: u32| {
+        format!(r#"{{"score":{score},"decision":"revise","critique":"c","hint":"keep going"}}"#)
+    };
+    let (node, harness, seq) = scripted_model(
+        &tree,
+        &[
+            recipe(0.9, "first revision"),
+            accept(),
+            judged(50),
+            recipe(1.2, "second revision"),
+            accept(),
+            judged(60),
+            // Traps: a request that could think would buy another round here.
+            recipe(2.0, "should never be asked"),
+            accept(),
+            judged(99),
+        ],
+    );
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        Some("brighter"),
+        Some(&refine_base()),
+        GradeRequest::default(),
+        true,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert!(
+        (recipe.exposure_ev - 1.2).abs() < 1e-6,
+        "the one guided round is adopted: {recipe:?}"
+    );
+    assert_eq!(
+        scripted_model_calls(&seq),
+        7,
+        "a non-thinking request must not buy a second guided round"
+    );
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
