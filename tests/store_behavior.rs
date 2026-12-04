@@ -2800,6 +2800,62 @@ fn writing_xmp_merges_over_the_lightroom_sidecar_beside_the_raw() {
     assert!(losses.is_empty());
 }
 
+#[test]
+fn a_save_with_own_masks_reports_the_foreign_mask_block_it_replaced() {
+    let store = TempStore::new("write-xmp-mask-intent");
+    let raw = photo(store.root(), "mask-intent.dng");
+    let sibling = raw.with_extension("xmp");
+    let foreign = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+    crs:PointColor="0" crs:HasSettings="True">
+   <crs:MaskGroupBasedCorrections><rdf:Seq>
+    <rdf:li><rdf:Description crs:What="Correction"
+     crs:CorrectionActive="true">
+     <crs:CorrectionMasks><rdf:Seq>
+      <rdf:li crs:What="Mask/Brush"/>
+     </rdf:Seq></crs:CorrectionMasks>
+    </rdf:Description></rdf:li>
+   </rdf:Seq></crs:MaskGroupBasedCorrections>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+"#;
+    std::fs::write(&sibling, foreign).unwrap();
+    let mut recipe = EditRecipe {
+        exposure_ev: 0.75,
+        ..EditRecipe::default()
+    };
+    recipe.masks.push(LocalAdjustment {
+        mask: MaskGeometry::Radial {
+            top: 0.2,
+            left: 0.2,
+            bottom: 0.8,
+            right: 0.8,
+            feather: 0.5,
+            roundness: 0.0,
+            flipped: false,
+            angle: 0.0,
+            midpoint: 50.0,
+            mask_version: 2,
+        },
+        exposure_ev: 0.4,
+        ..LocalAdjustment::default()
+    });
+
+    let (out, note, _) =
+        autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert!(text.contains("Mask/CircularGradient"));
+    assert!(!text.contains("Mask/Brush"));
+    assert!(text.contains("crs:PointColor=\"0\""));
+    let note = note.expect("the replaced block must be disclosed");
+    assert!(note.contains("mask block carries"), "note={note}");
+    assert_eq!(std::fs::read_to_string(&sibling).unwrap(), foreign);
+}
+
 #[cfg(unix)]
 #[test]
 fn a_failed_xmp_publish_leaves_the_previous_projection_intact() {
