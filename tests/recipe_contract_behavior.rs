@@ -1,7 +1,7 @@
 use autoshade::recipe::{
     AdherenceTier, ColourField, CreativeLook, Crop, CurvePoint, DirectionAdherence, EditRecipe,
     GradeStrength, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpSource, RangeMask,
-    StrengthTier,
+    StrengthTier, COORD_ERA, PARAMETRIC_SPLITS,
 };
 
 #[test]
@@ -742,5 +742,154 @@ fn absent_schema_era_reads_as_the_legacy_control_set() {
         serde_json::from_str::<EditRecipe>(legacy).unwrap().schema_era,
         0,
         "a file with no schema_era key predates the R25 keys"
+    );
+}
+
+#[test]
+fn absent_coord_era_reads_as_the_legacy_frame() {
+    let legacy = r#"{"version":2,"contrast":7.0}"#;
+    assert_eq!(
+        serde_json::from_str::<EditRecipe>(legacy).unwrap().coord_era,
+        0,
+        "a file with no coord_era key predates the field: SENSOR frame"
+    );
+    assert_eq!(
+        EditRecipe::default().coord_era,
+        COORD_ERA,
+        "a freshly built recipe is authored in the display frame"
+    );
+    // What we write, we read back unchanged.
+    let json = serde_json::to_string(&EditRecipe::default()).unwrap();
+    assert!(json.contains("\"coord_era\":2"), "{json}");
+    assert_eq!(
+        serde_json::from_str::<EditRecipe>(&json).unwrap().coord_era,
+        COORD_ERA
+    );
+    // A legacy recipe whose only difference from neutral is the missing stamp
+    // is still "no edits".
+    assert!(serde_json::from_str::<EditRecipe>(r#"{"version":2}"#).unwrap().is_noop());
+    // A mask without a "range" key (pre-range recipes) defaults to None.
+    let old_mask = r#"{ "masks": [ { "name": "sky" } ] }"#;
+    assert_eq!(
+        serde_json::from_str::<EditRecipe>(old_mask).unwrap().masks[0].range,
+        None
+    );
+}
+
+#[test]
+fn an_unrotated_recipe_serialises_exactly_as_the_previous_build_wrote_it() {
+    let neutral = serde_json::to_string(&EditRecipe::default()).unwrap();
+    assert!(
+        !neutral.contains("quarter_turns"),
+        "an un-rotated recipe must stay byte-identical: {neutral}"
+    );
+    let turned = serde_json::to_string(&EditRecipe {
+        quarter_turns: 1,
+        ..EditRecipe::default()
+    })
+    .unwrap();
+    assert!(turned.contains("\"quarter_turns\":1"), "{turned}");
+    assert_eq!(
+        serde_json::from_str::<EditRecipe>(&turned).unwrap().quarter_turns,
+        1
+    );
+    assert_eq!(
+        serde_json::from_str::<EditRecipe>(r#"{"version":2}"#)
+            .unwrap()
+            .quarter_turns,
+        0
+    );
+    // A turn is an EDIT, not bookkeeping.
+    assert!(!EditRecipe {
+        quarter_turns: 1,
+        ..EditRecipe::default()
+    }
+    .is_noop());
+}
+
+#[test]
+fn an_untouched_parametric_curve_serialises_as_v1_4_wrote_it() {
+    let neutral = serde_json::to_string(&EditRecipe::default()).unwrap();
+    assert!(!neutral.contains("param_"), "{neutral}");
+    let moved = EditRecipe {
+        param_darks: 30.0,
+        param_midtone_split: 60.0,
+        ..EditRecipe::default()
+    };
+    let json = serde_json::to_string(&moved).unwrap();
+    assert!(json.contains("\"param_darks\":30.0"), "{json}");
+    assert!(json.contains("\"param_midtone_split\":60.0"), "{json}");
+    for at_rest in [
+        "param_shadows",
+        "param_lights",
+        "param_highlights",
+        "param_shadow_split",
+        "param_highlight_split",
+    ] {
+        assert!(!json.contains(at_rest), "{at_rest} was written at rest: {json}");
+    }
+    let back: EditRecipe = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, moved, "the skip is lossless");
+    assert_eq!(
+        back.param_shadow_split, PARAMETRIC_SPLITS[0],
+        "an absent split is Adobe's default, never 0"
+    );
+    assert!(!moved.is_noop());
+    assert!(!EditRecipe {
+        param_shadow_split: 30.0,
+        ..EditRecipe::default()
+    }
+    .is_noop());
+}
+
+#[test]
+fn crossed_parametric_splits_resolve_in_order_where_they_are_used() {
+    let mut recipe = EditRecipe {
+        param_shadow_split: 65.0,
+        param_midtone_split: 22.0,
+        param_highlight_split: 500.0,
+        ..EditRecipe::default()
+    };
+    recipe.clamp();
+    assert_eq!(
+        [
+            recipe.param_shadow_split,
+            recipe.param_midtone_split,
+            recipe.param_highlight_split
+        ],
+        [65.0, 22.0, 90.0],
+        "clamp bands each field and reorders nothing"
+    );
+    assert_eq!(recipe.parametric_splits(), [65.0, 75.0, 90.0]);
+    assert_eq!(
+        EditRecipe::default().parametric_splits(),
+        PARAMETRIC_SPLITS
+    );
+    let nan = EditRecipe {
+        param_midtone_split: f32::NAN,
+        ..EditRecipe::default()
+    };
+    assert_eq!(
+        nan.parametric_splits(),
+        PARAMETRIC_SPLITS,
+        "a non-finite split is its default"
+    );
+    let mut clamped = nan.clone();
+    clamped.clamp();
+    assert_eq!(clamped.param_midtone_split, PARAMETRIC_SPLITS[1]);
+    // The regions alone decide whether the curve exists at all.
+    assert!(EditRecipe {
+        param_highlight_split: 40.0,
+        ..EditRecipe::default()
+    }
+    .parametric_regions()
+    .is_none());
+    assert_eq!(
+        EditRecipe {
+            param_lights: -20.0,
+            ..EditRecipe::default()
+        }
+        .parametric_regions(),
+        Some([0.0, 0.0, -20.0, 0.0])
     );
 }
