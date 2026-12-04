@@ -2,7 +2,8 @@ use autoshade::recipe::{
     AdherenceTier, BrushStroke, ClampSummary, ColourField, CreativeLook, Crop, CurvePoint,
     DirectionAdherence, EditRecipe, MaskComponent,
     GradeStrength, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpCenter, MaskWarpSource,
-    PointColor, RangeMask, StrengthTier, CALIB_ERA, COORD_ERA, PARAMETRIC_SPLITS,
+    MaskRole, PointColor, RangeMask, StrengthTier, CALIB_ERA, COORD_ERA, LR_COMPANION_DEFAULTS,
+    LR_RAW_SHARPENING, PARAMETRIC_SPLITS,
 };
 
 #[test]
@@ -1529,4 +1530,143 @@ fn the_default_recipe_serialises_byte_for_byte_as_its_fixture() {
              If the change is intended, re-bless src/fixtures/default-recipe.json in the same commit."
         );
     }
+}
+
+#[test]
+fn sharpening_renders_lightrooms_raw_forty_and_nothing_on_a_baked_raster() {
+    let mut r = EditRecipe::default();
+    assert_eq!(LR_RAW_SHARPENING, 40.0);
+    assert_eq!(r.capture_sharpening(true), 40.0, "a RAW holding no value renders at Lightroom's 40");
+    assert_eq!(r.capture_sharpening(false), 0.0, "a baked raster renders unsharpened");
+    r.set_resolved("sharpening", 0.0);
+    assert_eq!(r.capture_sharpening(true), 0.0, "a real 0 on a RAW");
+    assert_eq!(r.explicit_zero, vec!["sharpening".to_string()]);
+    r.set_resolved("sharpening", 70.0);
+    assert_eq!((r.capture_sharpening(true), r.capture_sharpening(false)), (70.0, 70.0));
+    assert!(r.explicit_zero.is_empty());
+    r.clear_resolved("sharpening");
+    assert_eq!((r.sharpening, r.capture_sharpening(true)), (0.0, 40.0), "cleared: absent again");
+}
+
+#[test]
+fn a_companion_reads_lightrooms_default_until_a_zero_is_made_explicit() {
+    let mut r = EditRecipe::default();
+    for (name, default) in LR_COMPANION_DEFAULTS {
+        assert_eq!(r.resolved(name), default, "{name}: absent renders at Lightroom's default");
+    }
+    assert_eq!(r.resolved("sharpen_mask"), 0.0, "a non-companion has no default");
+    let bare = serde_json::to_string(&r).unwrap();
+    assert!(!bare.contains("explicit_zero"), "no explicit zero, no key: {bare}");
+    r.set_resolved("sharpen_detail", 0.0);
+    r.set_resolved("nr_detail", 30.0);
+    assert_eq!(r.resolved("sharpen_detail"), 0.0, "a real 0");
+    assert_eq!(r.resolved("nr_detail"), 30.0);
+    assert_eq!(r.explicit_zero, vec!["sharpen_detail".to_string()]);
+    let json = serde_json::to_string(&r).unwrap();
+    let back: EditRecipe = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.resolved("sharpen_detail"), 0.0, "the zero survives recipe.json: {json}");
+    r.set_resolved("sharpen_detail", 10.0);
+    assert!(r.explicit_zero.is_empty());
+    r.clear_resolved("sharpen_detail");
+    assert_eq!(r.resolved("sharpen_detail"), 25.0);
+    let mut hand = EditRecipe {
+        grain_size: 40.0,
+        explicit_zero: ["nr_detail", "grain_size", "not_a_control", "color_nr_smooth", "nr_detail"]
+            .map(String::from)
+            .to_vec(),
+        ..EditRecipe::default()
+    };
+    hand.clamp();
+    assert_eq!(
+        hand.explicit_zero,
+        ["color_nr_smooth", "nr_detail"].map(String::from).to_vec(),
+        "clamp keeps only real companions that are zero, sorted and once each"
+    );
+}
+
+#[test]
+fn a_non_finite_range_drops_the_whole_mask_on_clamp() {
+    let mut recipe = EditRecipe {
+        masks: vec![LocalAdjustment {
+            range: Some(RangeMask::Luminance {
+                lo_outer: 0.0,
+                lo: f32::NAN,
+                hi: 0.8,
+                hi_outer: 1.0,
+            }),
+            exposure_ev: 1.0,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    recipe.clamp();
+    assert!(recipe.masks.is_empty(), "a mask whose range cannot be read is not kept");
+}
+
+#[test]
+fn every_mask_role_has_a_tag_and_round_trips() {
+    let all = [
+        (MaskRole::Custom, "custom", "custom"),
+        (MaskRole::ZoneSky, "sky", "zone_sky"),
+        (MaskRole::ZoneLand, "land", "zone_land"),
+        (MaskRole::Face, "face", "face"),
+        (MaskRole::Eyes, "eyes", "eyes"),
+        (MaskRole::Skin, "skin", "skin"),
+        (MaskRole::Background, "background", "background"),
+    ];
+    let tags: std::collections::HashSet<&str> = all.iter().map(|(r, _, _)| r.tag()).collect();
+    assert_eq!(tags.len(), all.len(), "tags are distinct");
+    for (role, tag, json) in all {
+        assert_eq!(role.tag(), tag);
+        assert_eq!(MaskRole::from_tag(tag), Some(role));
+        assert_eq!(serde_json::to_string(&role).unwrap(), format!("\"{json}\""));
+        let m = LocalAdjustment { role, ..LocalAdjustment::default() };
+        let back: LocalAdjustment =
+            serde_json::from_str(&serde_json::to_string(&m).unwrap()).unwrap();
+        assert_eq!(back.role, role);
+        assert_eq!(role.en_name().is_none(), role == MaskRole::Custom, "{role:?}");
+    }
+    assert_eq!(MaskRole::from_tag("hair"), None);
+    assert!(
+        [MaskRole::Face, MaskRole::Eyes, MaskRole::Skin, MaskRole::Background]
+            .iter()
+            .all(|r| !r.is_zone())
+    );
+}
+
+#[test]
+fn a_reader_that_predates_the_portrait_roles_refuses_one_by_name() {
+    #[derive(Debug, serde::Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    #[allow(dead_code)]
+    enum OldMaskRole {
+        Custom,
+        ZoneSky,
+        ZoneLand,
+    }
+    for role in [MaskRole::Face, MaskRole::Eyes, MaskRole::Skin, MaskRole::Background] {
+        let json = serde_json::to_string(&role).unwrap();
+        let why = serde_json::from_str::<OldMaskRole>(&json).unwrap_err().to_string();
+        assert!(why.contains("unknown variant") && why.contains(role.tag()), "{why}");
+    }
+    for role in [MaskRole::Custom, MaskRole::ZoneSky, MaskRole::ZoneLand] {
+        assert!(serde_json::from_str::<OldMaskRole>(&serde_json::to_string(&role).unwrap()).is_ok());
+    }
+}
+
+#[test]
+fn warmth_is_an_octave_either_side_of_the_as_shot_temperature() {
+    let shot = EditRecipe { as_shot_k: Some(5000.0), ..EditRecipe::default() };
+    assert_eq!(shot.warmth(), 0.0, "no custom white balance reads 0");
+    assert_eq!(shot.kelvin_at_warmth(0.0), 5000.0);
+    assert_eq!(shot.kelvin_at_warmth(100.0), 10000.0);
+    assert_eq!(shot.kelvin_at_warmth(-100.0), 2500.0);
+    for w in [-80.0, -33.0, 0.0, 12.0, 64.0] {
+        let r = EditRecipe { temperature_k: Some(shot.kelvin_at_warmth(w)), ..shot.clone() };
+        assert!((r.warmth() - w).abs() < 1e-3, "{w}: {}", r.warmth());
+    }
+    assert_eq!(EditRecipe::default().kelvin_at_warmth(0.0), 5500.0);
+    let cold = EditRecipe { as_shot_k: Some(3000.0), ..EditRecipe::default() };
+    assert_eq!(cold.kelvin_at_warmth(-100.0), 2000.0);
+    assert_eq!(EditRecipe { temperature_k: Some(40000.0), ..shot }.warmth(), 100.0);
 }
