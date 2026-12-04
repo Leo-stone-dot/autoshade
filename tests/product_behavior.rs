@@ -1581,6 +1581,54 @@ fn a_stated_lens_value_beats_the_base_and_silence_carries_it() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn an_explicit_zero_survives_a_refine_that_cannot_state_it() {
+    let tree = TempTree::new("produce-recipe-explicit-zero");
+    let photo = refine_photo(&tree);
+    let base = EditRecipe {
+        sharpening: 60.0,
+        explicit_zero: vec!["sharpen_detail".to_string()],
+        ..EditRecipe::default()
+    };
+
+    let proposed = EditRecipe {
+        sharpening: 40.0,
+        ..EditRecipe::default()
+    };
+    let proposed_json = serde_json::to_string(&proposed).unwrap();
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) = scripted_model(&tree, &[proposed_json, accept]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(&base),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert!(
+        recipe.explicit_zero.iter().any(|k| k == "sharpen_detail"),
+        "the photographer's explicit zero must survive the refine: {recipe:?}"
+    );
+    assert_eq!(
+        recipe.sharpen_detail, 0.0,
+        "the companion renders at zero, not at Lightroom's 25"
+    );
+    assert_eq!(
+        recipe.sharpening, 40.0,
+        "the response's own amount still stands"
+    );
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
