@@ -584,3 +584,49 @@ fn load_migration_reports_its_two_halves_separately() {
     assert!(!failed.any(), "an inability changes nothing");
     assert!(failed.note().expect("said").contains("gone.png"));
 }
+
+#[test]
+fn an_era_stamp_is_provenance_not_an_edit() {
+    // A recipe saved by an older build carries version 1. It must still read
+    // as "no edits", or every legacy photo opens with a permanent edited badge
+    // and Ctrl+S writes neutral files instead of clearing.
+    let legacy = EditRecipe {
+        version: 1,
+        ..EditRecipe::default()
+    };
+    assert!(legacy.is_noop(), "an era-1 neutral recipe is still neutral");
+    assert!(EditRecipe::default().is_noop());
+    // …while a real edit stays a real edit in either era.
+    let edited = EditRecipe {
+        version: 1,
+        exposure_ev: 0.4,
+        ..EditRecipe::default()
+    };
+    assert!(!edited.is_noop());
+}
+
+#[test]
+fn a_refused_render_source_leaves_the_recipe_untouched() {
+    let tree = support::TempTree::new("render-source-refusal");
+    let _env = store_env(&tree);
+    let raw = scratch_photo(&tree, "funnel");
+    // A recorded-but-unloadable master: the funnel refuses, and the refusal
+    // must leave the recipe exactly as it was — every deliverable caller
+    // aborts on this arm.
+    let gone = tree.path().join("gone-master.png");
+    std::fs::write(&gone, b"png").unwrap();
+    autoshade::store::write_pixel_source(&raw, &gone, false).unwrap();
+    std::fs::remove_file(&gone).unwrap();
+    let washed = washed_curve();
+    let mut recipe = EditRecipe {
+        version: 1,
+        base_curve: washed.clone(),
+        ..EditRecipe::default()
+    };
+
+    let result = autoshade::store::render_source_checked(&raw, &mut recipe);
+
+    assert!(result.is_err(), "a missing master refuses the render source");
+    assert_eq!(recipe.version, 1, "a refusal must not launder the stamp");
+    assert_eq!(recipe.base_curve, washed, "nor touch the curve");
+}
