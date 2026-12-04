@@ -675,6 +675,103 @@ fn a_preclaimed_empty_mask_is_not_treated_as_sidecar_output() {
 }
 
 #[cfg(unix)]
+fn fake_segment_run(
+    tree: &TempTree,
+    name: &str,
+    stdout: &str,
+) -> (
+    autoshade::segment::SegmentOpts,
+    std::path::PathBuf,
+    std::path::PathBuf,
+) {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fixture = tree.path().join(format!("{name}-fixture.png"));
+    image::GrayImage::from_pixel(1, 1, image::Luma([128]))
+        .save(&fixture)
+        .unwrap();
+    let input = tree.path().join(format!("{name}-input.png"));
+    std::fs::write(&input, b"synthetic input").unwrap();
+    let output = tree.path().join(format!("{name}-mask.png"));
+    let stdout_path = tree.path().join(format!("{name}-stdout.txt"));
+    std::fs::write(&stdout_path, stdout).unwrap();
+    let sidecar = tree.path().join(format!("{name}-sidecar"));
+    let body = format!(
+        "#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do\n  if [ \"$prev\" = \"--output\" ]; then out=\"$a\"; fi\n  prev=\"$a\"\ndone\ncp \"$(dirname \"$0\")/{fixture}\" \"$out\"\ncat \"$(dirname \"$0\")/{stdout}\"\nexit 0\n",
+        fixture = fixture.file_name().unwrap().to_string_lossy(),
+        stdout = stdout_path.file_name().unwrap().to_string_lossy(),
+    );
+    std::fs::write(&sidecar, body).unwrap();
+    std::fs::set_permissions(&sidecar, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let opts = autoshade::segment::SegmentOpts {
+        python_bin: sidecar.to_string_lossy().into_owned(),
+        script: sidecar,
+        target: "sky".to_string(),
+        reference_point: None,
+        prompt_points: None,
+    };
+    (opts, input, output)
+}
+
+#[cfg(unix)]
+#[test]
+fn the_backend_label_survives_the_sidecar_line() {
+    let tree = TempTree::new("segment-backend-lines");
+
+    let (opts, input, output) = fake_segment_run(
+        &tree,
+        "primary",
+        "segment.py: subject mask [BiRefNet e2bf8e4460fc] -> m.png\n\
+         segment.py: subject backend deps [ok]\n",
+    );
+    let primary = autoshade::segment::segment_file(&opts, &input, &output).unwrap();
+    assert_eq!(primary.backend, "BiRefNet e2bf8e4460fc");
+    assert_eq!(primary.birefnet_deps, Some(true));
+    assert!(!primary.is_fallback());
+
+    let (opts, input, output) = fake_segment_run(
+        &tree,
+        "fallback",
+        "segment.py: subject mask [U^2-Net (FALLBACK - BiRefNet did not run)] -> m.png\n\
+         segment.py: subject backend deps [missing]\n",
+    );
+    let fallback = autoshade::segment::segment_file(&opts, &input, &output).unwrap();
+    assert!(fallback.is_fallback());
+    assert_eq!(fallback.birefnet_deps, Some(false));
+
+    let (opts, input, output) = fake_segment_run(
+        &tree,
+        "bracketed",
+        "segment.py: sky mask [OneFormer ADE20K Swin-L 4a5bac8e64f8] -> a[1]/m.png\n",
+    );
+    let bracketed = autoshade::segment::segment_file(&opts, &input, &output).unwrap();
+    assert_eq!(bracketed.backend, "OneFormer ADE20K Swin-L 4a5bac8e64f8");
+    assert_eq!(bracketed.birefnet_deps, None);
+
+    let (opts, input, output) = fake_segment_run(
+        &tree,
+        "cr",
+        "loading 10%\rloading 90%\rsegment.py: object mask [SAM 2.1 Hiera-Large 665f8e2ad61c] -> m.png\r",
+    );
+    let after_bar = autoshade::segment::segment_file(&opts, &input, &output).unwrap();
+    assert_eq!(after_bar.backend, "SAM 2.1 Hiera-Large 665f8e2ad61c");
+
+    let (opts, input, output) =
+        fake_segment_run(&tree, "silent", "some library wrote this\n");
+    let silent = autoshade::segment::segment_file(&opts, &input, &output).unwrap();
+    assert!(silent.backend.is_empty());
+    assert_eq!(silent.birefnet_deps, None);
+
+    let (opts, input, output) = fake_segment_run(
+        &tree,
+        "unknown-deps",
+        "segment.py: subject backend deps [perhaps]\n",
+    );
+    let odd = autoshade::segment::segment_file(&opts, &input, &output).unwrap();
+    assert_eq!(odd.birefnet_deps, None);
+}
+
+#[cfg(unix)]
 #[test]
 fn a_multi_class_segmentation_removes_only_its_own_plane_files() {
     let tree = TempTree::new("segment-plane-cleanup");
