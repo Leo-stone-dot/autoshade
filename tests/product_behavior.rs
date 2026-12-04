@@ -2214,6 +2214,137 @@ fn the_projection_member_stages_what_write_xmp_publishes() {
     );
 }
 
+#[cfg(unix)]
+fn refine_with_grade(base: &EditRecipe, calls: &[String], strength: f32, think: bool) -> (EditRecipe, u32) {
+    let tree = TempTree::new("produce-recipe-ladder");
+    let photo = refine_photo(&tree);
+    let (node, harness, seq) = scripted_model(&tree, calls);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        Some("brighter"),
+        Some(base),
+        GradeRequest {
+            strength: autoshade::recipe::GradeStrength::new(strength),
+            think,
+            ..GradeRequest::default()
+        },
+        true,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+    (recipe, scripted_model_calls(&seq))
+}
+
+#[cfg(unix)]
+fn refine_calls() -> (impl Fn(f32, &str) -> String, impl Fn() -> String, impl Fn(u32) -> String) {
+    (
+        |exposure: f32, rationale: &str| {
+            serde_json::json!({
+                "exposure_ev": exposure,
+                "contrast": 10.0,
+                "rationale": rationale,
+            })
+            .to_string()
+        },
+        || r#"{"decision":"accept","reasons":[]}"#.to_string(),
+        |score: u32| {
+            format!(r#"{{"score":{score},"decision":"revise","critique":"c","hint":"keep going"}}"#)
+        },
+    )
+}
+
+#[cfg(unix)]
+#[test]
+fn a_committed_grade_buys_three_rounds_and_an_equal_rejudge_adopts() {
+    let (recipe_of, accept, judged) = refine_calls();
+    let calls = vec![
+        recipe_of(0.9, "first"),
+        accept(),
+        judged(50),
+        recipe_of(1.0, "second"),
+        accept(),
+        // EQUAL re-score: the judge asked for the round and nothing was lost.
+        judged(50),
+        recipe_of(1.1, "third"),
+        accept(),
+        judged(60),
+        recipe_of(1.2, "fourth"),
+        accept(),
+        judged(70),
+        // Trap: a fourth round must not be bought at the committed cap.
+        recipe_of(2.0, "should never be asked"),
+        accept(),
+        judged(99),
+    ];
+    let (recipe, consumed) = refine_with_grade(&refine_base(), &calls, 0.9, false);
+
+    assert!(
+        (recipe.exposure_ev - 1.2).abs() < 1e-6,
+        "an equal re-score adopts and the committed ladder keeps iterating: {recipe:?}"
+    );
+    assert_eq!(
+        consumed, 13,
+        "three rounds of three calls plus the initial three; the fourth round is never bought"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_first_round_is_bought_even_when_the_score_clears_the_target() {
+    let (recipe_of, accept, judged) = refine_calls();
+    let calls = vec![
+        recipe_of(0.9, "first"),
+        accept(),
+        // 85 clears the restrained target (78), but R20's first round is
+        // unconditional: the judge asked for a revision, so it is bought.
+        judged(85),
+        recipe_of(1.0, "second"),
+        accept(),
+        judged(90),
+        // Trap: the restrained cap is one round.
+        recipe_of(2.0, "should never be asked"),
+        accept(),
+        judged(99),
+    ];
+    let (recipe, consumed) = refine_with_grade(&refine_base(), &calls, 0.2, false);
+
+    assert!(
+        (recipe.exposure_ev - 1.0).abs() < 1e-6,
+        "the first round is bought and adopted: {recipe:?}"
+    );
+    assert_eq!(consumed, 7, "one round, then the cap stops the chain");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_restrained_thinking_grade_still_buys_only_one_round() {
+    let (recipe_of, accept, judged) = refine_calls();
+    let calls = vec![
+        recipe_of(0.9, "first"),
+        accept(),
+        judged(50),
+        recipe_of(1.0, "second"),
+        accept(),
+        judged(60),
+        // Trap: the restrained band's cap is one round even when thinking.
+        recipe_of(2.0, "should never be asked"),
+        accept(),
+        judged(99),
+    ];
+    let (recipe, consumed) = refine_with_grade(&refine_base(), &calls, 0.2, true);
+
+    assert!(
+        (recipe.exposure_ev - 1.0).abs() < 1e-6,
+        "one guided round is adopted: {recipe:?}"
+    );
+    assert_eq!(consumed, 7, "the restrained band stops after one round");
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
