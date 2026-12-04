@@ -648,6 +648,34 @@ fn a_segmentation_sidecar_that_exits_zero_without_output_is_a_failure() {
 
 #[cfg(unix)]
 #[test]
+fn a_preclaimed_empty_mask_is_not_treated_as_sidecar_output() {
+    let tree = TempTree::new("segment-preclaimed-empty");
+    let input = tree.path().join("input.png");
+    let output = tree.path().join("mask.png");
+    let sidecar = tree.path().join("fake-segment");
+    std::fs::write(&input, b"synthetic input").unwrap();
+    std::fs::write(&output, b"").unwrap();
+    std::fs::write(&sidecar, b"#!/bin/sh\nexit 0\n").unwrap();
+    std::fs::set_permissions(&sidecar, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let opts = autoshade::segment::SegmentOpts {
+        python_bin: sidecar.to_string_lossy().into_owned(),
+        script: sidecar,
+        target: "sky".to_string(),
+        reference_point: None,
+        prompt_points: None,
+    };
+
+    let error = autoshade::segment::segment_file(&opts, &input, &output).unwrap_err();
+
+    assert!(
+        error.to_string().contains("is empty"),
+        "error={error}"
+    );
+    assert!(!output.exists(), "the failed preclaim must not survive");
+}
+
+#[cfg(unix)]
+#[test]
 fn a_multi_class_segmentation_removes_only_its_own_plane_files() {
     let tree = TempTree::new("segment-plane-cleanup");
     let input = tree.path().join("input.png");
