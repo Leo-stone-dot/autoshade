@@ -1431,6 +1431,156 @@ fn an_unattended_request_can_never_buy_a_thinking_round() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn a_refine_keeps_what_the_model_schema_cannot_express() {
+    let tree = TempTree::new("produce-recipe-carry-over");
+    let photo = refine_photo(&tree);
+
+    // The photographer's edit: an AI-selected sky with recolour gains, a
+    // hand-drawn radial, manual lens corrections and an UNSAVED profile
+    // toggle-off. None of it is in the model's schema.
+    let base = EditRecipe {
+        masks: vec![
+            LocalAdjustment {
+                mask: MaskGeometry::Bitmap {
+                    path: "mask-sky.png".into(),
+                },
+                color_gains: Some([1.2, 1.0, 0.8]),
+                exposure_ev: -0.5,
+                ..LocalAdjustment::default()
+            },
+            LocalAdjustment {
+                mask: MaskGeometry::Radial {
+                    top: 0.2,
+                    left: 0.2,
+                    bottom: 0.8,
+                    right: 0.8,
+                    feather: 0.5,
+                    roundness: 0.0,
+                    flipped: false,
+                    angle: 0.0,
+                    midpoint: 50.0,
+                    mask_version: 2,
+                },
+                ..LocalAdjustment::default()
+            },
+        ],
+        lens_distortion: -8.0,
+        lens_vignette: 30.0,
+        lens_vignette_mid: 40.0,
+        lens_profile: LensProfile {
+            distortion: vec![1.0, 1.001, 1.002],
+            distortion_on: false,
+            ..LensProfile::default()
+        },
+        ..EditRecipe::default()
+    };
+    // What the model can return: a parametric mask, lens fields at default.
+    let proposed = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::Linear {
+                zero_x: 0.5,
+                zero_y: 0.0,
+                full_x: 0.5,
+                full_y: 0.4,
+            },
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    // The model's schema makes the lens trio NULLABLE: null is "no opinion",
+    // a number is the answer. The fixture states no opinion about them.
+    let mut proposed_value = serde_json::to_value(&proposed).unwrap();
+    for key in ["lens_distortion", "lens_vignette", "lens_vignette_mid"] {
+        proposed_value[key] = serde_json::Value::Null;
+    }
+    let proposed_json = proposed_value.to_string();
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) = scripted_model(&tree, &[proposed_json, accept.clone()]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(&base),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert_eq!(recipe.masks.len(), 2, "the bitmap mask must survive Refine");
+    let MaskGeometry::Bitmap { path } = &recipe.masks[0].mask else {
+        panic!("the carried mask must come first, got {:?}", recipe.masks[0].mask)
+    };
+    assert_eq!(path, "mask-sky.png");
+    assert_eq!(
+        recipe.masks[0].color_gains,
+        Some([1.2, 1.0, 0.8]),
+        "the recolour gains ride with the carried mask"
+    );
+    assert_eq!(recipe.lens_distortion, -8.0, "manual lens correction kept");
+    assert_eq!(recipe.lens_vignette, 30.0);
+    assert_eq!(recipe.lens_vignette_mid, 40.0);
+    assert!(
+        matches!(recipe.masks[1].mask, MaskGeometry::Linear { .. }),
+        "the model's own proposal is still there, after the carried one"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_stated_lens_value_beats_the_base_and_silence_carries_it() {
+    let tree = TempTree::new("produce-recipe-lens-opinion");
+    let photo = refine_photo(&tree);
+    let base = EditRecipe {
+        lens_distortion: -8.0,
+        lens_vignette: 30.0,
+        ..EditRecipe::default()
+    };
+
+    // The model STATES distortion (zero it) and says nothing about vignette.
+    let proposed = EditRecipe {
+        exposure_ev: 0.4,
+        ..EditRecipe::default()
+    };
+    let mut proposed_value = serde_json::to_value(&proposed).unwrap();
+    proposed_value["lens_distortion"] = serde_json::json!(0.0);
+    proposed_value["lens_vignette"] = serde_json::Value::Null;
+    let proposed_json = proposed_value.to_string();
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) = scripted_model(&tree, &[proposed_json, accept]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(&base),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert_eq!(
+        recipe.lens_distortion, 0.0,
+        "a stated zero is the model's answer and must not be overwritten by the base"
+    );
+    assert_eq!(
+        recipe.lens_vignette, 30.0,
+        "silence about the vignette carries the photographer's value"
+    );
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
