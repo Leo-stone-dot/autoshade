@@ -223,6 +223,42 @@ fn an_as_shot_pair_keeps_the_fits_evidence_to_the_bit() {
 }
 
 #[test]
+fn no_zone_pair_weight_survives_where_the_target_is_absent() {
+    let (w, h) = (96u32, 64u32);
+    let src = sensor_texture(w, h, 5);
+    let sp = autoshade::fit::pixels_of(&src);
+    let presence: Vec<f32> = (0..w * h).map(|i| f32::from(i % w >= 8)).collect();
+    let model = autoshade::fit::evidence_model_paired(&sp, &sp, Some(&presence), w, h);
+    let zone = vec![1.0f32; sp.len()];
+
+    let scoped = model.scoped(&sp, &zone, &zone);
+
+    let mut absent = 0;
+    for (i, p) in presence.iter().enumerate() {
+        if *p == 0.0 {
+            absent += 1;
+            assert_eq!(
+                scoped.source_membership[i], 0.0,
+                "an absent pixel has no membership"
+            );
+            assert_eq!(scoped.source_weights[i], 0.0, "…and no source weight");
+            assert_eq!(scoped.target_weights[i], 0.0, "…and no target weight");
+            assert_eq!(
+                model.present_weights(&zone)[i],
+                0.0,
+                "the one rule every pair weight passes through says so too"
+            );
+        }
+    }
+    assert!(absent > 0, "premise: the presence raster has absent pixels");
+    let present = presence.iter().position(|p| *p > 0.0).expect("a present pixel");
+    assert!(
+        model.present_weights(&zone)[present] > 0.0,
+        "a present pixel keeps its weight"
+    );
+}
+
+#[test]
 fn a_calibration_with_no_geometry_leaves_the_pair_as_it_was() {
     let mut src = Plate::baked(sensor_texture(300, 200, 7));
     let target = sensor_texture(300, 200, 8);
