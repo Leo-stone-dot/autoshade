@@ -1724,6 +1724,72 @@ fn a_current_refine_base_keeps_the_response_current() {
     assert_eq!(fresh.schema_era, autoshade::recipe::SCHEMA_ERA);
 }
 
+#[cfg(unix)]
+#[test]
+fn every_crs_less_engine_carrier_survives_a_refine() {
+    let tree = TempTree::new("produce-recipe-engine-carriers");
+    let photo = refine_photo(&tree);
+    let base = EditRecipe {
+        retouch: vec![autoshade::retouch::RetouchArea::default()],
+        pixel_layers: vec![autoshade::render::PixelLayer {
+            path: "layer.png".into(),
+            ..Default::default()
+        }],
+        lens_blur: Some(autoshade::render::LensBlur {
+            depth_map: "depth.png".into(),
+            ..Default::default()
+        }),
+        colour_field: Some(autoshade::recipe::ColourField::default()),
+        ..EditRecipe::default()
+    };
+    let proposed = EditRecipe {
+        exposure_ev: 0.4,
+        ..EditRecipe::default()
+    };
+    let proposed_json = serde_json::to_string(&proposed).unwrap();
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) = scripted_model(&tree, &[proposed_json, accept]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(&base),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert_eq!(
+        recipe.retouch.len(),
+        1,
+        "the imported spot removals must survive the refine"
+    );
+    assert_eq!(
+        recipe.pixel_layers.len(),
+        1,
+        "the generative-fill layers must survive the refine"
+    );
+    assert_eq!(
+        recipe.pixel_layers[0].path, "layer.png",
+        "the layer is the same one the photographer placed"
+    );
+    assert_eq!(
+        recipe.lens_blur.as_ref().map(|b| b.depth_map.as_str()),
+        Some("depth.png"),
+        "the AI lens blur must survive the refine"
+    );
+    assert!(
+        recipe.colour_field.is_some(),
+        "the solved colour field must survive the refine"
+    );
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
