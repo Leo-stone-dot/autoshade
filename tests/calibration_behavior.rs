@@ -123,6 +123,57 @@ fn the_calibration_recipe_is_calibration_only() {
 
 #[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
 #[test]
+fn the_composed_fit_preserves_and_solves_on_its_calibration() {
+    let src = image::DynamicImage::ImageRgb8(image::RgbImage::from_fn(96, 64, |x, y| {
+        image::Rgb([
+            (40 + x * 2).min(255) as u8,
+            (30 + y * 3).min(255) as u8,
+            (60 + x + y).min(255) as u8,
+        ])
+    }));
+    let base = calibration_recipe(PhotoCalibration {
+        version: autoshade::recipe::CALIB_ERA,
+        base_curve: vec![[0.0, 0.0], [0.22, 0.26], [0.48, 0.74], [1.0, 1.0]],
+        lens_profile: LensProfile::default(),
+        as_shot_k: Some(5476.0),
+        as_shot_tint: Some(15.2),
+        camera_profile: String::new(),
+        look: None,
+    });
+    let graded = EditRecipe {
+        exposure_ev: 0.3,
+        contrast: 20.0,
+        saturation: 25.0,
+        ..base.clone()
+    };
+    let target = autoshade::render::develop_preview(&src, &graded);
+
+    let rep = autoshade::fit::fit_recipe_from(&src, &target, &base);
+
+    assert_eq!(
+        rep.recipe.base_curve, base.base_curve,
+        "the solve must not touch the calibration curve"
+    );
+    assert_eq!(
+        (rep.recipe.as_shot_k, rep.recipe.as_shot_tint),
+        (Some(5476.0), Some(15.2)),
+        "the as-shot anchors ride through the solve"
+    );
+    assert!(
+        rep.err_after <= rep.err_before * 1.25 + 1.3e-3,
+        "the composed fit broke its own do-no-harm ceiling ({:.4} -> {:.4})",
+        rep.err_before,
+        rep.err_after
+    );
+    assert!(
+        rep.recipe.saturation.abs() < 60.0,
+        "the saturation cap must not burn on the base look: {}",
+        rep.recipe.saturation
+    );
+}
+
+#[ignore = "slow fit workflow: run with scripts/fit_battery.sh"]
+#[test]
 fn a_degenerate_pair_still_carries_the_calibration() {
     let flat = image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(
         32,
