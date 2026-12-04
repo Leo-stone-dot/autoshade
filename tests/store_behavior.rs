@@ -2856,6 +2856,56 @@ fn a_save_with_own_masks_reports_the_foreign_mask_block_it_replaced() {
     assert_eq!(std::fs::read_to_string(&sibling).unwrap(), foreign);
 }
 
+#[test]
+fn the_write_path_hands_back_what_the_projection_could_not_carry() {
+    let store = TempStore::new("write-xmp-mask-losses");
+    let raw = photo(store.root(), "mask-losses.dng");
+    let recipe = EditRecipe {
+        masks: vec![
+            LocalAdjustment {
+                mask: MaskGeometry::Bitmap {
+                    path: "out/sky.png".into(),
+                },
+                name: "sky".into(),
+                exposure_ev: -0.5,
+                ..LocalAdjustment::default()
+            },
+            LocalAdjustment {
+                name: "grad".into(),
+                exposure_ev: 0.4,
+                ..LocalAdjustment::default()
+            },
+        ],
+        ..EditRecipe::default()
+    };
+
+    let (out, _, losses) =
+        autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+
+    assert_eq!(
+        losses,
+        vec![
+            autoshade::xmp::MaskLoss {
+                name: "sky".into(),
+                reason: autoshade::xmp::MaskLossReason::Bitmap,
+            },
+            autoshade::xmp::MaskLoss {
+                name: "sky".into(),
+                reason: autoshade::xmp::MaskLossReason::RasterNotEmbedded,
+            },
+        ]
+    );
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert_eq!(text.matches("crs:What=\"Correction\"").count(), 1);
+    let clean = EditRecipe {
+        masks: vec![recipe.masks[1].clone()],
+        ..EditRecipe::default()
+    };
+    let (_, _, none) =
+        autoshade::pipeline::write_xmp(&raw, &clean, autoshade::diag::silent()).unwrap();
+    assert!(none.is_empty(), "an exportable develop loses nothing: {none:?}");
+}
+
 #[cfg(unix)]
 #[test]
 fn a_failed_xmp_publish_leaves_the_previous_projection_intact() {
