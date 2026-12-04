@@ -1989,6 +1989,120 @@ fn a_stated_nullable_control_beats_the_photographers_value() {
     }
 }
 
+#[cfg(unix)]
+fn radial(angle: f32, top: f32, midpoint: f32, mask_version: u32) -> MaskGeometry {
+    MaskGeometry::Radial {
+        top,
+        left: 0.2,
+        bottom: 0.8,
+        right: 0.8,
+        feather: 0.5,
+        roundness: 0.0,
+        flipped: false,
+        angle,
+        midpoint,
+        mask_version,
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_refine_takes_the_models_radial_rotation() {
+    let base = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject".into(),
+            mask: radial(15.0, 0.2, 50.0, 2),
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let proposed = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject".into(),
+            mask: radial(-40.0, 0.35, 50.0, 2),
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let recipe = refine_with_scripted_response(&base, serde_json::to_value(&proposed).unwrap());
+
+    assert_eq!(recipe.masks.len(), 1, "a rotated ellipse is not a carried duplicate");
+    let MaskGeometry::Radial { angle, top, .. } = recipe.masks[0].mask else {
+        panic!("expected a radial, got {:?}", recipe.masks[0].mask)
+    };
+    assert_eq!(
+        (angle, top),
+        (-40.0, 0.35),
+        "the rotation and the re-drawn box are the model's answer"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_refine_keeps_the_photographers_radial_midpoint() {
+    let base = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject".into(),
+            mask: radial(15.0, 0.2, 30.0, 3),
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let proposed = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject".into(),
+            mask: radial(-40.0, 0.2, 50.0, 2),
+            exposure_ev: 0.3,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let recipe = refine_with_scripted_response(&base, serde_json::to_value(&proposed).unwrap());
+
+    let MaskGeometry::Radial {
+        midpoint,
+        mask_version,
+        angle,
+        top,
+        ..
+    } = recipe.masks[0].mask
+    else {
+        panic!("expected a radial, got {:?}", recipe.masks[0].mask)
+    };
+    assert_eq!(midpoint, 30.0, "the photographer's Midpoint must survive a Refine");
+    assert_eq!(mask_version, 3, "…and so must Lightroom's own geometry version");
+    assert_eq!(angle, -40.0, "but the model's rotation is still its answer");
+    assert_eq!(top, 0.2, "and nothing else in the geometry moved");
+    assert_eq!(recipe.masks[0].exposure_ev, 0.3, "nor anything else in the adjustment");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_renamed_radial_carries_nothing_from_the_photographers_mask() {
+    let base = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject".into(),
+            mask: radial(15.0, 0.2, 30.0, 3),
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let proposed = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject 2".into(),
+            mask: radial(-40.0, 0.2, 50.0, 2),
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let recipe = refine_with_scripted_response(&base, serde_json::to_value(&proposed).unwrap());
+
+    let MaskGeometry::Radial { midpoint, .. } = recipe.masks[0].mask else {
+        panic!("expected a radial, got {:?}", recipe.masks[0].mask)
+    };
+    assert_eq!(midpoint, 50.0, "an unmatched name carries nothing");
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
