@@ -1181,6 +1181,49 @@ fn an_oversized_variant_strip_is_unresolved_and_left_untouched() {
 }
 
 #[test]
+fn an_oversized_store_projection_is_disclosed_before_the_open_path_parses_it() {
+    let store = TempStore::new("snapshot-oversized-xmp");
+    let raw = photo(store.root(), "oversized-xmp.dng");
+    std::fs::create_dir_all(develop_dir(&raw)).expect("develop directory is creatable");
+    std::fs::write(xmp_target(&raw), vec![b'x'; MAX_STORE_JSON as usize + 1])
+        .expect("oversized store projection is writable");
+
+    let snapshot = read_develop_snapshot(&raw).expect("the open path returns a disclosed snapshot");
+    assert!(
+        snapshot.store_xmp.is_none(),
+        "an oversized store projection must not reach the parser"
+    );
+    let error = snapshot
+        .recipe_err
+        .expect("the open path must disclose the refused projection");
+    assert!(error.contains("limit"), "error={error}");
+}
+
+#[test]
+fn an_oversized_pixel_source_is_not_adopted() {
+    let store = TempStore::new("pixels-oversized-read");
+    let raw = photo(store.root(), "oversized-pixels.dng");
+    std::fs::create_dir_all(develop_dir(&raw)).expect("develop directory is creatable");
+    let master = develop_dir(&raw).join("master.png");
+    std::fs::write(&master, b"synthetic master").expect("synthetic master is writable");
+    write_pixel_source(&raw, &master, false).expect("pixel source record is writable");
+
+    let mut bytes = std::fs::read(pixel_source_path(&raw)).expect("pixel source record is readable");
+    bytes.resize(MAX_STORE_JSON as usize + 1, b' ');
+    std::fs::write(pixel_source_path(&raw), &bytes).expect("oversized pixel source is writable");
+
+    assert!(
+        read_pixel_source(&raw).is_none(),
+        "an oversized pixel source must not be adopted"
+    );
+    assert_eq!(
+        std::fs::read(pixel_source_path(&raw)).expect("the oversized record remains readable"),
+        bytes,
+        "the refused pixel source must be left byte-for-byte untouched"
+    );
+}
+
+#[test]
 fn a_commit_that_fails_after_its_commit_point_recovers_on_the_next_touch() {
     let store = TempStore::new("commit-recovery-after-point");
     let raw = photo(store.root(), "recover-commit.dng");
