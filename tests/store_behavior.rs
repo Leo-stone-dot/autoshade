@@ -1152,6 +1152,35 @@ fn an_oversized_saved_recipe_is_refused_before_the_open_path_parses_it() {
 }
 
 #[test]
+fn an_oversized_variant_strip_is_unresolved_and_left_untouched() {
+    let store = TempStore::new("variants-oversized-read");
+    let raw = photo(store.root(), "oversized-variants.dng");
+    std::fs::create_dir_all(develop_dir(&raw)).expect("develop directory is creatable");
+    let record = VariantsRecord {
+        v: 1,
+        active_kind: "edited".to_string(),
+        active_pos: 0,
+        others: Vec::new(),
+        active_id: None,
+        active_name: None,
+        extra: Default::default(),
+    };
+    let mut bytes = serde_json::to_vec(&record).expect("the synthetic variant strip serializes");
+    bytes.resize(MAX_STORE_JSON as usize + 1, b' ');
+    std::fs::write(variants_path(&raw), &bytes).expect("oversized variant strip is writable");
+
+    assert!(
+        matches!(read_variants_checked(&raw), VariantsRead::Unresolved),
+        "an oversized variant strip must not be restored"
+    );
+    assert_eq!(
+        std::fs::read(variants_path(&raw)).expect("the oversized strip remains readable"),
+        bytes,
+        "the refused strip must be left byte-for-byte untouched"
+    );
+}
+
+#[test]
 fn a_commit_that_fails_after_its_commit_point_recovers_on_the_next_touch() {
     let store = TempStore::new("commit-recovery-after-point");
     let raw = photo(store.root(), "recover-commit.dng");
