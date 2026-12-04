@@ -1939,6 +1939,27 @@ fn a_malformed_multi_class_manifest_is_refused_as_a_whole() {
     assert!(error.to_string().contains("invalid plane"), "error={error}");
 }
 
+#[cfg(any(unix, windows))]
+#[test]
+fn a_linked_manifest_plane_is_refused() {
+    let tree = TempTree::new("semantic-linked-plane");
+    let target = tree.path().join("class-2.png");
+    image::GrayImage::from_pixel(2, 2, image::Luma([255]))
+        .save(&target)
+        .unwrap();
+    let link = tree.path().join("linked.png");
+    #[cfg(unix)]
+    let linked = std::os::unix::fs::symlink(&target, &link).is_ok();
+    #[cfg(windows)]
+    let linked = std::os::windows::fs::symlink_file(&target, &link).is_ok();
+    assert!(linked, "the platform must create the symlink fixture");
+    let manifest = r#"{"version":1,"width":2,"height":2,"planes":[{"class_id":2,"label":"sky","mean_confidence":0.9,"share":0.5,"path":"linked.png"}]}"#;
+
+    let error = autoshade::segment::parse_multi_manifest(manifest, tree.path()).unwrap_err();
+
+    assert!(error.to_string().contains("not a regular file"), "error={error}");
+}
+
 #[test]
 fn a_multi_class_manifest_sorts_planes_by_class_id() {
     let tree = TempTree::new("semantic-sort");
