@@ -1409,7 +1409,7 @@ fn an_unattended_request_can_never_buy_a_thinking_round() {
 
     let (recipe, _, _) = autoshade::pipeline::produce_recipe(
         &photo,
-        None,
+        Some(photo.as_path()),
         &config,
         false,
         Some("brighter"),
@@ -2667,6 +2667,62 @@ fn the_adjust_envelope_carries_the_edit_and_the_request() {
         instruction.contains("byte-exact"),
         "an existing mask is edited by name, not duplicated"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn every_legacy_only_feature_stays_on_the_in_process_chain() {
+    let proposed = EditRecipe {
+        exposure_ev: 0.4,
+        ..EditRecipe::default()
+    };
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+
+    // Each legacy-only shape must reach the pi model (the in-process chain),
+    // never the deferred harness: the scripted model records every request it
+    // answers, so a request file is the evidence.
+    let shapes = [
+        ("saved pixels", None, None, false),
+        ("direction", Some("warmer"), None, false),
+        ("refine", None, Some(EditRecipe::default()), false),
+        ("--deep", None, None, true),
+    ];
+    for (label, guidance, base, think) in shapes {
+        let tree = TempTree::new("legacy-only");
+        let photo = refine_photo(&tree);
+        let (node, harness, seq) = scripted_model(
+            &tree,
+            &[serde_json::to_string(&proposed).unwrap(), accept.clone()],
+        );
+        let _env = scripted_model_env(&tree, &node, &harness, &seq);
+        let config = Config::load();
+        let pixels = if label == "saved pixels" { Some(photo.as_path()) } else { None };
+        let request = GradeRequest {
+            think,
+            guide: if guidance.is_some() {
+                autoshade::pipeline::Guide::Direction
+            } else {
+                autoshade::pipeline::Guide::Library
+            },
+            ..GradeRequest::default()
+        };
+        let result = autoshade::pipeline::produce_recipe(
+            &photo,
+            pixels,
+            &config,
+            false,
+            guidance,
+            base.as_ref(),
+            request,
+            false,
+            autoshade::diag::silent(),
+        );
+        assert!(result.is_ok(), "{label}: {result:?}");
+        assert!(
+            seq.join("request-1.json").exists(),
+            "{label} must go to the in-process pi chain, not the deferred harness"
+        );
+    }
 }
 
 #[test]

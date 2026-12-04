@@ -64,3 +64,22 @@ fn adherence_note_rides_only_with_a_direction() {
         Some("brief")
     );
 }
+
+#[test]
+fn a_region_is_phrased_the_same_way_on_every_surface() {
+    let text = autoshade::pipeline::region_guidance(0.125, 0.25, 0.75, 0.875, "warmer");
+
+    assert!(
+        text.starts_with(
+            "The user SELECTED a target region (normalized 0..1 frame coords): left=0.125 top=0.250 right=0.750 bottom=0.875."
+        ),
+        "{text}"
+    );
+    assert!(text.contains("emit a mask covering it"), "{text}");
+    assert!(text.ends_with("Direction: warmer"), "{text}");
+    // An empty direction falls back to the neutral instruction.
+    assert!(
+        autoshade::pipeline::region_guidance(0.0, 0.0, 1.0, 1.0, "  ")
+            .ends_with("Direction: make a tasteful local improvement")
+    );
+}
