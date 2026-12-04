@@ -1885,6 +1885,110 @@ fn every_engine_only_carried_control_survives_a_refine() {
     }
 }
 
+#[cfg(unix)]
+fn nullable_probe_base() -> (Vec<&'static str>, EditRecipe, serde_json::Value) {
+    use autoshade::advisor::catalogue::{global_control, nullable_controls, Shape};
+
+    let nullable = nullable_controls();
+    assert!(
+        nullable.len() >= 28,
+        "premise: the unlocking happened: {nullable:?}"
+    );
+    let neutral = EditRecipe::default();
+    let mut json = serde_json::to_value(&neutral).expect("recipe serialises");
+    for name in &nullable {
+        let shape = global_control(name).map(|c| c.shape).expect("a registry row");
+        json[*name] = match shape {
+            Shape::NullableBool => serde_json::json!(true),
+            _ => serde_json::json!(3.0),
+        };
+    }
+    let mut base: EditRecipe = serde_json::from_value(json).expect("the probes are in range");
+    base.clamp();
+    let neutral_value = serde_json::to_value(&neutral).unwrap();
+    (nullable, base, neutral_value)
+}
+
+#[cfg(unix)]
+fn refine_with_scripted_response(base: &EditRecipe, proposed: serde_json::Value) -> EditRecipe {
+    let tree = TempTree::new("produce-recipe-nullable");
+    let photo = refine_photo(&tree);
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) = scripted_model(&tree, &[proposed.to_string(), accept]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+    autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(base),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap()
+    .0
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unstated_nullable_control_keeps_the_photographers_value() {
+    let (nullable, base, _neutral) = nullable_probe_base();
+    let base_value = serde_json::to_value(&base).unwrap();
+
+    // The response answers NULL on every nullable control: no opinion.
+    let mut silent = serde_json::to_value(EditRecipe {
+        exposure_ev: 0.4,
+        ..EditRecipe::default()
+    })
+    .unwrap();
+    for name in &nullable {
+        silent[*name] = serde_json::Value::Null;
+    }
+    let recipe = refine_with_scripted_response(&base, silent);
+    let refined = serde_json::to_value(&recipe).unwrap();
+
+    for name in &nullable {
+        assert_eq!(
+            refined.get(*name),
+            base_value.get(*name),
+            "{name}: a null answer lost the photographer's value"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_stated_nullable_control_beats_the_photographers_value() {
+    use autoshade::advisor::catalogue::{global_control, Shape};
+
+    let (nullable, base, _neutral) = nullable_probe_base();
+    // The response states every nullable control at its neutral value: a real
+    // bool for the switches (null there means "no opinion"), 0 for numbers.
+    let mut spoken = serde_json::to_value(EditRecipe::default()).unwrap();
+    for name in &nullable {
+        let shape = global_control(name).map(|c| c.shape).expect("a registry row");
+        spoken[*name] = match shape {
+            Shape::NullableBool => serde_json::json!(false),
+            _ => serde_json::json!(0.0),
+        };
+    }
+    let recipe = refine_with_scripted_response(&base, spoken.clone());
+    let refined = serde_json::to_value(&recipe).unwrap();
+    let spoken_recipe: EditRecipe = serde_json::from_value(spoken).unwrap();
+    let expected = serde_json::to_value(&spoken_recipe).unwrap();
+
+    for name in &nullable {
+        assert_eq!(
+            refined.get(*name),
+            expected.get(*name),
+            "{name}: a stated value was overwritten by the base"
+        );
+    }
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
