@@ -140,3 +140,172 @@ fn an_unavailable_field_reads_the_unpaired_share_as_unmeasured() {
     assert!(has_note(&failed, keys::FIT_ATMOSPHERE_REFERENCE_UNMEASURED));
     assert!(has_note(&failed, keys::FIT_CORRESPONDENCE_UNAVAILABLE));
 }
+
+/// Four flat colour bands: the base landscape the cast fixtures share.
+fn synth() -> DynamicImage {
+    let (w, h) = (192u32, 128u32);
+    let mut img = RgbImage::new(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let l = x as f32 / (w - 1) as f32;
+            let p = match y * 4 / h {
+                0 => [l, l, l],
+                1 => [l, l * 0.6, l * 0.2],
+                2 => [l * 0.2, l * 0.7, l],
+                _ => [l * 0.3, l, l * 0.4],
+            };
+            img.put_pixel(x, y, image::Rgb(p.map(|c| (c * 255.0).round() as u8)));
+        }
+    }
+    DynamicImage::ImageRgb8(img)
+}
+
+/// A blue sky over a warm ground ramp. `warm` red-lifts the ground, which is
+/// the demand the channel CDF answers with a global cast.
+fn coast(warm: bool) -> DynamicImage {
+    let (w, h) = (192u32, 128u32);
+    let mut img = RgbImage::new(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let p = if y < 64 {
+                let level = 0.22 + 0.68 * y as f32 / 63.0;
+                if warm {
+                    [0.62 * level, 0.78 * level, 1.00 * level]
+                } else {
+                    [0.74 * level, 0.85 * level, 1.00 * level]
+                }
+            } else {
+                let level = 0.15 + 0.70 * x as f32 / (w - 1) as f32;
+                if warm {
+                    [(0.85 * level + 0.12).min(1.0), 0.52 * level, 0.30 * level]
+                } else {
+                    [0.85 * level, 0.52 * level, 0.30 * level]
+                }
+            };
+            img.put_pixel(
+                x,
+                y,
+                image::Rgb(p.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8)),
+            );
+        }
+    }
+    DynamicImage::ImageRgb8(img)
+}
+
+/// The same coast whose sky carries a 50-degree hue fan across luminance.
+fn two_temperature_coast() -> DynamicImage {
+    let (w, h) = (192u32, 128u32);
+    let mut img = RgbImage::new(w, h);
+    for y in 0..h {
+        for x in 0..w {
+            let p = if y < 64 {
+                let level = 0.22 + 0.68 * y as f32 / 63.0;
+                let green = 0.9584 - 0.2167 * (y as f32 / 63.0);
+                [0.74 * level, green * level, 1.00 * level]
+            } else {
+                let level = 0.15 + 0.70 * x as f32 / (w - 1) as f32;
+                [0.85 * level, 0.52 * level, 0.30 * level]
+            };
+            img.put_pixel(
+                x,
+                y,
+                image::Rgb(p.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8)),
+            );
+        }
+    }
+    DynamicImage::ImageRgb8(img)
+}
+
+/// A clean landscape and its hazed rendition, made by developing `synth()`
+/// with a known recipe.
+fn haze_pair() -> (DynamicImage, DynamicImage) {
+    use autoshade::recipe::{CurvePoint, EditRecipe};
+    let clean = synth();
+    let mut haze = EditRecipe {
+        exposure_ev: -0.3,
+        contrast: -45.0,
+        blacks: 40.0,
+        saturation: -40.0,
+        blue_curve: vec![
+            CurvePoint { input: 0, output: 25 },
+            CurvePoint { input: 128, output: 132 },
+            CurvePoint { input: 255, output: 255 },
+        ],
+        ..EditRecipe::default()
+    };
+    haze.clamp();
+    let base = autoshade::render::develop_preview(&clean, &haze);
+    (base, clean)
+}
+
+fn note_arg(report: &autoshade::fit::FitReport, key: autoshade::text::Key, arg: &str) -> Option<f32> {
+    report
+        .notes
+        .iter()
+        .find(|n| n.key == key)
+        .and_then(|n| n.args.iter().find(|(k, _)| *k == arg))
+        .and_then(|(_, v)| v.parse::<f32>().ok())
+}
+
+#[test]
+#[ignore = "slow: three real reverse solves, about 10 s; run with -- --ignored"]
+fn a_projected_cast_is_never_also_disclosed_as_an_admitted_one() {
+    use autoshade::rationale::keys;
+    for (name, src, tgt) in [
+        ("projected", coast(false), coast(true)),
+        ("refused", coast(false), two_temperature_coast()),
+        ("admitted", haze_pair().0, haze_pair().1),
+    ] {
+        let rep = fit_recipe(&src, &tgt);
+        let has = |key: autoshade::text::Key| rep.notes.iter().any(|n| n.key == key);
+        assert!(
+            !(has(keys::FIT_NOTE_CAST_PROJECTED) && has(keys::FIT_NOTE_CAST_ADMITTED)),
+            "{name}: one cast, two accounts of itself: {}",
+            rep.recipe.rationale
+        );
+        assert!(
+            !(has(keys::FIT_NOTE_CAST_PROJECTED) && has(keys::FIT_NOTE_CAST_HUE_FANNED)),
+            "{name}: projected and refused at once: {}",
+            rep.recipe.rationale
+        );
+        assert_eq!(
+            has(keys::FIT_NOTE_CAST_PROJECTED),
+            has(keys::FIT_NOTE_CAST_PROJECTED_FAN) || has(keys::FIT_NOTE_CAST_PROJECTED_FAN_NA),
+            "{name}: the projection's fan clause went missing: {}",
+            rep.recipe.rationale
+        );
+        assert!(
+            !(has(keys::FIT_NOTE_CAST_PROJECTED) && has(keys::FIT_NOTE_CAST_ADMITTED_BY_STRENGTH)),
+            "{name}: a projected cast also claimed admission by strength: {}",
+            rep.recipe.rationale
+        );
+        if has(keys::FIT_NOTE_CAST_PROJECTED) {
+            assert!(
+                has(keys::FIT_NOTE_CAST_ADMITTED_FOREIGN)
+                    || has(keys::FIT_NOTE_CAST_ADMITTED_FOREIGN_NA),
+                "{name}: the projection dropped the foreign-hue clause: {}",
+                rep.recipe.rationale
+            );
+            assert!(
+                !has(keys::FIT_NOTE_CAST_ADMITTED),
+                "{name}: the admission head must still be absent: {}",
+                rep.recipe.rationale
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "slow: one real reverse solve, about 4 s; run with -- --ignored"]
+fn a_projected_cast_quotes_the_strength_budgets_bound() {
+    use autoshade::fit::FitBudget;
+    use autoshade::rationale::keys;
+    let rep = fit_recipe(&coast(false), &coast(true));
+    let bound = note_arg(&rep, keys::FIT_NOTE_CAST_PROJECTED, "bound")
+        .unwrap_or_else(|| panic!("premise broken: no projection here: {}", rep.recipe.rationale));
+    assert_eq!(
+        bound,
+        FitBudget::for_strength(GradeStrength::default()).cast_ratio,
+        "the projection must quote the bound the strength budget set"
+    );
+}
