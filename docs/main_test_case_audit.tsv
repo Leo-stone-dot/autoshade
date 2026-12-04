@@ -1844,7 +1844,7 @@ src/segment.rs	1733	a_successful_run_hands_the_backend_label_back	6	explicit-or-
 src/segment.rs	1820	a_foreign_file_at_the_marker_name_is_not_read_as_provenance	6	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/segment.rs	1847	a_fallback_alpha_is_renewed_only_when_this_machine_gained_the_backend	10	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/segment.rs	1894	an_unmarked_cached_alpha_is_kept_when_this_machine_cannot_replace_it	1	explicit-or-feature	blocked		Blocked on a public cache-generation seam: the process-wide birefnet probe memo is unkeyed, so a public unmarked-alpha scenario changes behavior with test order. The marked cache-reuse test covers the observable reuse, but not the unmarked premise.
-src/segment.rs	1921	a_garbage_mask_from_the_sidecar_is_refused	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
+src/segment.rs	1921	a_garbage_mask_from_the_sidecar_is_refused	1	explicit-or-feature	rewritten	tests/product_behavior.rs::a_garbage_mask_from_the_sidecar_is_refused_and_removed	Public segment_file with a fake sidecar that writes non-PNG bytes: the call must fail with an undecodable-mask error and remove the garbage. Dropping the decode check adopts it and fails the case.
 src/segment.rs	1995	subtype_zero_prompt_is_reference_then_every_ordered_dab_only	1	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/segment.rs	2022	subtype_and_empty_dab_gates_preserve_every_legacy_prompt_path	4	explicit-or-feature	open		Awaiting assertion-by-assertion review.
 src/segment.rs	2088	malformed_or_excessive_gesture_points_are_named_and_leave_the_mask_inert	11	explicit-or-feature	open		Awaiting assertion-by-assertion review.

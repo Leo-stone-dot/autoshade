@@ -675,6 +675,37 @@ fn a_preclaimed_empty_mask_is_not_treated_as_sidecar_output() {
 }
 
 #[cfg(unix)]
+#[test]
+fn a_garbage_mask_from_the_sidecar_is_refused_and_removed() {
+    let tree = TempTree::new("segment-garbage-mask");
+    let input = tree.path().join("input.png");
+    let output = tree.path().join("mask.png");
+    let sidecar = tree.path().join("fake-segment");
+    std::fs::write(&input, b"synthetic input").unwrap();
+    std::fs::write(
+        &sidecar,
+        "#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do\n  if [ \"$prev\" = \"--output\" ]; then out=\"$a\"; fi\n  prev=\"$a\"\ndone\nprintf 'not a png' > \"$out\"\nexit 0\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&sidecar, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let opts = autoshade::segment::SegmentOpts {
+        python_bin: sidecar.to_string_lossy().into_owned(),
+        script: sidecar,
+        target: "sky".to_string(),
+        reference_point: None,
+        prompt_points: None,
+    };
+
+    let error = autoshade::segment::segment_file(&opts, &input, &output).unwrap_err();
+
+    assert!(
+        error.to_string().contains("undecodable mask"),
+        "error={error}"
+    );
+    assert!(!output.exists(), "the refused garbage must not persist");
+}
+
+#[cfg(unix)]
 fn fake_segment_run(
     tree: &TempTree,
     name: &str,
