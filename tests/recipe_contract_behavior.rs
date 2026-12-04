@@ -1,8 +1,8 @@
 use autoshade::recipe::{
     AdherenceTier, BrushStroke, ClampSummary, ColourField, CreativeLook, Crop, CurvePoint,
-    DirectionAdherence, EditRecipe,
-    GradeStrength, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpSource, PointColor,
-    RangeMask, StrengthTier, COORD_ERA, PARAMETRIC_SPLITS,
+    DirectionAdherence, EditRecipe, MaskComponent,
+    GradeStrength, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpCenter, MaskWarpSource,
+    PointColor, RangeMask, StrengthTier, CALIB_ERA, COORD_ERA, PARAMETRIC_SPLITS,
 };
 
 #[test]
@@ -1131,4 +1131,402 @@ fn absorb_folds_every_count_and_describe_names_only_real_losses() {
         "zero categories stay out of the line"
     );
     assert!(ClampSummary::default().is_empty());
+}
+
+#[test]
+fn a_colour_field_whose_shape_overflows_neither_renders_nor_survives_clamp() {
+    let wrapped = ColourField {
+        x: usize::MAX / 2 + 1,
+        y: 2,
+        b: 1,
+        grid: Vec::new(),
+        amount: 1.0,
+        enabled: true,
+    };
+    assert!(!wrapped.grid_fits_shape(), "an overflowing shape fits no grid");
+    assert!(!wrapped.renderable(), "so it is not renderable");
+    let mut r = EditRecipe { colour_field: Some(wrapped.clone()), ..EditRecipe::default() };
+    r.clamp();
+    assert!(r.colour_field.is_none(), "an overflowing field must not survive clamp");
+
+    let sound = ColourField {
+        x: 2,
+        y: 2,
+        b: 2,
+        grid: vec![[0.1, 0.0, 0.05, -0.02, 0.0]; 8],
+        amount: 0.9,
+        enabled: true,
+    };
+    let mut r = EditRecipe { colour_field: Some(sound.clone()), ..EditRecipe::default() };
+    assert_eq!(r.clamp(), ClampSummary::default(), "a sound field costs nothing");
+    assert_eq!(r.colour_field.as_ref(), Some(&sound), "and rides through untouched");
+    for parked in [
+        ColourField { enabled: false, ..sound.clone() },
+        ColourField { amount: 0.0, ..sound.clone() },
+    ] {
+        let mut r = EditRecipe { colour_field: Some(parked.clone()), ..EditRecipe::default() };
+        r.clamp();
+        assert_eq!(r.colour_field.as_ref(), Some(&parked), "a parked field keeps its shape");
+    }
+    let mut poisoned = sound.grid.clone();
+    poisoned[3][2] = f32::NAN;
+    for broken in [
+        wrapped,
+        ColourField { grid: vec![[0.0; 5]; 7], ..sound.clone() },
+        ColourField { x: 0, ..sound.clone() },
+        ColourField { grid: poisoned, ..sound.clone() },
+    ] {
+        let mut r = EditRecipe { colour_field: Some(broken.clone()), ..EditRecipe::default() };
+        r.clamp();
+        assert!(r.colour_field.is_none(), "{broken:?} must not survive clamp");
+    }
+    for (amount, want) in [(f32::NAN, 0.0), (7.0, 1.0), (-2.0, 0.0), (0.4, 0.4)] {
+        let mut r = EditRecipe {
+            colour_field: Some(ColourField { amount, ..sound.clone() }),
+            ..EditRecipe::default()
+        };
+        r.clamp();
+        assert_eq!(
+            r.colour_field.as_ref().map(|f| f.amount),
+            Some(want),
+            "amount {amount} is held to the slider"
+        );
+    }
+}
+
+#[test]
+fn a_mask_warp_source_covers_every_variant_and_a_legacy_recipe_reads_as_unwarped() {
+    let mut seen = MaskWarpSource::ALL.to_vec();
+    seen.sort_by_key(|s| format!("{s:?}"));
+    seen.dedup();
+    assert_eq!(seen.len(), MaskWarpSource::ALL.len(), "ALL repeats a variant");
+    for s in MaskWarpSource::ALL {
+        assert!(!s.en().is_empty(), "{s:?} has no prose");
+    }
+    assert_eq!(MaskWarpSource::default(), MaskWarpSource::Absent);
+    let legacy: EditRecipe = serde_json::from_str(r#"{"exposure_ev":0.5}"#).unwrap();
+    assert!(legacy.lens_profile.mask_warp.is_empty());
+    assert_eq!(legacy.lens_profile.mask_warp_src, MaskWarpSource::Absent);
+    assert_eq!(legacy.lens_profile.mask_warp_center, None);
+}
+
+#[test]
+fn a_reader_that_predates_the_warp_frame_refuses_the_recipe_instead_of_dropping_it() {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    #[allow(dead_code)]
+    struct PreR29LensProfile {
+        #[serde(default)]
+        vignette: Vec<f32>,
+        #[serde(default)]
+        distortion: Vec<f32>,
+        #[serde(default)]
+        ca_r: Vec<f32>,
+        #[serde(default)]
+        ca_b: Vec<f32>,
+        #[serde(default)]
+        vignette_on: bool,
+        #[serde(default)]
+        distortion_on: bool,
+        #[serde(default)]
+        ca_on: bool,
+    }
+    let current = serde_json::to_string(&LensProfile {
+        distortion: vec![1.0, 0.95],
+        distortion_on: true,
+        mask_warp: vec![0.98, 1.02],
+        mask_warp_src: MaskWarpSource::CameraMetadata,
+        mask_warp_center: Some(MaskWarpCenter {
+            stored_px: [4768.0, 3168.0],
+            stored_dims: [9504.0, 6336.0],
+        }),
+        ..LensProfile::default()
+    })
+    .unwrap();
+    assert!(current.contains("\"mask_warp\""), "{current}");
+    assert!(
+        serde_json::from_str::<PreR29LensProfile>(&current).is_err(),
+        "a pre-R29 reader must refuse this recipe, not silently drop the frame"
+    );
+    let back: LensProfile = serde_json::from_str(&current).unwrap();
+    assert_eq!(back.mask_warp, vec![0.98, 1.02]);
+    assert_eq!(back.mask_warp_src, MaskWarpSource::CameraMetadata);
+    assert_eq!(
+        back.mask_warp_center,
+        Some(MaskWarpCenter {
+            stored_px: [4768.0, 3168.0],
+            stored_dims: [9504.0, 6336.0],
+        })
+    );
+}
+
+#[test]
+fn a_hand_edited_warp_is_held_to_its_band_and_to_its_own_reason() {
+    let mut wild = LensProfile {
+        mask_warp: vec![4.0, f32::NAN, 0.1, 1.02],
+        mask_warp_src: MaskWarpSource::Lcp,
+        ..LensProfile::default()
+    };
+    wild.clamp();
+    assert_eq!(wild.mask_warp, vec![1.3, 0.7, 1.02], "band and NaN drop");
+    let mut lying = LensProfile {
+        mask_warp: vec![1.02; 16],
+        mask_warp_src: MaskWarpSource::FisheyeRefused,
+        ..LensProfile::default()
+    };
+    lying.clamp();
+    assert!(lying.mask_warp.is_empty(), "a refusal cannot carry a warp");
+    assert_eq!(lying.mask_warp_src, MaskWarpSource::FisheyeRefused, "and keeps its reason");
+    let mut stub = LensProfile {
+        mask_warp: vec![1.02],
+        mask_warp_src: MaskWarpSource::Lcp,
+        ..LensProfile::default()
+    };
+    stub.clamp();
+    assert!(stub.mask_warp.is_empty(), "one knot is not a spline");
+    assert_eq!(stub.mask_warp_src, MaskWarpSource::Unparseable, "and the tag stops claiming a solve");
+}
+
+#[test]
+fn a_radial_written_before_midpoint_and_version_existed_still_reads_whole() {
+    let mine = EditRecipe {
+        masks: vec![LocalAdjustment {
+            mask: MaskGeometry::Radial {
+                top: 0.3,
+                left: 0.35,
+                bottom: 0.7,
+                right: 0.65,
+                feather: 0.5,
+                roundness: 0.25,
+                flipped: true,
+                angle: -12.0,
+                midpoint: 37.0,
+                mask_version: 3,
+            },
+            name: "subject".into(),
+            exposure_ev: 0.5,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let json = serde_json::to_string(&mine).unwrap();
+    let mut doc: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let geom = doc["masks"][0]["mask"].as_object_mut().expect("a radial object");
+    assert!(geom.remove("midpoint").is_some(), "the writer emitted midpoint: {json}");
+    assert!(geom.remove("mask_version").is_some(), "the writer emitted mask_version: {json}");
+    let older: EditRecipe = serde_json::from_value(doc).expect("an older exe must still read");
+    let MaskGeometry::Radial {
+        top, left, bottom, right, feather, roundness, flipped, angle, midpoint, mask_version,
+    } = older.masks[0].mask
+    else {
+        panic!("expected a radial, got {:?}", older.masks[0].mask);
+    };
+    assert_eq!(
+        (top, left, bottom, right, feather, roundness, flipped, angle),
+        (0.3, 0.35, 0.7, 0.65, 0.5, 0.25, true, -12.0),
+        "the rest of the geometry is untouched"
+    );
+    assert_eq!(older.masks[0].exposure_ev, 0.5, "and so is the adjustment");
+    assert_eq!(midpoint, 50.0, "an absent Midpoint is ACR's 50");
+    assert_eq!(mask_version, 2, "an absent Version is Lightroom's 2");
+}
+
+#[test]
+fn an_unknown_field_on_a_mask_geometry_is_a_refusal_that_names_it() {
+    let radial = |extra: &str| {
+        format!(
+            r#"{{"masks":[{{"name":"subject","mask":{{"kind":"radial","top":0.3,"left":0.35,
+               "bottom":0.7,"right":0.65,"feather":0.5,"roundness":0.0,"flipped":false,
+               "angle":0.0,"midpoint":50.0,"mask_version":2{extra}}}}}]}}"#
+        )
+    };
+    let ok: EditRecipe = serde_json::from_str(&radial("")).expect("the known shape parses");
+    assert!(matches!(ok.masks[0].mask, MaskGeometry::Radial { .. }));
+    let e = serde_json::from_str::<EditRecipe>(&radial(r#","quarter_turns":1"#))
+        .expect_err("an unknown radial field must refuse the recipe, not be dropped");
+    assert!(e.to_string().contains("quarter_turns"), "the refusal must name the field: {e}");
+    let range = |extra: &str| {
+        format!(
+            r#"{{"masks":[{{"name":"sky","range":{{"kind":"luminance","lo_outer":0.0,
+               "lo":0.2,"hi":0.8,"hi_outer":1.0{extra}}}}}]}}"#
+        )
+    };
+    assert!(serde_json::from_str::<EditRecipe>(&range("")).is_ok(), "premise: it parses");
+    let e = serde_json::from_str::<EditRecipe>(&range(r#","depth_lo":0.1"#))
+        .expect_err("an unknown range-mask field must refuse too");
+    assert!(e.to_string().contains("depth_lo"), "the refusal must name the field: {e}");
+}
+
+#[test]
+fn a_clamped_recipe_survives_a_json_round_trip() {
+    let mut recipe = EditRecipe {
+        exposure_ev: 0.35,
+        contrast: 12.0,
+        highlights: -40.0,
+        shadows: 25.0,
+        temperature_k: Some(5600.0),
+        vibrance: 18.0,
+        crop: Some(Crop { left: 0.05, top: 0.0, right: 0.95, bottom: 1.0 }),
+        tone_curve: vec![
+            CurvePoint { input: 0, output: 8 },
+            CurvePoint { input: 255, output: 247 },
+        ],
+        rationale: "Slightly underexposed; recovered sky, lifted shadows.".into(),
+        confidence: 0.82,
+        ..EditRecipe::default()
+    };
+    recipe.clamp();
+    let json = serde_json::to_string_pretty(&recipe).unwrap();
+    let back: EditRecipe = serde_json::from_str(&json).unwrap();
+    assert_eq!(recipe, back);
+}
+
+#[test]
+fn a_recipe_that_omits_controls_reads_them_as_neutral() {
+    let json = r#"{ "exposure_ev": 0.5, "rationale": "brighten", "confidence": 0.9 }"#;
+    let recipe: EditRecipe = serde_json::from_str(json).unwrap();
+    assert_eq!(recipe.exposure_ev, 0.5);
+    assert_eq!(recipe.contrast, 0.0);
+    assert_eq!(recipe.temperature_k, None);
+    assert_eq!(recipe.version, CALIB_ERA);
+}
+
+#[test]
+fn clamp_pulls_out_of_range_sliders_back_into_their_bands() {
+    let mut recipe = EditRecipe {
+        contrast: 999.0,
+        exposure_ev: -42.0,
+        lens_distortion: -250.0,
+        ..EditRecipe::default()
+    };
+    recipe.clamp();
+    assert_eq!(recipe.contrast, 100.0);
+    assert_eq!(recipe.exposure_ev, -5.0);
+    assert_eq!(recipe.lens_distortion, -100.0);
+}
+
+#[test]
+fn a_mask_tint_round_trips_and_clamps_to_its_bands() {
+    let mut r = EditRecipe::default();
+    r.masks.push(LocalAdjustment { toning_hue: 231.0, toning_amount: 73.0, ..LocalAdjustment::default() });
+    let back: EditRecipe = serde_json::from_str(&serde_json::to_string(&r).unwrap()).unwrap();
+    assert_eq!((back.masks[0].toning_hue, back.masks[0].toning_amount), (231.0, 73.0));
+    let mut wild = back.clone();
+    wild.masks[0].toning_hue = 370.0;
+    wild.masks[0].toning_amount = 140.0;
+    wild.clamp();
+    assert_eq!((wild.masks[0].toning_hue, wild.masks[0].toning_amount), (360.0, 100.0));
+    wild.masks[0].toning_hue = f32::NAN;
+    wild.masks[0].toning_amount = -5.0;
+    wild.clamp();
+    assert_eq!((wild.masks[0].toning_hue, wild.masks[0].toning_amount), (0.0, 0.0));
+}
+
+#[test]
+fn a_local_hue_and_sharpness_default_in_and_only_touch_mask_bearing_recipes() {
+    let old = r#"{"version":2,"masks":[{"mask":{"kind":"linear","zero_x":0.5,
+        "zero_y":0.0,"full_x":0.5,"full_y":0.4},"name":"sky","exposure_ev":-0.4}]}"#;
+    let back: EditRecipe = serde_json::from_str(old).expect("an old recipe.json still loads");
+    assert_eq!(back.masks[0].hue, 0.0);
+    assert_eq!(back.masks[0].sharpness, 0.0);
+    assert_eq!(back.masks[0].exposure_ev, -0.4, "with its own values intact");
+    assert_eq!((back.masks[0].toning_hue, back.masks[0].toning_amount), (0.0, 0.0));
+    let bare = serde_json::to_string(&EditRecipe::default()).unwrap();
+    assert!(!bare.contains("\"hue\":0.0"), "no mask means no new key: {bare}");
+    assert!(!bare.contains("\"sharpness\""), "no mask means no new key: {bare}");
+    let with_mask = serde_json::to_string(&back).unwrap();
+    assert!(with_mask.contains("\"hue\":0.0") && with_mask.contains("\"sharpness\":0.0"));
+}
+
+#[test]
+fn a_bitmap_mask_round_trips_under_its_own_tag_and_clamps_untouched() {
+    let mut r = EditRecipe::default();
+    r.masks.push(LocalAdjustment {
+        mask: MaskGeometry::Bitmap { path: "out/photo.mask1.png".into() },
+        exposure_ev: -0.8,
+        ..LocalAdjustment::default()
+    });
+    let j = serde_json::to_string(&r).unwrap();
+    assert!(j.contains(r#""kind":"bitmap""#), "tagged form: {j}");
+    assert!(j.contains("out/photo.mask1.png"));
+    let back: EditRecipe = serde_json::from_str(&j).unwrap();
+    assert_eq!(r, back);
+    let mut c = back.clone();
+    c.clamp();
+    assert_eq!(c.masks[0].mask, r.masks[0].mask);
+}
+
+#[test]
+fn clamp_reports_discarded_components_and_zeroes_for_a_clean_recipe() {
+    let mut crowded = EditRecipe {
+        masks: vec![LocalAdjustment {
+            components: vec![MaskComponent::default(); 17],
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let dropped = crowded.clamp();
+    assert_eq!(dropped.dropped_masks, 0);
+    assert_eq!(dropped.dropped_components, 1);
+    assert_eq!(crowded.masks[0].components.len(), 16);
+    let mut clean = EditRecipe::default();
+    assert_eq!(clean.clamp(), ClampSummary::default());
+}
+
+#[test]
+fn clamp_counts_curve_points_and_the_rationale_marker_inside_its_ceiling() {
+    let original = 700_000;
+    let mut r = EditRecipe {
+        tone_curve: (0..300u32)
+            .map(|i| CurvePoint { input: (i % 256) as u8, output: 0 })
+            .collect(),
+        rationale: "x".repeat(original),
+        ..EditRecipe::default()
+    };
+    let d = r.clamp();
+    assert_eq!(d.truncated_curve_points, 44, "300 points over the 256 cap");
+    let ceiling = r.rationale.len();
+    let marker = format!(
+        "[rationale truncated at the {ceiling}-byte ceiling; the original was {original} bytes] "
+    );
+    assert!(r.rationale.starts_with(&marker), "the marker names its own ceiling: {marker}");
+    assert_eq!(d.truncated_string_bytes, original - (ceiling - marker.len()));
+    assert!(!d.is_empty(), "curve/string loss alone must flip is_empty");
+}
+
+#[test]
+fn the_default_recipe_serialises_byte_for_byte_as_its_fixture() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/fixtures/default-recipe.json");
+    let golden = std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let now = format!(
+        "{}\n",
+        serde_json::to_string_pretty(&EditRecipe::default()).expect("the default serializes")
+    );
+    if now != golden {
+        let at = now
+            .lines()
+            .zip(golden.lines())
+            .position(|(a, b)| a != b)
+            .map(|i| {
+                format!(
+                    "line {}: now {:?}, fixture {:?}",
+                    i + 1,
+                    now.lines().nth(i).unwrap_or(""),
+                    golden.lines().nth(i).unwrap_or("")
+                )
+            })
+            .unwrap_or_else(|| {
+                format!(
+                    "same prefix, different length: now {} lines, fixture {} lines",
+                    now.lines().count(),
+                    golden.lines().count()
+                )
+            });
+        panic!(
+            "the default recipe's serialization changed - {at}
+             If the change is intended, re-bless src/fixtures/default-recipe.json in the same commit."
+        );
+    }
 }
