@@ -646,6 +646,60 @@ fn a_segmentation_sidecar_that_exits_zero_without_output_is_a_failure() {
     assert!(!output.exists());
 }
 
+#[cfg(unix)]
+#[test]
+fn a_multi_class_segmentation_removes_only_its_own_plane_files() {
+    let tree = TempTree::new("segment-plane-cleanup");
+    let input = tree.path().join("input.png");
+    let manifest = tree.path().join("manifest.json");
+    let plane = tree.path().join("fixture-plane.png");
+    std::fs::write(&input, b"synthetic input").unwrap();
+    image::GrayImage::from_pixel(2, 2, image::Luma([255]))
+        .save(&plane)
+        .unwrap();
+    let sidecar = tree.path().join("fake-multi-segment");
+    std::fs::write(
+        &sidecar,
+        br#"#!/bin/sh
+out=""
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "--output" ]; then out="$a"; fi
+  prev="$a"
+done
+dir=$(dirname "$out")
+stem=$(basename "$out" .json)
+cp "$dir/fixture-plane.png" "$dir/$stem.class-2.png"
+cp "$dir/fixture-plane.png" "$dir/$stem.class-2.png.4242.tmp.png"
+cp "$dir/fixture-plane.png" "$dir/other-manifest.class-2.png"
+printf '{"version":1,"width":2,"height":2,"planes":[{"class_id":2,"label":"sky","mean_confidence":0.9,"share":0.5,"path":"%s.class-2.png"}]}' "$stem" > "$out"
+cp "$out" "$out.4242.tmp.json"
+exit 0
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&sidecar, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let opts = autoshade::segment::SegmentOpts {
+        python_bin: sidecar.to_string_lossy().into_owned(),
+        script: sidecar,
+        target: "sky".to_string(),
+        reference_point: None,
+        prompt_points: None,
+    };
+
+    let parsed = autoshade::segment::segment_multiclass_file(&opts, &input, &manifest, 4)
+        .expect("the fake multi-class sidecar must produce a valid manifest");
+
+    assert_eq!(parsed.planes.len(), 1);
+    assert!(!tree.path().join("manifest.class-2.png").exists());
+    assert!(!tree.path().join("manifest.class-2.png.4242.tmp.png").exists());
+    assert!(!tree.path().join("manifest.json.4242.tmp.json").exists());
+    assert!(
+        tree.path().join("other-manifest.class-2.png").exists(),
+        "cleanup must not remove another call's plane"
+    );
+}
+
 #[test]
 fn produce_recipe_without_a_harness_key_refuses_before_decoding() {
     let tree = TempTree::new("produce-recipe-no-key");
