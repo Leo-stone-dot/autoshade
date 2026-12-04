@@ -2725,6 +2725,70 @@ fn every_legacy_only_feature_stays_on_the_in_process_chain() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn the_domain_note_describes_the_recipe_after_the_carry_over() {
+    let tree = TempTree::new("domain-note-order");
+    let photo = refine_photo(&tree);
+    // The photo's SAVED calibration: a lens profile with the component on.
+    let saved = EditRecipe {
+        lens_profile: LensProfile {
+            vignette: vec![1.0, 1.1],
+            vignette_on: true,
+            ..LensProfile::default()
+        },
+        ..EditRecipe::default()
+    };
+    // The photographer's base: the same data with the switch turned OFF — an
+    // unsaved toggle, exactly what the carry-over preserves.
+    let base = EditRecipe {
+        lens_profile: LensProfile {
+            vignette: vec![1.0, 1.1],
+            ..LensProfile::default()
+        },
+        ..EditRecipe::default()
+    };
+    let proposed = EditRecipe {
+        exposure_ev: 0.4,
+        ..EditRecipe::default()
+    };
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) =
+        scripted_model(&tree, &[serde_json::to_string(&proposed).unwrap(), accept]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let dev = autoshade::store::develop_dir(&photo);
+    std::fs::create_dir_all(&dev).unwrap();
+    std::fs::write(
+        autoshade::store::recipe_target(&photo),
+        serde_json::to_vec(&saved).unwrap(),
+    )
+    .unwrap();
+    let config = Config::load();
+
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(&base),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert!(
+        !recipe.lens_profile.vignette_on,
+        "premise: the carry-over restored the base's toggle"
+    );
+    assert!(
+        !recipe.rationale.contains("its lens profile"),
+        "the delivered recipe applies no lens profile, so no shift may be claimed: {}",
+        recipe.rationale
+    );
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
