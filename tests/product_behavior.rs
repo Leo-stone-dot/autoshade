@@ -1927,6 +1927,19 @@ fn an_oversized_semantic_manifest_is_refused_before_parsing() {
 }
 
 #[test]
+fn a_malformed_multi_class_manifest_is_refused_as_a_whole() {
+    let tree = TempTree::new("semantic-malformed");
+    image::GrayImage::from_pixel(2, 2, image::Luma([255]))
+        .save(tree.path().join("class-2.png"))
+        .unwrap();
+    let manifest = r#"{"version":1,"width":2,"height":2,"planes":[{"class_id":2,"label":"sky","mean_confidence":1.5,"share":0.5,"path":"class-2.png"}]}"#;
+
+    let error = autoshade::segment::parse_multi_manifest(manifest, tree.path()).unwrap_err();
+
+    assert!(error.to_string().contains("invalid plane"), "error={error}");
+}
+
+#[test]
 fn a_multi_class_manifest_sorts_planes_by_class_id() {
     let tree = TempTree::new("semantic-sort");
     image::GrayImage::from_pixel(4, 4, image::Luma([10]))
