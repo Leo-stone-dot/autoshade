@@ -2380,6 +2380,93 @@ fn a_restrained_thinking_grade_still_buys_only_one_round() {
 }
 
 #[test]
+fn a_saved_calibration_resolves_by_newest_intent() {
+    use std::time::{Duration as StdDuration, SystemTime};
+
+    let tree = TempTree::new("fit-calibration-intent");
+    let mut env = ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+    let raw = tree.path().join("calibration.dng");
+    std::fs::write(
+        &raw,
+        support::synthetic_dng(16, 8, Orientation::Normal, None, false),
+    )
+    .unwrap();
+    let stored = EditRecipe {
+        lens_profile: LensProfile {
+            distortion: vec![1.0, 1.01],
+            distortion_on: true,
+            ..LensProfile::default()
+        },
+        ..EditRecipe::default()
+    };
+    let dev = autoshade::store::develop_dir(&raw);
+    std::fs::create_dir_all(&dev).unwrap();
+    std::fs::write(
+        autoshade::store::recipe_target(&raw),
+        serde_json::to_vec(&stored).unwrap(),
+    )
+    .unwrap();
+    let now = SystemTime::now();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(autoshade::store::recipe_target(&raw))
+        .unwrap()
+        .set_modified(now)
+        .unwrap();
+
+    // No sidecar: the stored develop answers, the common case.
+    let cal = autoshade::pipeline::fit_calibration(&raw);
+    assert_eq!(
+        cal.lens_profile, stored.lens_profile,
+        "the stored develop carries the calibration"
+    );
+
+    let lr = raw.with_extension("xmp");
+    std::fs::write(
+        &lr,
+        autoshade::xmp::recipe_to_xmp(&EditRecipe {
+            contrast: 33.0,
+            ..EditRecipe::default()
+        }),
+    )
+    .unwrap();
+    let touch = |when: SystemTime| {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&lr)
+            .unwrap()
+            .set_modified(when)
+            .unwrap();
+    };
+
+    // A NEWER Lightroom edit supersedes the stored calibration.
+    touch(now + StdDuration::from_secs(3600));
+    let cal = autoshade::pipeline::fit_calibration(&raw);
+    assert_ne!(
+        cal.lens_profile, stored.lens_profile,
+        "a newer Lightroom edit vetoes the stored calibration"
+    );
+
+    // An OLDER sidecar leaves the store in charge.
+    touch(now - StdDuration::from_secs(3600));
+    let cal = autoshade::pipeline::fit_calibration(&raw);
+    assert_eq!(
+        cal.lens_profile, stored.lens_profile,
+        "the older sidecar does not veto"
+    );
+
+    // A NEUTRAL newer sidecar is not a save and does not veto either.
+    std::fs::write(&lr, b"<x:xmpmeta/>").unwrap();
+    touch(now + StdDuration::from_secs(3600));
+    let cal = autoshade::pipeline::fit_calibration(&raw);
+    assert_eq!(
+        cal.lens_profile, stored.lens_profile,
+        "a neutral sidecar is not intent"
+    );
+}
+
+#[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
     let raw = tree.path().join("baked.png");
