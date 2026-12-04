@@ -1790,6 +1790,101 @@ fn every_crs_less_engine_carrier_survives_a_refine() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn every_engine_only_carried_control_survives_a_refine() {
+    use autoshade::advisor::catalogue::{Shape, RECIPE_CONTROLS};
+
+    // Every engine-only control the sidecar owns is unreachable from the
+    // model's schema, so the refine's carry-over is its only way home.
+    let carried: Vec<&str> = RECIPE_CONTROLS
+        .iter()
+        .filter(|c| c.engine_only && c.crs.is_owned())
+        .map(|c| c.name)
+        .collect();
+    assert!(
+        carried.contains(&"sharpen_detail") && carried.contains(&"color_nr"),
+        "premise: the rendered Detail axes must reach this sieve"
+    );
+    assert!(carried.len() > 9, "premise: the sieve is wider than nine rows");
+    assert!(
+        carried.contains(&"passthrough"),
+        "premise: the pass-through row must reach this sieve"
+    );
+    for pair in ["ca_r", "ca_b"] {
+        assert!(
+            carried.contains(&pair),
+            "the rendered-but-engine-only pair must be probed"
+        );
+    }
+
+    // A base holding a non-neutral value for every one of them, built through
+    // serde so a renamed field cannot slip past. Probed BY SHAPE.
+    let neutral = EditRecipe::default();
+    let mut json = serde_json::to_value(&neutral).expect("recipe serialises");
+    for name in &carried {
+        let shape = RECIPE_CONTROLS
+            .iter()
+            .find(|c| c.name == *name)
+            .map(|c| c.shape)
+            .expect("a registry row");
+        json[*name] = match shape {
+            Shape::Bool => serde_json::json!(true),
+            Shape::EngineCarrier if *name == "point_colors" => serde_json::json!([
+                { "src_hue": 1.0, "src_sat": 0.5, "src_lum": 0.5, "hue_shift": 0.3 }
+            ]),
+            Shape::EngineCarrier if *name == "look" => serde_json::json!({
+                "name": "Adobe Color",
+                "amount": 1.0,
+                "base_profile": "Adobe Standard"
+            }),
+            Shape::Text => serde_json::json!("Adobe Standard"),
+            Shape::EngineCarrier => {
+                serde_json::json!({ "UprightFocalLength35mm": "15.491801514" })
+            }
+            _ => serde_json::json!(3.0),
+        };
+    }
+    let mut base: EditRecipe =
+        serde_json::from_value(json).expect("the probe values are in range");
+    base.clamp();
+    let base_value = serde_json::to_value(&base).unwrap();
+
+    let tree = TempTree::new("produce-recipe-carried-effects");
+    let photo = refine_photo(&tree);
+    let proposed = EditRecipe {
+        exposure_ev: 0.4,
+        ..EditRecipe::default()
+    };
+    let proposed_json = serde_json::to_string(&proposed).unwrap();
+    let accept = r#"{"decision":"accept","reasons":[]}"#.to_string();
+    let (node, harness, seq) = scripted_model(&tree, &[proposed_json, accept]);
+    let _env = scripted_model_env(&tree, &node, &harness, &seq);
+    let config = Config::load();
+
+    let (recipe, _, _) = autoshade::pipeline::produce_recipe(
+        &photo,
+        None,
+        &config,
+        false,
+        None,
+        Some(&base),
+        GradeRequest::default(),
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+    let refined_value = serde_json::to_value(&recipe).unwrap();
+
+    for name in &carried {
+        assert_eq!(
+            refined_value.get(*name),
+            base_value.get(*name),
+            "{name} must survive the refine"
+        );
+    }
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
