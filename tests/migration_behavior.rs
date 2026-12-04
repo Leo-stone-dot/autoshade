@@ -527,3 +527,60 @@ fn a_quarter_turn_moves_the_crop_box_once_and_leaves_the_tilt_alone() {
     assert_eq!(whole.crop, r.crop);
     assert_eq!(whole.straighten_deg, -3.5);
 }
+
+#[test]
+fn load_migration_reports_its_two_halves_separately() {
+    use autoshade::pipeline::{coord_migration_note, CoordMigration, LoadMigration};
+
+    let none = LoadMigration::default();
+    assert!(!none.any() && none.note().is_none());
+
+    let curve_only = LoadMigration {
+        relook: Some("relooked".into()),
+        ..LoadMigration::default()
+    };
+    assert!(curve_only.any());
+    assert_eq!(curve_only.note().as_deref(), Some("relooked"));
+
+    let frame = CoordMigration {
+        orientation: rawler::decoders::Orientation::Rotate270,
+        shift: (0, 0),
+        rasters: 0,
+    };
+    let both = LoadMigration {
+        relook: Some("relooked".into()),
+        reframe: Some(frame),
+        ..LoadMigration::default()
+    };
+    let note = both.note().expect("a note");
+    assert!(note.starts_with("relooked · "), "{note}");
+    assert!(note.contains("EXIF orientation"), "{note}");
+
+    // A translation and a raster rewrite are each their OWN sentence, and a
+    // photo that only translated says nothing about orientation.
+    let moved = CoordMigration {
+        orientation: rawler::decoders::Orientation::Normal,
+        shift: (32, 20),
+        rasters: 2,
+    };
+    let said = coord_migration_note(moved);
+    assert!(
+        said.contains("(32, 20) px") && said.contains("2 raster mask file(s)"),
+        "{said}"
+    );
+    assert!(!said.contains("EXIF orientation"), "{said}");
+    assert!(
+        !coord_migration_note(frame).contains("raster"),
+        "{}",
+        coord_migration_note(frame)
+    );
+
+    // A reframe that could not run is a fourth fact: nothing changed, and the
+    // reason is said.
+    let failed = LoadMigration {
+        reframe_error: Some("gone.png".into()),
+        ..LoadMigration::default()
+    };
+    assert!(!failed.any(), "an inability changes nothing");
+    assert!(failed.note().expect("said").contains("gone.png"));
+}
