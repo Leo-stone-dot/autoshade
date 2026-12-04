@@ -1,5 +1,6 @@
 use autoshade::recipe::{
-    Crop, CurvePoint, EditRecipe, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpSource,
+    AdherenceTier, Crop, CurvePoint, DirectionAdherence, EditRecipe, GradeStrength, LensProfile,
+    LocalAdjustment, MaskGeometry, MaskWarpSource, StrengthTier,
 };
 
 #[test]
@@ -362,4 +363,148 @@ fn as_shot_anchor_is_calibration_not_an_edit() {
     };
     wild.clamp();
     assert_eq!((wild.as_shot_k, wild.as_shot_tint), (None, Some(150.0)));
+}
+
+#[test]
+fn adherence_door_clamps_and_a_non_finite_dial_is_the_default() {
+    assert_eq!(DirectionAdherence::new(-1.0).get(), 0.0);
+    assert_eq!(DirectionAdherence::new(4.0).get(), 1.0);
+    assert_eq!(
+        DirectionAdherence::new(f32::NAN).get(),
+        DirectionAdherence::DEFAULT
+    );
+    assert_eq!(
+        DirectionAdherence::new(f32::INFINITY).get(),
+        DirectionAdherence::DEFAULT
+    );
+    assert_eq!(
+        DirectionAdherence::new(f32::NEG_INFINITY).get(),
+        DirectionAdherence::DEFAULT
+    );
+    assert_eq!(
+        DirectionAdherence::default().get(),
+        DirectionAdherence::DEFAULT
+    );
+    // The bands, at the edges.
+    for (v, want) in [
+        (0.0, AdherenceTier::Hint),
+        (0.4, AdherenceTier::Hint),
+        (0.401, AdherenceTier::Direct),
+        (0.65, AdherenceTier::Direct),
+        (0.7, AdherenceTier::Direct),
+        (0.701, AdherenceTier::Brief),
+        (1.0, AdherenceTier::Brief),
+    ] {
+        assert_eq!(DirectionAdherence::new(v).tier(), want, "band edge moved at {v}");
+    }
+    assert_eq!(
+        DirectionAdherence::default().tier(),
+        AdherenceTier::Direct
+    );
+    assert!((DirectionAdherence::new(0.5).pct() - 50.0).abs() < 1e-4);
+}
+
+#[test]
+fn the_strength_axis_has_two_named_points_three_bands_and_one_door() {
+    assert_eq!(GradeStrength::CALIBRATED, 0.5);
+    assert_eq!(GradeStrength::DEFAULT, 0.65);
+    assert_eq!(GradeStrength::default().get(), GradeStrength::DEFAULT);
+    assert_eq!(GradeStrength::calibrated().get(), GradeStrength::CALIBRATED);
+
+    for (v, want) in [
+        (0.0, StrengthTier::Restrained),
+        (0.4, StrengthTier::Restrained),
+        (0.401, StrengthTier::Balanced),
+        (0.5, StrengthTier::Balanced),
+        (0.65, StrengthTier::Balanced),
+        (0.7, StrengthTier::Balanced),
+        (0.701, StrengthTier::Committed),
+        (1.0, StrengthTier::Committed),
+    ] {
+        assert_eq!(GradeStrength::new(v).tier(), want, "band edge moved at {v}");
+    }
+
+    // The door: clamped, and a non-finite dial is the DEFAULT.
+    assert_eq!(GradeStrength::new(-1.0).get(), 0.0);
+    assert_eq!(GradeStrength::new(4.0).get(), 1.0);
+    assert_eq!(GradeStrength::new(f32::NAN).get(), GradeStrength::DEFAULT);
+    assert_eq!(GradeStrength::new(f32::INFINITY).get(), GradeStrength::DEFAULT);
+
+    // The one-sided ramp the prompt's numbers ride.
+    assert_eq!(GradeStrength::new(0.0).above_calibration(), 0.0);
+    assert_eq!(GradeStrength::calibrated().above_calibration(), 0.0);
+    assert_eq!(GradeStrength::new(0.75).above_calibration(), 0.5);
+    assert_eq!(GradeStrength::new(1.0).above_calibration(), 1.0);
+}
+
+#[test]
+fn temper_lifts_white_point_and_soft_caps_extremes() {
+    // The reported over-cooked recipe: strong -Highlights with low Whites
+    // greys the foam. At the calibration point temper lifts the white point
+    // and softens the extremes without touching a modest recipe's tone moves.
+    let mut hot = EditRecipe {
+        highlights: -78.81,
+        whites: 10.27,
+        shadows: 95.0,
+        ..EditRecipe::default()
+    };
+    hot.temper(GradeStrength::calibrated());
+    assert!(hot.whites >= 23.0, "recovery must lift the white point: whites={}", hot.whites);
+    assert!(hot.highlights >= -65.0, "highlights not tempered: {}", hot.highlights);
+    assert!(hot.highlights <= -55.0, "highlights over-tempered: {}", hot.highlights);
+    assert!(
+        hot.shadows >= 55.0 && hot.shadows < 70.0,
+        "shadows soft-cap off: {}",
+        hot.shadows
+    );
+
+    let mut mild = EditRecipe {
+        highlights: -30.0,
+        shadows: 20.0,
+        whites: 5.0,
+        ..EditRecipe::default()
+    };
+    mild.temper(GradeStrength::calibrated());
+    assert_eq!(mild.highlights, -30.0, "modest highlights must pass through");
+    assert_eq!(mild.shadows, 20.0, "modest shadows must pass through");
+    assert!(mild.whites >= 9.0, "modest recovery still protects speculars: {}", mild.whites);
+}
+
+#[test]
+fn temper_knees_scale_with_strength_but_the_white_point_guard_never_does() {
+    let hot = |s: f32| {
+        let mut r = EditRecipe {
+            highlights: -78.81,
+            shadows: 95.0,
+            blacks: -60.0,
+            ..EditRecipe::default()
+        };
+        r.temper(GradeStrength::new(s));
+        r
+    };
+    let (timid, calib, bold) = (hot(0.2), hot(0.5), hot(0.9));
+    assert!(
+        timid.shadows < calib.shadows && calib.shadows < bold.shadows,
+        "shadows must open up monotonically: {} < {} < {}",
+        timid.shadows,
+        calib.shadows,
+        bold.shadows
+    );
+    assert!(
+        timid.highlights > calib.highlights && calib.highlights > bold.highlights,
+        "negative highlights must open up monotonically: {} > {} > {}",
+        timid.highlights,
+        calib.highlights,
+        bold.highlights
+    );
+    assert!(
+        timid.blacks > calib.blacks && calib.blacks > bold.blacks,
+        "blacks must open up monotonically: {} > {} > {}",
+        timid.blacks,
+        calib.blacks,
+        bold.blacks
+    );
+    // The calibration point reproduces the pre-R23 arithmetic to the bit.
+    assert_eq!(GradeStrength::calibrated().soft_cap_factor(), 1.0);
+    assert_eq!(calib.shadows, 50.0 + 20.0 * (45.0 / 65.0));
 }
