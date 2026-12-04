@@ -1,7 +1,7 @@
 use autoshade::recipe::{
     AdherenceTier, ColourField, CreativeLook, Crop, CurvePoint, DirectionAdherence, EditRecipe,
-    GradeStrength, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpSource, RangeMask,
-    StrengthTier, COORD_ERA, PARAMETRIC_SPLITS,
+    GradeStrength, LensProfile, LocalAdjustment, MaskGeometry, MaskWarpSource, PointColor,
+    RangeMask, StrengthTier, COORD_ERA, PARAMETRIC_SPLITS,
 };
 
 #[test]
@@ -892,4 +892,101 @@ fn crossed_parametric_splits_resolve_in_order_where_they_are_used() {
         .parametric_regions(),
         Some([0.0, 0.0, -20.0, 0.0])
     );
+}
+
+#[test]
+fn untouched_colour_controls_serialise_as_v1_4_wrote_them() {
+    let neutral = serde_json::to_string(&EditRecipe::default()).unwrap();
+    for key in ["cal_", "gray_", "convert_to_grayscale", "point_colors"] {
+        assert!(!neutral.contains(key), "{key} was written at rest: {neutral}");
+    }
+    let moved = EditRecipe {
+        cal_blue_sat: 83.0,
+        convert_to_grayscale: true,
+        gray_blue: -44.0,
+        point_colors: vec![PointColor::sampled(4.12705, 0.920754, 0.839618)],
+        ..EditRecipe::default()
+    };
+    let json = serde_json::to_string(&moved).unwrap();
+    for key in [
+        "\"cal_blue_sat\":83.0",
+        "\"convert_to_grayscale\":true",
+        "\"gray_blue\":-44.0",
+        "\"point_colors\":[",
+    ] {
+        assert!(json.contains(key), "{key}: {json}");
+    }
+    for at_rest in ["cal_red_hue", "cal_shadow_tint", "gray_red", "gray_magenta"] {
+        assert!(!json.contains(at_rest), "{at_rest} was written at rest: {json}");
+    }
+    let back: EditRecipe = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, moved, "the skip is lossless");
+    assert!(!moved.is_noop());
+    assert_eq!(
+        moved.calibration(),
+        Some([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 83.0])
+    );
+    assert_eq!(EditRecipe::default().calibration(), None);
+    assert_eq!(moved.gray_mixer()[5], -44.0, "the mixer is indexed in HSL_BANDS order");
+    let mut r = EditRecipe::default();
+    *r.gray_mixer_mut(7).expect("magenta") = 12.0;
+    assert_eq!(r.gray_magenta, 12.0);
+    assert!(r.gray_mixer_mut(8).is_none());
+    let mut wild = EditRecipe {
+        cal_red_hue: 400.0,
+        gray_aqua: f32::NAN,
+        ..EditRecipe::default()
+    };
+    wild.clamp();
+    assert_eq!((wild.cal_red_hue, wild.gray_aqua), (100.0, 0.0));
+}
+
+#[test]
+fn an_out_of_domain_quarter_turn_folds_rather_than_saturating() {
+    for (raw, want) in [(0u8, 0u8), (3, 3), (4, 0), (7, 3), (255, 3)] {
+        let mut recipe = EditRecipe {
+            quarter_turns: raw,
+            ..EditRecipe::default()
+        };
+        recipe.clamp();
+        assert_eq!(recipe.quarter_turns, want, "clamp({raw})");
+    }
+}
+
+#[test]
+fn a_point_color_range_rebuilds_its_windows_about_the_sampled_colour() {
+    let base = PointColor::sampled(2.0, 0.5, 0.4);
+    let mut same = base.clone();
+    same.set_range(0.5);
+    for (a, b) in [
+        (base.hue_range, same.hue_range),
+        (base.sat_range, same.sat_range),
+        (base.lum_range, same.lum_range),
+    ] {
+        for (x, y) in a.iter().zip(b) {
+            assert!((x - y).abs() < 1e-6, "the default Range 0.5 lands on the sampled windows: {a:?} vs {b:?}");
+        }
+    }
+    let (mut wide, mut narrow) = (base.clone(), base.clone());
+    wide.set_range(1.0);
+    narrow.set_range(0.0);
+    let full = |w: [f32; 4]| w[2] - w[1];
+    for (label, pick) in [
+        ("hue", (|p: &PointColor| p.hue_range) as fn(&PointColor) -> [f32; 4]),
+        ("sat", |p: &PointColor| p.sat_range),
+        ("lum", |p: &PointColor| p.lum_range),
+    ] {
+        assert!(full(pick(&wide)) > full(pick(&base)) + 0.05, "{label}: {wide:?}");
+        assert!(full(pick(&narrow)) < full(pick(&base)) - 0.05, "{label}: {narrow:?}");
+        assert!(full(pick(&narrow)) > 0.0, "{label}: the narrowest Range still holds its colour");
+    }
+    for p in [&wide, &narrow] {
+        assert!((p.sat_range[1]..=p.sat_range[2]).contains(&0.5), "centred on the sample: {p:?}");
+        assert!((p.lum_range[1]..=p.lum_range[2]).contains(&0.4), "centred on the sample: {p:?}");
+        assert!((p.hue_range[1]..=p.hue_range[2]).contains(&0.5), "centred on the sample: {p:?}");
+    }
+    assert_eq!((wide.range_amount, narrow.range_amount), (1.0, 0.0));
+    let mut wild = base.clone();
+    wild.set_range(7.0);
+    assert_eq!(wild.range_amount, 1.0, "the slider saturates at its top");
 }
