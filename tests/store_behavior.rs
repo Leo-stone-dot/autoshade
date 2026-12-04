@@ -2963,6 +2963,81 @@ fn a_failed_xmp_publish_leaves_the_previous_projection_intact() {
 }
 
 #[test]
+fn a_mergeable_sidecar_merges_silently_and_keeps_the_foreign_property() {
+    let store = TempStore::new("xmp-merge-silent");
+    let raw = photo(store.root(), "merge-silent.dng");
+    let sibling = raw.with_extension("xmp");
+    std::fs::write(
+        &sibling,
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\" crs:PointColor=\"0\"></rdf:Description></rdf:RDF></x:xmpmeta>",
+    )
+    .unwrap();
+
+    let (path, note, _) = autoshade::pipeline::write_xmp(
+        &raw,
+        &EditRecipe {
+            exposure_ev: 0.75,
+            ..EditRecipe::default()
+        },
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    assert!(
+        note.is_none(),
+        "a merge that worked has nothing to disclose: {note:?}"
+    );
+    let xmp = std::fs::read_to_string(&path).unwrap();
+    assert!(
+        xmp.contains("crs:PointColor=\"0\""),
+        "the Lightroom-only property must survive the merge"
+    );
+}
+
+#[test]
+fn an_unmergeable_sidecar_drops_the_foreign_property_and_names_what_went() {
+    let store = TempStore::new("xmp-unmergeable-loss");
+    let raw = photo(store.root(), "unmergeable.dng");
+    let sibling = raw.with_extension("xmp");
+    // An UNTERMINATED description is markup the splicer cannot account for.
+    std::fs::write(
+        &sibling,
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\" crs:PointColor=\"0\">\n",
+    )
+    .unwrap();
+
+    let (path, note, _) = autoshade::pipeline::write_xmp(
+        &raw,
+        &EditRecipe {
+            exposure_ev: 0.75,
+            ..EditRecipe::default()
+        },
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+
+    let xmp = std::fs::read_to_string(&path).unwrap();
+    assert!(
+        (autoshade::xmp::xmp_to_recipe(&xmp).exposure_ev - 0.75).abs() < 0.011,
+        "the save still happens instead of failing"
+    );
+    assert!(
+        !xmp.contains("crs:PointColor"),
+        "a regenerated file carries none of the base's properties"
+    );
+    let note = note.expect("the loss must be disclosed, not silent");
+    assert!(note.contains("regenerated"), "the note names what happened: {note}");
+    assert!(
+        note.contains("creative Look"),
+        "the note names what the regeneration really costs: {note}"
+    );
+    assert!(
+        !note.contains("camera profile"),
+        "the profile is carried now, so naming it would be a false disclosure: {note}"
+    );
+}
+
+#[test]
 fn an_unmergeable_sidecar_is_regenerated_with_a_loss_note() {
     let store = TempStore::new("xmp-regenerate");
     let raw = photo(store.root(), "regenerate.dng");
