@@ -2466,6 +2466,140 @@ fn a_saved_calibration_resolves_by_newest_intent() {
     );
 }
 
+#[cfg(unix)]
+fn component_radial() -> autoshade::recipe::MaskComponent {
+    autoshade::recipe::MaskComponent {
+        inverted: false,
+        geometry: MaskGeometry::Radial {
+            top: 0.2,
+            left: 0.2,
+            bottom: 0.8,
+            right: 0.8,
+            feather: 0.4,
+            roundness: 0.0,
+            flipped: false,
+            angle: 0.0,
+            midpoint: 50.0,
+            mask_version: 2,
+        },
+        mode: autoshade::recipe::MaskCombine::Subtract,
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn refine_preserves_engine_only_mask_state_without_blocking_plain_refinement() {
+    let component = component_radial();
+    let base = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject".into(),
+            mask: MaskGeometry::Linear {
+                zero_x: 0.0,
+                zero_y: 0.5,
+                full_x: 1.0,
+                full_y: 0.5,
+            },
+            components: vec![component.clone()],
+            enabled: false,
+            exposure_ev: 0.25,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let proposed = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject".into(),
+            mask: MaskGeometry::Linear {
+                zero_x: 0.1,
+                zero_y: 0.4,
+                full_x: 0.9,
+                full_y: 0.6,
+            },
+            exposure_ev: 0.75,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+
+    let recipe =
+        refine_with_scripted_response(&base, serde_json::to_value(&proposed).unwrap());
+
+    assert!(!recipe.masks[0].enabled, "the user's disabled switch survives");
+    assert_eq!(
+        recipe.masks[0].components,
+        vec![component],
+        "the subtract component is engine-only and rides along"
+    );
+    assert_eq!(
+        recipe.masks[0].exposure_ev, 0.75,
+        "the model's representable slider refinement must survive"
+    );
+
+    // A plain mask (no engine-only state) still takes the response exactly.
+    let plain_base = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "plain".into(),
+            exposure_ev: 0.2,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let expected = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "plain".into(),
+            mask: MaskGeometry::Linear {
+                zero_x: 0.2,
+                zero_y: 0.3,
+                full_x: 0.8,
+                full_y: 0.7,
+            },
+            exposure_ev: 0.9,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    let refined =
+        refine_with_scripted_response(&plain_base, serde_json::to_value(&expected).unwrap());
+    assert_eq!(refined, expected, "plain masks still take the model response exactly");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_renamed_state_bearing_mask_falls_back_to_the_base_masks() {
+    let base = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject".into(),
+            components: vec![component_radial()],
+            exposure_ev: 0.25,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+    // The model returned its refined copy under a NEW name: keeping it
+    // alongside the carried base would apply the coverage twice.
+    let proposed = EditRecipe {
+        masks: vec![LocalAdjustment {
+            name: "subject refined".into(),
+            exposure_ev: 0.9,
+            ..LocalAdjustment::default()
+        }],
+        ..EditRecipe::default()
+    };
+
+    let recipe =
+        refine_with_scripted_response(&base, serde_json::to_value(&proposed).unwrap());
+
+    assert_eq!(
+        recipe.masks, base.masks,
+        "identity lost means the base masks stand and the response's mask edits are discarded"
+    );
+    assert!(
+        recipe.rationale.contains("did not preserve mask identities"),
+        "the silent revert must be disclosed: {:?}",
+        recipe.rationale
+    );
+}
+
 #[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
