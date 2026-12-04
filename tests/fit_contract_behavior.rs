@@ -309,3 +309,57 @@ fn a_projected_cast_quotes_the_strength_budgets_bound() {
         "the projection must quote the bound the strength budget set"
     );
 }
+
+#[test]
+#[ignore = "slow: one real reverse solve, about 4 s; run with -- --ignored"]
+fn a_refused_cast_that_the_projection_cannot_clear_ships_no_curves_and_says_it_tried() {
+    use autoshade::rationale::keys;
+    let rep = fit_recipe(&coast(false), &two_temperature_coast());
+    assert!(
+        rep.recipe.red_curve.is_empty()
+            && rep.recipe.green_curve.is_empty()
+            && rep.recipe.blue_curve.is_empty(),
+        "the cast must be withheld when the projection cannot clear: {}",
+        rep.recipe.rationale
+    );
+    assert!(
+        rep.notes.iter().any(|n| n.key == keys::FIT_NOTE_CAST_HUE_FANNED),
+        "the refusal must still disclose: {}",
+        rep.recipe.rationale
+    );
+    assert!(
+        !rep.notes.iter().any(|n| n.key == keys::FIT_NOTE_CAST_PROJECTED),
+        "a refused cast must not also claim a projection: {}",
+        rep.recipe.rationale
+    );
+    let rendered = autoshade::rationale::render_one(
+        rep.notes.iter().find(|n| n.key == keys::FIT_NOTE_CAST_HUE_FANNED).unwrap(),
+    );
+    assert!(
+        rendered.contains("Shrinking them"),
+        "the refusal must say the projection was tried: {rendered}"
+    );
+}
+
+#[test]
+#[ignore = "slow: one real reverse solve, about 4 s; run with -- --ignored"]
+fn a_legitimate_haze_cast_is_admitted_and_ships_its_curves() {
+    use autoshade::rationale::keys;
+    let (hazed, clean) = haze_pair();
+    let report = fit_recipe(&hazed, &clean);
+    assert!(
+        !report.recipe.blue_curve.is_empty(),
+        "premise broken: the haze un-cast is no longer admitted: {}",
+        report.recipe.rationale
+    );
+    assert!(
+        report.notes.iter().any(|n| n.key == keys::FIT_NOTE_CAST_ADMITTED),
+        "an admitted cast must disclose its admission: {}",
+        report.recipe.rationale
+    );
+    assert!(
+        !report.notes.iter().any(|n| n.key == keys::FIT_NOTE_CAST_PROJECTED),
+        "an admitted cast is not a projection: {}",
+        report.recipe.rationale
+    );
+}
