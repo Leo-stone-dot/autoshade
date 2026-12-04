@@ -2140,6 +2140,81 @@ fn the_export_guard_refuses_a_sibling_library_photo_but_allows_new_names() {
 }
 
 #[test]
+fn the_projection_member_stages_what_write_xmp_publishes() {
+    let tree = TempTree::new("xmp-member");
+    let mut env = ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+    let raw = tree.path().join("member.dng");
+    std::fs::write(&raw, b"raw").unwrap();
+    let sibling = raw.with_extension("xmp");
+    std::fs::write(
+        &sibling,
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n \
+         <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n  \
+         <rdf:Description rdf:about=\"\"\n    \
+         xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\"\n    \
+         crs:PointColor=\"0\"\n    crs:Exposure2012=\"+1.00\"\n    \
+         crs:HasSettings=\"True\">\n  </rdf:Description>\n \
+         </rdf:RDF>\n</x:xmpmeta>\n",
+    )
+    .unwrap();
+    let recipe = EditRecipe {
+        exposure_ev: 0.75,
+        contrast: 9.0,
+        ..EditRecipe::default()
+    };
+
+    let (member, _, _) = autoshade::pipeline::xmp_projection_member(
+        &raw,
+        &recipe,
+        true,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+    let autoshade::store::CommitMember::Write(staged) = member else {
+        panic!("a source develop of a RAW projects");
+    };
+    let (out, _, _) =
+        autoshade::pipeline::write_xmp(&raw, &recipe, autoshade::diag::silent()).unwrap();
+    assert_eq!(
+        std::fs::read(&out).unwrap(),
+        staged,
+        "the commit member is exactly the bytes the writer publishes"
+    );
+    assert!(
+        String::from_utf8_lossy(&staged).contains("crs:PointColor=\"0\""),
+        "…merge base included"
+    );
+
+    let (member, note, losses) = autoshade::pipeline::xmp_projection_member(
+        &raw,
+        &recipe,
+        false,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+    assert!(
+        matches!(member, autoshade::store::CommitMember::Clear),
+        "AI-generated pixels have no sidecar to project"
+    );
+    assert!(note.is_none() && losses.is_empty());
+
+    let baked = tree.path().join("member.png");
+    std::fs::write(&baked, b"png").unwrap();
+    let (member, _, _) = autoshade::pipeline::xmp_projection_member(
+        &baked,
+        &recipe,
+        true,
+        autoshade::diag::silent(),
+    )
+    .unwrap();
+    assert!(
+        matches!(member, autoshade::store::CommitMember::Clear),
+        "a baked source has no Lightroom-sidecar convention"
+    );
+}
+
+#[test]
 fn a_baked_image_with_legacy_coordinates_is_stamped_without_reframing() {
     let tree = TempTree::new("baked-coord-era");
     let raw = tree.path().join("baked.png");
