@@ -493,7 +493,7 @@ src/config.rs	2007	the_sidecar_search_never_leaves_a_mac_app_bundle	2	default	op
 src/config.rs	2029	the_sidecar_search_outside_a_bundle_still_climbs_three_ancestors	2	default	open		Awaiting assertion-by-assertion review.
 src/config.rs	2057	the_python_interpreter_is_settable_only_from_the_trusted_settings_file	8	default	open		Awaiting assertion-by-assertion review.
 src/config.rs	2079	the_default_interpreter_is_the_one_the_platform_actually_ships	3	default	open		Awaiting assertion-by-assertion review.
-src/config.rs	2093	the_weight_cache_is_named_only_when_it_is_not_the_sidecars_own_default	5	default	open		Awaiting assertion-by-assertion review.
+src/config.rs	2093	the_weight_cache_is_named_only_when_it_is_not_the_sidecars_own_default	5	default	rewritten	tests/settings_behavior.rs::the_weight_cache_is_named_on_the_argv_only_when_it_is_not_the_sidecars_own_default	Config::load with an isolated data dir: when weights_dir is the sidecar script-relative default the argv carries no cache flag, and any other directory yields --cache plus that path. Residual: the trust_of table assertion is pub(crate) and stays in the blocked table family.
 src/config.rs	2123	a_signed_bundle_never_becomes_the_weight_cache	3	default	open		Awaiting assertion-by-assertion review.
 src/config.rs	2156	the_metal_fallback_is_set_by_this_app_and_never_by_an_env_file	3	default	open		Awaiting assertion-by-assertion review.
 src/config.rs	2176	no_sidecar_picks_its_device_by_hand_any_more	6	default	open		Awaiting assertion-by-assertion review.

@@ -104,3 +104,28 @@ fn a_pre_rename_variable_spelling_no_longer_answers() {
         "the current spelling keeps answering"
     );
 }
+
+#[test]
+fn the_weight_cache_is_named_on_the_argv_only_when_it_is_not_the_sidecars_own_default() {
+    let tree = support::TempTree::new("weights-argv");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+    env.remove("AUTOSHADE_WEIGHTS_DIR");
+
+    let mut cfg = autoshade::config::Config::load();
+    let own_default = std::path::Path::new(&cfg.denoise_script)
+        .parent()
+        .map(|d| d.join("weights").to_string_lossy().into_owned())
+        .unwrap_or_default();
+    cfg.weights_dir = own_default;
+    assert!(
+        cfg.weights_args().is_empty(),
+        "restating the sidecar's own default would change every existing install's argv"
+    );
+
+    cfg.weights_dir = "/elsewhere/weights".into();
+    let args = cfg.weights_args();
+    assert_eq!(args.len(), 2);
+    assert_eq!(args[0], std::ffi::OsString::from("--cache"));
+    assert_eq!(args[1], std::ffi::OsString::from("/elsewhere/weights"));
+}
