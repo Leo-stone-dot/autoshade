@@ -81,3 +81,26 @@ fn a_key_that_cannot_ride_a_header_never_reaches_the_config() {
     env.set("OPENAI_API_KEY", "   ");
     assert_eq!(autoshade::config::Config::load().openai_api_key, None, "blank is unset");
 }
+
+#[test]
+fn a_pre_rename_variable_spelling_no_longer_answers() {
+    let tree = support::TempTree::new("retired-prefix");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+    env.remove("AUTOSHADE_OPENAI_MODEL");
+
+    let baseline = autoshade::config::Config::load().openai_model;
+    env.set("AUTOSHOP_OPENAI_MODEL", "retired-model");
+    assert_eq!(
+        autoshade::config::Config::load().openai_model,
+        baseline,
+        "the pre-rename spelling must not answer"
+    );
+
+    env.set("AUTOSHADE_OPENAI_MODEL", "current-model");
+    assert_eq!(
+        autoshade::config::Config::load().openai_model,
+        "current-model",
+        "the current spelling keeps answering"
+    );
+}
