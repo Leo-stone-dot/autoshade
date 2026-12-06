@@ -55,3 +55,29 @@ fn the_delivery_root_defaults_to_out_and_a_settings_file_outranks_the_environmen
     assert_eq!(settings.out_dir.as_deref(), Some("  deliver "));
     assert_eq!(origin, autoshade::config::SettingsOrigin::Central);
 }
+
+#[test]
+fn a_key_that_cannot_ride_a_header_never_reaches_the_config() {
+    let tree = support::TempTree::new("header-key");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+
+    env.set("OPENAI_API_KEY", "  sk-good-key\n");
+    assert_eq!(
+        autoshade::config::Config::load().openai_api_key.as_deref(),
+        Some("sk-good-key"),
+        "surrounding whitespace is the common paste artefact: trim it, do not refuse it"
+    );
+
+    for bad in ["sk-with space", "sk-with\nnewline", "sk-with\ttab", "sk-caf\u{e9}"] {
+        env.set("OPENAI_API_KEY", bad);
+        assert_eq!(
+            autoshade::config::Config::load().openai_api_key,
+            None,
+            "{bad:?} would have been quoted back inside a transport error"
+        );
+    }
+
+    env.set("OPENAI_API_KEY", "   ");
+    assert_eq!(autoshade::config::Config::load().openai_api_key, None, "blank is unset");
+}
