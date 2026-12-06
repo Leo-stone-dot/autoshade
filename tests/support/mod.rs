@@ -50,6 +50,19 @@ impl ScopedEnv {
     }
 }
 
+#[allow(dead_code)]
+impl ScopedEnv {
+    /// Remove `key` for the scope, restoring whatever was there on drop.
+    #[allow(clippy::disallowed_methods)]
+    pub fn remove(&mut self, key: &'static str) {
+        if !self.previous.iter().any(|(previous_key, _)| *previous_key == key) {
+            self.previous.push((key, std::env::var_os(key)));
+        }
+        // SAFETY: ScopedEnv holds the per-binary environment lock.
+        unsafe { std::env::remove_var(key) };
+    }
+}
+
 impl Drop for ScopedEnv {
     #[allow(clippy::disallowed_methods)]
     fn drop(&mut self) {

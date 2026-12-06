@@ -1,0 +1,57 @@
+//! Public behavior of the delivery root and the settings file.
+
+use std::path::PathBuf;
+
+use autoshade::config::{
+    DEFAULT_DELIVERY_ROOT, LocalSettings, delivery_root, invalidate_delivery_root,
+    save_local_settings,
+};
+
+mod support;
+
+#[test]
+fn the_delivery_root_defaults_to_out_and_a_settings_file_outranks_the_environment() {
+    let tree = support::TempTree::new("delivery-root");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path());
+    env.remove("AUTOSHADE_OUT_DIR");
+
+    invalidate_delivery_root();
+    assert_eq!(DEFAULT_DELIVERY_ROOT, "out");
+    assert_eq!(delivery_root(), PathBuf::from("out"), "nothing set anywhere means out");
+
+    env.set("AUTOSHADE_OUT_DIR", "deliver");
+    invalidate_delivery_root();
+    assert_eq!(delivery_root(), PathBuf::from("deliver"), "the environment decides when the file is silent");
+
+    save_local_settings(&LocalSettings { out_dir: Some("from-file".into()), ..Default::default() })
+        .expect("the trusted settings file is writable");
+    invalidate_delivery_root();
+    assert_eq!(
+        delivery_root(),
+        PathBuf::from("from-file"),
+        "the settings file wins over the environment"
+    );
+
+    save_local_settings(&LocalSettings { out_dir: Some(String::new()), ..Default::default() })
+        .expect("the trusted settings file is writable");
+    invalidate_delivery_root();
+    assert_eq!(
+        delivery_root(),
+        PathBuf::from("out"),
+        "an explicitly blank field is the default and silences the environment"
+    );
+
+    save_local_settings(&LocalSettings { out_dir: Some("  deliver ".into()), ..Default::default() })
+        .expect("the trusted settings file is writable");
+    invalidate_delivery_root();
+    assert_eq!(
+        delivery_root(),
+        PathBuf::from("deliver"),
+        "surrounding whitespace from a paste is not part of a folder name"
+    );
+
+    let (settings, origin) = autoshade::config::load_local_settings_from();
+    assert_eq!(settings.out_dir.as_deref(), Some("  deliver "));
+    assert_eq!(origin, autoshade::config::SettingsOrigin::Central);
+}
