@@ -499,7 +499,7 @@ src/config.rs	2156	the_metal_fallback_is_set_by_this_app_and_never_by_an_env_fil
 src/config.rs	2176	no_sidecar_picks_its_device_by_hand_any_more	6	default	open		Awaiting assertion-by-assertion review.
 src/config.rs	2203	the_capability_table_classifies_every_variable_this_file_resolves	3	default	open		Awaiting assertion-by-assertion review.
 src/config.rs	2257	a_pre_rename_spelling_no_longer_answers_anywhere	7	default	open		Awaiting assertion-by-assertion review.
-src/config.rs	2339	a_pre_rename_settings_file_is_renamed_once_not_read_forever	8	default	open		Awaiting assertion-by-assertion review.
+src/config.rs	2339	a_pre_rename_settings_file_is_renamed_once_not_read_forever	8	default	rewritten	tests/settings_adoption_behavior.rs::a_pre_rename_settings_file_is_renamed_once_and_its_keys_arrive	In its own test binary (the adoption sits behind a process latch): a pre-rename autoshop.local.json is renamed onto the current name, its keys arrive byte-identical under the Central origin, the old name is gone, and later reads come from the current file.
 src/config.rs	2394	a_key_that_cannot_ride_a_header_never_reaches_one	4	default	rewritten	tests/settings_behavior.rs::a_key_that_cannot_ride_a_header_never_reaches_the_config	Through Config::load with the environment under ScopedEnv: a pasted key is trimmed to sk-good-key, keys carrying a space, newline, tab or non-ASCII character are dropped instead of reaching a header, and a blank key is unset.
 src/config.rs	2415	reasoning_effort_is_bounded_before_it_reaches_argv	5	default	open		Awaiting assertion-by-assertion review.
 src/config.rs	2435	an_explicitly_blank_effort_silences_the_environment_tier	4	default	open		Awaiting assertion-by-assertion review.
