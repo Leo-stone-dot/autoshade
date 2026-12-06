@@ -649,3 +649,96 @@ fn real_sony_corpus_as_shot_wb_matches_camera_raws_grid() {
         );
     }
 }
+
+fn deep_gradient_fixture() -> image::DynamicImage {
+    let mut s = 0x9e37_79b9_7f4a_7c15u64;
+    let mut next = move || {
+        s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (s >> 48) as u16
+    };
+    image::DynamicImage::ImageRgb16(image::ImageBuffer::from_fn(1024, 3, |x, y| {
+        if y == 0 {
+            let v = (x * 65535 / 1023) as u16;
+            image::Rgb([v, v, v])
+        } else {
+            image::Rgb([next(), next(), next()])
+        }
+    }))
+}
+
+#[test]
+fn an_image_tagged_with_the_engines_own_srgb_profile_reads_back_bit_for_bit() {
+    use image::ImageEncoder as _;
+    let profile_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/sRGB-v2-magic.icc");
+    let profile = std::fs::read(&profile_path)
+        .unwrap_or_else(|e| panic!("{}: {e}", profile_path.display()));
+    let dir = support::TempTree::new("decode-engine-tag");
+    let deep = deep_gradient_fixture();
+    let flat = image::DynamicImage::ImageRgb8(deep.to_rgb8());
+    for (name, img) in [("deep.png", &deep), ("flat.png", &flat)] {
+        let p = dir.path().join(name);
+        let file = std::fs::File::create(&p).unwrap();
+        let mut enc = image::codecs::png::PngEncoder::new(std::io::BufWriter::new(file));
+        enc.set_icc_profile(profile.clone()).unwrap();
+        img.write_with_encoder(enc).unwrap();
+        let back = autoshade::decode::load_image(&p).unwrap();
+        assert_eq!(back.color(), img.color(), "{name}: the depth survives");
+        assert!(
+            back.as_bytes() == img.as_bytes(),
+            "{name}: the engine's own tag must read back as the pixels written"
+        );
+    }
+}
+
+/// A one-pixel RGB TIFF whose ICC tag carries the SHORT type instead of the
+/// UNDEFINED a profile must use — the shape a mis-writing tool produces.
+fn tiff_with_short_typed_icc_tag() -> Vec<u8> {
+    fn entry(tag: u16, ty: u16, count: u32, value: u32, out: &mut Vec<u8>) {
+        out.extend_from_slice(&tag.to_le_bytes());
+        out.extend_from_slice(&ty.to_le_bytes());
+        out.extend_from_slice(&count.to_le_bytes());
+        out.extend_from_slice(&value.to_le_bytes());
+    }
+    let count: u16 = 10;
+    let ifd_at: u32 = 8;
+    let ifd_len = 2 + count as u32 * 12 + 4;
+    let bits_at = ifd_at + ifd_len; // 3 SHORTs = 6 bytes
+    let icc_at = bits_at + 6;
+    let pixels_at = icc_at + 6;
+
+    let mut out = Vec::new();
+    out.extend_from_slice(b"II");
+    out.extend_from_slice(&42u16.to_le_bytes());
+    out.extend_from_slice(&ifd_at.to_le_bytes());
+    out.extend_from_slice(&count.to_le_bytes());
+    entry(256, 4, 1, 1, &mut out); // ImageWidth
+    entry(257, 4, 1, 1, &mut out); // ImageLength
+    entry(258, 3, 3, bits_at, &mut out); // BitsPerSample -> [8,8,8]
+    entry(259, 3, 1, 1, &mut out); // Compression = none
+    entry(262, 3, 1, 2, &mut out); // Photometric = RGB
+    entry(273, 4, 1, pixels_at, &mut out); // StripOffsets
+    entry(277, 3, 1, 3, &mut out); // SamplesPerPixel
+    entry(278, 4, 1, 1, &mut out); // RowsPerStrip
+    entry(279, 4, 1, 3, &mut out); // StripByteCounts
+    entry(34675, 3, 3, icc_at, &mut out); // IccProfile with the WRONG type
+    out.extend_from_slice(&0u32.to_le_bytes()); // no next IFD
+    assert_eq!(out.len() as u32, bits_at);
+    for v in [8u16, 8, 8] {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    for v in [1u16, 2, 3] {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out.extend_from_slice(&[32u8, 128, 240]);
+    out
+}
+
+#[test]
+fn a_tiff_profile_tag_of_the_wrong_type_is_a_hard_error_not_an_untagged_file() {
+    let dir = support::TempTree::new("decode-icctype");
+    let path = dir.path().join("short-typed-profile.tiff");
+    std::fs::write(&path, tiff_with_short_typed_icc_tag()).unwrap();
+    let err = autoshade::decode::load_image(&path)
+        .expect_err("a profile the reader cannot read is not an untagged file");
+    assert!(format!("{err:#}").contains("read the ICC profile"), "{err:#}");
+}

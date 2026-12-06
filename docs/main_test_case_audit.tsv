@@ -554,10 +554,10 @@ src/decode.rs	2665	the_two_camera_rendition_callers_differ_only_where_they_must	
 src/decode.rs	2765	embedded_icc_profiles_are_processed_or_rejected_loudly	2	default	open		Awaiting assertion-by-assertion review.
 src/decode.rs	2826	decoder_and_baked_reader_construction_each_have_one_door	2	default	open		Awaiting assertion-by-assertion review.
 src/decode.rs	2847	a_profiled_tiff_reaches_the_transform_despite_the_limits_bug	1	default	open		Awaiting assertion-by-assertion review.
-src/decode.rs	2890	a_tiff_profile_tag_of_the_wrong_type_is_a_hard_error_not_an_untagged_file	1	default	open		Awaiting assertion-by-assertion review.
+src/decode.rs	2890	a_tiff_profile_tag_of_the_wrong_type_is_a_hard_error_not_an_untagged_file	1	default	rewritten	tests/decode_behavior.rs::a_tiff_profile_tag_of_the_wrong_type_is_a_hard_error_not_an_untagged_file	A hand-built one-pixel TIFF whose ICC tag carries the SHORT type makes load_image refuse with the read-the-ICC-profile context instead of opening it as untagged sRGB.
 src/decode.rs	2915	a_profiled_16bit_image_transforms_and_keeps_its_depth	2	default	open		Awaiting assertion-by-assertion review.
 src/decode.rs	2976	the_16bit_lattice_is_exact_on_an_identity_transform	1	default	open		Awaiting assertion-by-assertion review.
-src/decode.rs	3000	the_engines_own_srgb_tag_reads_back_bit_for_bit	2	default	open		Awaiting assertion-by-assertion review.
+src/decode.rs	3000	the_engines_own_srgb_tag_reads_back_bit_for_bit	2	default	rewritten	tests/decode_behavior.rs::an_image_tagged_with_the_engines_own_srgb_profile_reads_back_bit_for_bit	A 16-bit gradient and its 8-bit twin are written as PNGs tagged with the engine sRGB profile (read at runtime from assets/sRGB-v2-magic.icc); load_image returns both bit-for-bit at their own depth.
 src/decode.rs	3023	copying_orientations_fit_two_buffers_strictly_below_the_ceiling	4	default	open		Awaiting assertion-by-assertion review.
 src/decode.rs	3046	the_allocation_ceiling_refuses_equality_and_admits_one_byte_below	2	default	open		Awaiting assertion-by-assertion review.
 src/decode.rs	3055	guard_tiff_chain_refuses_a_cycle_and_admits_a_straight_chain	2	default	open		Awaiting assertion-by-assertion review.
