@@ -38,10 +38,17 @@ case 最终必须归入以下一种状态：
 `open`；目标推进期间可用 `--allow-open` 查看真实剩余量，但该模式不能作为完成门。
 新增测试的 mutation 证据在 `docs/main_test_mutation_evidence.tsv`；
 `python3 scripts/check_main_test_audit.py --base <rev>` 会拒绝没有 `caught` 证据的
-新测试，以及指向已不存在测试的旧证据。
-当前校验结果：2,281 行与 main snapshot 精确一致，651 条 `rewritten`、1 条
-`equivalent`、1 条 `lint`、266 条 `drop`、36 条 `external-gate`、1,224 条 `open`、
-102 条 `blocked`。
+新测试，以及指向已不存在测试的旧证据。每条证据还必须带 `find` / `replace` 两列：
+生产文件里要替换的原文，和替换成的文本。`python3 scripts/replay_mutation_evidence.py`
+会逐行应用、要求测试变红、还原、再要求变绿，所以证据不再是一次性文字。
+
+`blocked` 行必须带 `decision`，取值 `needs-public-door`（观察点本身是私有）、
+`needs-harness`（公开面够，但缺夹具或假模型）、`internal-layout`（行为只关于内部
+磁盘布局）、`needs-platform-lane`、`mixed-source-scan`。没有决定就不算裁决过。
+
+当前校验结果：2,281 行与 main snapshot 精确一致，819 条 `rewritten`、1 条
+`equivalent`、1 条 `lint`、270 条 `drop`、38 条 `external-gate`、1,005 条 `open`、
+147 条 `blocked`；证据 191 条，其中 13 条可自动重放。
 `rewritten` 与 `equivalent` 的 `current_evidence` 必须解析到当前树里真实的
 `#[test]`；指向审计文档本身或已改名测试会直接校验失败。
 

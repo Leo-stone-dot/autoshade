@@ -7,6 +7,7 @@
 #   scripts/agent_quality_gate.sh
 #   AUTOSHADE_MUTATION_JOBS=4 scripts/agent_quality_gate.sh
 #   AUTOSHADE_MUTATION_FILES=src/fit_zoned/attach.rs scripts/agent_quality_gate.sh
+#   AUTOSHADE_MUTATION_EVIDENCE=1 scripts/agent_quality_gate.sh
 #
 # A test-only change must name the production behavior it protects. The
 # mutation wrapper fails instead of silently skipping when that scope is absent.
@@ -32,6 +33,10 @@ fi
 
 if [[ "${AUTOSHADE_HTTP_RESOURCE_TESTS:-0}" == "1" ]]; then
     scripts/http_resource_battery.sh
+fi
+
+if [[ "${AUTOSHADE_MUTATION_EVIDENCE:-0}" == "1" ]]; then
+    python3 scripts/replay_mutation_evidence.py
 fi
 
 python3 scripts/mutation_gate.py \

@@ -28,7 +28,16 @@ EVIDENCE_COLUMNS = [
     "date",
     "main_case",
     "note",
+    "find",
+    "replace",
 ]
+DECISIONS = {
+    "needs-public-door",
+    "internal-layout",
+    "needs-platform-lane",
+    "needs-harness",
+    "mixed-source-scan",
+}
 BUCKETS = [
     ("Fit/Advisor", ("src/fit/", "src/fit_zoned/", "src/fit_field/", "src/advisor/")),
     ("GUI", ("src/bin/gui/",)),
@@ -131,6 +140,12 @@ def load_evidence() -> dict[str, list[dict[str, str]]]:
                 raise RuntimeError(f"{EVIDENCE}:{number}: production must be a src/*.rs file")
             if not row["mutation"].strip() or not row["command"].strip():
                 raise RuntimeError(f"{EVIDENCE}:{number}: mutation and command must be non-empty")
+            find = row.get("find", "").strip()
+            replace = row.get("replace", "")
+            if bool(find) != bool(replace.strip()):
+                raise RuntimeError(
+                    f"{EVIDENCE}:{number}: find and replace must both be set or both be empty"
+                )
             try:
                 date.fromisoformat(row["date"])
             except ValueError as error:
@@ -152,6 +167,10 @@ def evidence_findings(
             findings.append(f"new test without mutation evidence: {ref}")
         elif not any(row["result"] == "caught" for row in rows):
             findings.append(f"new test has no caught mutation: {ref}")
+        elif not any(row.get("find", "").strip() for row in rows):
+            findings.append(
+                f"new test's mutation evidence is not replayable: {ref} needs a find/replace pair"
+            )
     for ref, rows in sorted(evidence.items()):
         path, _, name = ref.partition("::")
         if (path, name) not in executable:
@@ -163,16 +182,20 @@ def evidence_findings(
 
 
 def self_test() -> int:
-    executable = {("tests/a.rs", "a"), ("tests/b.rs", "b")}
+    executable = {("tests/a.rs", "a"), ("tests/b.rs", "b"), ("tests/e.rs", "e")}
     evidence = {
-        "tests/a.rs::a": [{"result": "caught", "mutation": "m", "command": "c"}],
+        "tests/a.rs::a": [
+            {"result": "caught", "mutation": "m", "command": "c", "find": "f", "replace": "r"}
+        ],
         "tests/b.rs::b": [{"result": "missed", "mutation": "m", "command": "c"}],
         "tests/c.rs::c": [{"result": "caught", "mutation": "m", "command": "c"}],
+        "tests/e.rs::e": [{"result": "caught", "mutation": "m", "command": "c"}],
     }
-    new_tests = {("tests/a.rs", "a"), ("tests/b.rs", "b"), ("tests/d.rs", "d")}
+    new_tests = {("tests/a.rs", "a"), ("tests/b.rs", "b"), ("tests/d.rs", "d"), ("tests/e.rs", "e")}
     findings = evidence_findings(new_tests, executable, evidence)
     expected = {
         "new test has no caught mutation: tests/b.rs::b",
+        "new test's mutation evidence is not replayable: tests/e.rs::e needs a find/replace pair",
         "new test without mutation evidence: tests/d.rs::d",
         "mutation evidence points to a missing #[test]: tests/c.rs::c",
     }
@@ -199,6 +222,7 @@ def audit_rows(
         "disposition",
         "current_evidence",
         "reason",
+        "decision",
     ]
     with AUDIT.open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
@@ -227,6 +251,12 @@ def audit_rows(
                 )
             if not row["reason"].strip():
                 findings.append(f"{AUDIT}:{number}: missing reason")
+            if row["disposition"] == "blocked" and row["decision"] not in DECISIONS:
+                findings.append(
+                    f"{AUDIT}:{number}: blocked needs a decision from {sorted(DECISIONS)}"
+                )
+            if row["disposition"] != "blocked" and row["decision"].strip():
+                findings.append(f"{AUDIT}:{number}: decision is only for blocked rows")
             if row["disposition"] in {"rewritten", "equivalent"} and not row["current_evidence"].strip():
                 findings.append(
                     f"{AUDIT}:{number}: {row['disposition']} needs current_evidence"
@@ -338,9 +368,15 @@ def main() -> int:
         return 1
 
     evidence_count = sum(len(evidence_rows) for evidence_rows in evidence.values())
+    replayable = sum(
+        1
+        for rows_for_test in evidence.values()
+        for row in rows_for_test
+        if row.get("find", "").strip()
+    )
     print(
         f"main test audit OK: snapshot={len(expected)}, rows={len(rows)}, {summary}, "
-        f"new_tests={len(new_tests)}, evidence={evidence_count}"
+        f"new_tests={len(new_tests)}, evidence={evidence_count}, replayable={replayable}"
     )
     return 0
 
