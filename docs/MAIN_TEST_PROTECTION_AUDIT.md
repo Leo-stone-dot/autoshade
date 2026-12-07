@@ -42,6 +42,13 @@ case 最终必须归入以下一种状态：
 生产文件里要替换的原文，和替换成的文本。`python3 scripts/replay_mutation_evidence.py`
 会逐行应用、要求测试变红、还原、再要求变绿，所以证据不再是一次性文字。
 
+147 条 `blocked` 按决定分布：`needs-harness` 74、`needs-public-door` 65、
+`mixed-source-scan` 4、`internal-layout` 3、`needs-platform-lane` 1。集中处：
+`src/store/tests.rs` 29、`src/fit_zoned/tests.rs` 23、`src/fit/tests.rs` 20、
+`src/pipeline.rs` 13、`src/render/tests/geometry_and_lens.rs` 10、
+`src/advisor/judge.rs` 9。`needs-public-door` 的每一行都是一个待做的接口决定：
+要么在公开面开这个观察点，要么确认这个行为只属于内部。
+
 `blocked` 行必须带 `decision`，取值 `needs-public-door`（观察点本身是私有）、
 `needs-harness`（公开面够，但缺夹具或假模型）、`internal-layout`（行为只关于内部
 磁盘布局）、`needs-platform-lane`、`mixed-source-scan`。没有决定就不算裁决过。
