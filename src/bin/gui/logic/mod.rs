@@ -138,12 +138,11 @@ pub(crate) enum Effect {
     /// An error toast. The only tone the logic raises so far — a success tone
     /// is a variant away when a domain needs one.
     ToastError(UiText),
+    /// Select the focus picker exclusively, or put it down.
     ArmFocusPick(bool),
     /// Put one armed eyedropper (WB / range / point colour) down.
     DisarmPicker(pick::Picker),
     /// The AI region box (the logic layer decided and worded it).
     SetRegion(Option<[f32; 4]>),
-    /// One canvas tool at a time: every arming site disarms the rest.
-    DisarmTools,
     MarkDirty,
 }

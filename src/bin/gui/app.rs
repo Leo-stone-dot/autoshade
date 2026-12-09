@@ -69,22 +69,11 @@ impl AutoShadeApp {
 
     /// Draw one projected panel and run the intents it reported.
     pub(crate) fn draw_panel(&mut self, draw: impl FnOnce(&mut PanelView<'_>)) {
-        let mut view = self.panel_view();
-        draw(&mut view);
-        let gallery = std::mem::take(&mut view.gallery);
-        let settings = std::mem::take(&mut view.settings);
-        let lens = std::mem::take(&mut view.lens);
-        drop(view);
-        for action in gallery {
-            self.commands().apply_gallery(action);
-        }
-        for action in settings {
-            self.commands().apply_settings(action);
-        }
-        for action in lens {
-            let effects = self.commands().apply_lens(action);
-            self.commands().run_effects(effects);
-        }
+        let ctx = self.services.egui_ctx.clone();
+        self.lang = self.commands().with_panel(&ctx, |view| {
+            draw(view);
+            view.lang
+        });
     }
 
     /// One update() phase — body extracted verbatim from the eframe

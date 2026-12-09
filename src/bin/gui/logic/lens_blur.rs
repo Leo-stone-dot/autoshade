@@ -51,13 +51,7 @@ pub(crate) fn apply(
             Some(_) => vec![Effect::ArmFocusPick(false), Effect::MarkDirty],
             None => Vec::new(),
         },
-        LensAction::SetFocusPicking(on) => {
-            if on {
-                vec![Effect::ArmFocusPick(true), Effect::DisarmTools]
-            } else {
-                vec![Effect::ArmFocusPick(false)]
-            }
-        }
+        LensAction::SetFocusPicking(on) => vec![Effect::ArmFocusPick(on)],
         LensAction::FocusPicked([x, y]) => {
             let mut effects = with_blur(recipe, |lb| {
                 lb.focus = [x.clamp(0.0, 1.0), y.clamp(0.0, 1.0)];
@@ -128,7 +122,6 @@ pub(crate) fn landed(recipe: &mut EditRecipe, res: anyhow::Result<PathBuf>) -> V
     lb.enabled = true;
     let mut effects = vec![Effect::MarkDirty];
     if first {
-        effects.push(Effect::DisarmTools);
         effects.push(Effect::ArmFocusPick(true));
         effects.push(Effect::Status(UiText::of(
             K_LOGIC_DEPTH_ESTIMATED_CLICK_THE_PHOTO_TO_CHOOSE_WHAT_S,

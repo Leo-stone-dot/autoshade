@@ -10,6 +10,141 @@ use crate::*;
 
 mod support;
 
+#[test]
+fn a_displayed_shortcut_uses_the_platform_modifier_without_rewriting_the_filename() {
+    use egui_kittest::kittest::Queryable;
+
+    let mut harness = egui_kittest::Harness::new_ui(|ui| {
+        ui.label(crate::i18n::trf(
+            Lang::En,
+            autoshade::text::Key::Raw("Ctrl+S: {path}"),
+            &[("path", "Ctrl+{count}.png"), ("count", "2")],
+        ));
+    });
+    harness.run();
+    let modifier = if cfg!(target_os = "macos") { "Cmd" } else { "Ctrl" };
+    let expected = format!("{modifier}+S: Ctrl+{{count}}.png");
+    assert!(harness.query_all_by_value(&expected).next().is_some());
+}
+
+fn photo_with_lens_blur(tree: &support::TempTree) -> PathBuf {
+    let photo = tree.path().join("photo.png");
+    let depth = tree.path().join("depth.png");
+    image::RgbImage::from_pixel(320, 240, image::Rgb([60, 120, 180])).save(&photo).unwrap();
+    image::ImageBuffer::from_pixel(320, 240, image::Luma([32_768u16])).save(&depth).unwrap();
+    let recipe = EditRecipe {
+        // Keep a non-neutral edit so Save retains a recipe after removing blur.
+        exposure_ev: 0.5,
+        lens_blur: Some(autoshade::render::LensBlur {
+            depth_map: depth.to_string_lossy().into_owned(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let saved = autoshade::store::recipe_target(&photo);
+    std::fs::create_dir_all(saved.parent().unwrap()).unwrap();
+    std::fs::write(&saved, serde_json::to_vec(&recipe).unwrap()).unwrap();
+    photo
+}
+
+#[test]
+fn removing_lens_blur_in_the_develop_panel_removes_it_from_the_saved_recipe() {
+    use egui_kittest::kittest::Queryable;
+
+    let tree = support::TempTree::new("headless-remove-lens-blur");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let photo = photo_with_lens_blur(&tree);
+    let mut harness = support::headless_app(&env);
+    support::drop_file(&mut harness, &photo);
+    harness.get_by_label("Lens Blur  ●").click_accesskit();
+    harness.run();
+    harness.get_by_role_and_label(egui::accesskit::Role::Button, "🗑").click_accesskit();
+    harness.try_run_realtime().expect("removing lens blur must settle");
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    harness.try_run_realtime().expect("saving the edited photo must settle");
+
+    let saved: EditRecipe = serde_json::from_slice(&std::fs::read(autoshade::store::recipe_target(&photo)).unwrap()).unwrap();
+    assert!(saved.lens_blur.is_none(), "the removed lens blur must not return on reopen");
+}
+
+#[test]
+fn switching_from_white_balance_to_lens_focus_replaces_the_saved_focus() {
+    use egui_kittest::kittest::Queryable;
+
+    let tree = support::TempTree::new("headless-pick-lens-focus");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let photo = photo_with_lens_blur(&tree);
+    let mut harness = support::headless_app(&env);
+    support::drop_file(&mut harness, &photo);
+    harness.key_press(egui::Key::W);
+    harness.run();
+    assert!(harness.query_all_by_value("WB eyedropper: click a spot that should be neutral grey/white").next().is_some());
+    harness.get_by_label("Lens Blur  ●").click_accesskit();
+    harness.run();
+    harness.get_by_label("🎯 Pick focus").click_accesskit();
+    harness.run();
+    // The canvas has no accessibility node; click off-centre in the After pane.
+    let point = egui::pos2(1220.0, 250.0);
+    harness.hover_at(point);
+    harness.run();
+    harness.drag_at(point);
+    harness.run();
+    harness.drop_at(point);
+    harness.try_run_realtime().expect("choosing a focus point must settle");
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    harness.try_run_realtime().expect("saving the new focus must settle");
+
+    let saved: EditRecipe = serde_json::from_slice(&std::fs::read(autoshade::store::recipe_target(&photo)).unwrap()).unwrap();
+    assert_ne!(saved.lens_blur.unwrap().focus, [0.5, 0.5], "the off-centre click must replace the previous focus");
+}
+
+#[test]
+fn selecting_chinese_in_settings_changes_the_visible_language() {
+    use egui_kittest::kittest::Queryable;
+
+    let tree = support::TempTree::new("headless-settings-language");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    // Settings auto-fetches model catalogues. Stub only those external endpoints.
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", server.server_addr());
+    autoshade::config::save_local_settings(&autoshade::config::LocalSettings {
+        image_provider: Some("api".into()),
+        image_model: Some("fixture-model".into()),
+        image_base_url: Some(base.clone()),
+        image_api_key: Some("fixture-key".into()),
+        image_api_key_base: Some(base.clone()),
+        analysis_provider: Some("api".into()),
+        analysis_model: Some("fixture-model".into()),
+        analysis_base_url: Some(base.clone()),
+        analysis_api_key: Some("fixture-key".into()),
+        analysis_api_key_base: Some(base),
+        ..Default::default()
+    }).unwrap();
+    std::thread::scope(|scope| {
+        let (stop, stopped) = std::sync::mpsc::channel::<()>();
+        scope.spawn(move || {
+            while matches!(stopped.try_recv(), Err(std::sync::mpsc::TryRecvError::Empty)) {
+                if let Some(request) = server.recv_timeout(std::time::Duration::from_millis(20)).unwrap() {
+                    request.respond(tiny_http::Response::from_string(r#"{"data":[]}"#)).unwrap();
+                }
+            }
+        });
+        let mut harness = support::headless_app(&env);
+        harness.get_by_role_and_label(egui::accesskit::Role::Button, "⚙").click_accesskit();
+        harness.try_run_realtime().expect("the local model catalogues must settle");
+        harness.get_by_value("English").click_accesskit();
+        harness.run();
+        harness.get_by_label("中文").click_accesskit();
+        harness.run();
+
+        assert!(harness.query_all_by_value("语言").next().is_some(), "the language selection must survive the next frame");
+        drop(stop);
+    });
+}
+
 fn recipe(exposure_ev: f32) -> EditRecipe {
     EditRecipe {
         exposure_ev,
@@ -112,7 +247,10 @@ fn pressing_f1_opens_the_keyboard_shortcuts_sheet() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
 
-    let mut harness = support::headless_app();
+    let tree = support::TempTree::new("headless-shortcuts");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let mut harness = support::headless_app(&env);
     assert!(
         harness
             .query_by_role_and_label(Role::Window, "⌨ Shortcuts")
@@ -136,7 +274,9 @@ fn dropping_a_photo_opens_the_editing_canvas() {
     })
     .save(&photo)
     .unwrap();
-    let mut harness = support::headless_app();
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let mut harness = support::headless_app(&env);
     assert!(
         harness
             .query_all_by_value("No photo open.")
@@ -173,7 +313,7 @@ fn painting_a_brush_mask_and_applying_it_adds_one_local_mask() {
     .unwrap();
     let mut env = support::ScopedEnv::new();
     env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
-    let mut harness = support::headless_app();
+    let mut harness = support::headless_app(&env);
     support::drop_file(&mut harness, &photo);
 
     harness.get_by_label("Local Masks (0)").click_accesskit();
@@ -236,7 +376,7 @@ fn a_still_brush_press_bakes_one_local_mask_without_a_drag() {
     .unwrap();
     let mut env = support::ScopedEnv::new();
     env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
-    let mut harness = support::headless_app();
+    let mut harness = support::headless_app(&env);
     support::drop_file(&mut harness, &photo);
 
     harness.get_by_label("Local Masks (0)").click_accesskit();
@@ -295,7 +435,7 @@ fn space_press_on_the_canvas_does_not_bake_a_brush_mask() {
     .unwrap();
     let mut env = support::ScopedEnv::new();
     env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
-    let mut harness = support::headless_app();
+    let mut harness = support::headless_app(&env);
     support::drop_file(&mut harness, &photo);
 
     harness.get_by_label("Local Masks (0)").click_accesskit();
@@ -355,7 +495,7 @@ fn rotating_and_saving_persists_the_develop_without_changing_the_photo() {
     let source_before = std::fs::read(&photo).unwrap();
     let mut env = support::ScopedEnv::new();
     env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
-    let mut harness = support::headless_app();
+    let mut harness = support::headless_app(&env);
     support::drop_file(&mut harness, &photo);
     harness
         .get_by_role_and_label(Role::Button, "⭮ Turn right")

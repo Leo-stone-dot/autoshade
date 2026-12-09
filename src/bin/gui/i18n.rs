@@ -72,32 +72,8 @@ fn platform_modifier(s: &'static str) -> &'static str {
 /// An argument VALUE that is an enumerated engine word (`rationale::values`)
 /// renders in the session language too, through the one shared registry.
 pub fn trf(lang: Lang, key: impl Into<Key>, args: &[(&str, &str)]) -> String {
-    let key = key.into();
-    let template = tr(lang, key);
-    let mut out = String::with_capacity(template.len());
-    let mut rest = template;
-    while let Some(open) = rest.find('{') {
-        out.push_str(&rest[..open]);
-        let after = &rest[open..];
-        match after.find('}') {
-            Some(close) => {
-                let name = &after[1..close];
-                match args.iter().find(|(n, _)| *n == name) {
-                    Some((_, value)) => {
-                        out.push_str(text::value_text(lang, value))
-                    }
-                    None => out.push_str(&after[..=close]),
-                }
-                rest = &after[close + 1..];
-            }
-            None => {
-                out.push_str(after);
-                rest = "";
-            }
-        }
-    }
-    out.push_str(rest);
-    out
+    // Rewrite the template's shortcut before interpolation, never argument values.
+    text::trf(lang, Key::Raw(tr(lang, key)), args)
 }
 
 /// Render one piece of logic-authored text (`logic::UiText`) in `lang`.

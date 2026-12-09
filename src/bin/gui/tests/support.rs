@@ -7,7 +7,8 @@ static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 /// The real eframe app in a stable, windowless desktop environment.
-pub fn headless_app() -> egui_kittest::Harness<'static, impl eframe::App> {
+/// Keep the environment scope alive for every frame that can read settings.
+pub fn headless_app(_env: &ScopedEnv) -> egui_kittest::Harness<'_, impl eframe::App> {
     egui_kittest::Harness::builder()
         .with_size([1400.0, 880.0])
         .with_pixels_per_point(1.0)

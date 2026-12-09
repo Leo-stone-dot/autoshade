@@ -215,14 +215,18 @@ impl Commands<'_> {
                 }
                 Effect::StartLook(intent) => self.start_look(*intent),
                 Effect::ReferenceBuild { photo, dir } => self.start_reference_build(photo, dir),
-                Effect::ArmFocusPick(on) => self.workspace.tools_mut().lens_focus_picking = on,
+                Effect::ArmFocusPick(on) => {
+                    if on {
+                        self.workspace.disarm_tools(self.editor);
+                    }
+                    self.workspace.tools_mut().lens_focus_picking = on;
+                }
                 Effect::SetRegion(region) => self.workspace.overlay_mut().region = region,
                 Effect::DisarmPicker(picker) => match picker {
                     logic::pick::Picker::WhiteBalance => self.workspace.tools_mut().wb_picking = false,
                     logic::pick::Picker::Range => self.workspace.tools_mut().range_picking = None,
                     logic::pick::Picker::PointColor => self.workspace.tools_mut().point_color_picking = false,
                 },
-                Effect::DisarmTools => self.workspace.disarm_tools(self.editor),
                 Effect::MarkDirty => self.editor.session_mut().dirty = true,
             }
         }

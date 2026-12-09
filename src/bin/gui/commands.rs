@@ -23,10 +23,8 @@ pub(crate) struct Commands<'a> {
 }
 
 impl Commands<'_> {
-    /// Run one panel-only draw helper through the projection a panel is drawn
-    /// with, then execute the intents it reported. The bridge exists while the
-    /// large panels still draw through the command context; a panel that owns
-    /// its own [`PanelView`] calls the helper directly.
+    /// Draw a panel and execute all of its reported intents. Both the app and
+    /// nested sections use this dispatcher so neither can discard a domain.
     pub(crate) fn with_panel<R>(&mut self, ctx: &egui::Context, f: impl FnOnce(&mut PanelView<'_>) -> R) -> R {
         let mut view = PanelView {
             editor: &mut *self.editor,
@@ -40,9 +38,17 @@ impl Commands<'_> {
             variants: Vec::new(),
         };
         let out = f(&mut view);
-        let develop = std::mem::take(&mut view.develop);
-        let variants = std::mem::take(&mut view.variants);
-        drop(view);
+        let PanelView { gallery, settings, lens, develop, variants, .. } = view;
+        for action in gallery {
+            self.apply_gallery(action);
+        }
+        for action in settings {
+            self.apply_settings(action);
+        }
+        for action in lens {
+            let effects = self.apply_lens(action);
+            self.run_effects(effects);
+        }
         for action in develop {
             self.apply_develop(action);
         }
