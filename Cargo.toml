@@ -92,6 +92,8 @@ qcms = "0.3"
 # the tree — rawler's demosaic uses it; this lets OUR serial tail use the same
 # pool). Every conversion is per-pixel independent, so outputs stay bit-identical.
 rayon = "1"
+# SHA-256 content keys; already present through ureq's TLS stack.
+ring = "0.17"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
 thiserror = "2.0.18"

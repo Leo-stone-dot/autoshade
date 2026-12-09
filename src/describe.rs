@@ -306,7 +306,7 @@ pub fn frame_digest(path: &Path) -> Result<String> {
     use std::io::Read as _;
     let mut file = std::fs::File::open(path)
         .with_context(|| format!("read staged frame {}", path.display()))?;
-    let mut s = crate::sha256::Sha256::new();
+    let mut s = ring::digest::Context::new(&ring::digest::SHA256);
     let mut buf = vec![0u8; 1 << 16];
     loop {
         let n = file
@@ -317,5 +317,5 @@ pub fn frame_digest(path: &Path) -> Result<String> {
         }
         s.update(&buf[..n]);
     }
-    Ok(s.finish())
+    Ok(crate::sha256::digest_hex(s.finish()))
 }

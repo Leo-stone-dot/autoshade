@@ -11,6 +11,32 @@ use image::{Rgb, RgbImage};
 use rawler::decoders::Orientation;
 use support::TempTree;
 
+#[test]
+fn an_empty_frame_has_the_standard_empty_content_digest() {
+    let tree = TempTree::new("empty-frame-digest");
+    let frame = tree.path().join("empty.bin");
+    std::fs::write(&frame, []).unwrap();
+
+    assert_eq!(
+        autoshade::describe::frame_digest(&frame).unwrap(),
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    );
+}
+
+#[test]
+fn a_large_frame_digest_includes_every_byte() {
+    let tree = TempTree::new("large-frame-digest");
+    let frame = tree.path().join("frame.bin");
+    let bytes: Vec<u8> = (0..131_071).map(|i| (i % 251) as u8).collect();
+    std::fs::write(&frame, bytes).unwrap();
+
+    // Independently computed SHA-256; this input crosses file-read and hash-block boundaries.
+    assert_eq!(
+        autoshade::describe::frame_digest(&frame).unwrap(),
+        "de222739d6ef744c5fce51179ad6536d9d81e4f36c9694b4750336481f2a2b59",
+    );
+}
+
 fn unit_vector() -> Vec<f32> {
     let mut vector = vec![0.0; EMBED_DIM];
     vector[0] = 1.0;
