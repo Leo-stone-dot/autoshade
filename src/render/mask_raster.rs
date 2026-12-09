@@ -549,7 +549,7 @@ pub(super) fn load_mask_raster_snapshot_with_budget(
             continue;
         }
         let incoming = bitmap.gray.as_raw().len();
-        let Some(next_bytes) = held_bytes.checked_add(incoming) else {
+        let Some(next_bytes) = held_bytes.checked_add(incoming).filter(|&n| n <= budget_bytes) else {
             if strict {
                 bail!(
                     "mask raster set exceeds the {budget_bytes}-byte aggregate budget while \
@@ -565,22 +565,6 @@ pub(super) fn load_mask_raster_snapshot_with_budget(
             );
             continue;
         };
-        if next_bytes > budget_bytes {
-            if strict {
-                bail!(
-                    "mask raster set exceeds the {budget_bytes}-byte aggregate budget while \
-                     loading '{path}' for mask '{label}' — no pixels were rendered"
-                );
-            }
-            diag.emit(
-                crate::diag::Mark::Bare,
-                format!(
-                    "mask raster '{path}' skipped: the active raster set exceeds the \
-                     {budget_bytes}-byte aggregate budget"
-                ),
-            );
-            continue;
-        }
         held_bytes = next_bytes;
         snapshot.images.insert(path.to_string(), bitmap);
     }
