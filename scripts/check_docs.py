@@ -43,6 +43,7 @@ import argparse
 import os
 import re
 import sys
+import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Callable, NamedTuple
@@ -308,100 +309,29 @@ def latest_published_version(args: argparse.Namespace) -> Truth:
 
 # ── Cargo dependency inventory (tech-stack completeness) ────────────────────
 
-_DEP_SECTION = re.compile(
-    r"^\[(?:target\.[^\]]+\.)?"
-    r"(dependencies|dev-dependencies|build-dependencies)"
-    r"(?:\.([A-Za-z0-9_-]+))?\]$"
-)
-
-
-def _strip_toml_comment(line: str) -> str:
-    """Drop a trailing `# ...` comment. Cargo.toml's comments are prose full of
-    brackets (`Vec<[f32;3]>`), which would wreck the depth counter below."""
-    out: list[str] = []
-    in_str = False
-    for ch in line:
-        if ch == '"':
-            in_str = not in_str
-        elif ch == "#" and not in_str:
-            break
-        out.append(ch)
-    return "".join(out)
-
-
-def _mask_toml_strings(line: str) -> str:
-    """Blank the CONTENT of every quoted span, keeping the line's shape.
-
-    The depth counter below is a bracket census, and a `[` inside a string
-    value is not structure — `note = "see [x"` used to leave the counter stuck
-    at depth 1, after which every remaining dependency AND every section header
-    was skipped (the `depth == 0` guard covers both). The empty-list guard in
-    `check_tech_stack` only catches a TOTAL loss, so a half-lost inventory
-    passed as coverage (R28 2c).
-
-    Line-local, and deliberately so: Cargo.toml's strings are basic ones that
-    cannot span lines, and this file has no `\"\"\"` literals.
-    """
-    out: list[str] = []
-    quote: str | None = None
-    for ch in line:
-        if quote is not None:
-            if ch == quote:
-                quote = None
-            out.append(" ")
-        elif ch in "\"'":
-            quote = ch
-            out.append(" ")
-        else:
-            out.append(ch)
-    return "".join(out)
-
-
 def _dep_names_from(src: str) -> list[str]:
-    """[`cargo_dependency_names`] over any TOML text — split out so the
-    self-check below can feed it a synthetic table instead of the repo's own
-    (a scanner probed only against the file it already handles proves nothing).
-    """
-    names: list[str] = []
-    section: str | None = None
-    depth = 0
-    for raw in src.split("\n"):
-        line = _strip_toml_comment(raw)
-        if depth == 0:
-            stripped = line.strip()
-            m = _DEP_SECTION.match(stripped)
-            if m:
-                section = m.group(1)
-                if m.group(2):  # [dependencies.foo] sub-table names the dep
-                    names.append(m.group(2))
-            elif stripped.startswith("["):
-                section = None  # [package] / [lib] / [[bin]] / [features]
-            elif section:
-                k = re.match(r"([A-Za-z0-9_-]+)\s*=", line)
-                if k:
-                    names.append(k.group(1))
-        counted = _mask_toml_strings(line)
-        depth = max(0, depth + sum(counted.count(c) for c in "[{")
-                    - sum(counted.count(c) for c in "]}"))
-    return sorted(set(names))
+    """Direct dependency keys, including target-specific and sub-table forms."""
+    manifest = tomllib.loads(src)
+    scopes = [manifest, *manifest.get("target", {}).values()]
+    return sorted({
+        name
+        for scope in scopes
+        for section in ("dependencies", "dev-dependencies", "build-dependencies")
+        for name in scope.get(section, {})
+    })
 
 
-# A bracket inside a quoted value must not derail the census. Without the mask
-# the `"see [x"` line leaves depth at 1 and `beta` is never seen.
+# A bracket inside a quoted value must not derail the dependency inventory.
 _TOML_PROBE = '[dependencies]\nalpha = { version = "1", note = "see [x" }\nbeta = "2"\n'
 assert _dep_names_from(_TOML_PROBE) == ["alpha", "beta"], (
-    "dependency-census self-check: a bracket inside a quoted value broke the depth counter"
+    "dependency-census self-check: a quoted bracket hid a dependency"
 )
 
 
 def cargo_dependency_names() -> list[str]:
     """Every DIRECT dependency name: [dependencies] (the optional gui crates
     live there behind `optional = true`), the per-target tables, build- and
-    dev-dependencies.
-
-    Only column-0 `name =` lines at bracket depth 0 count, so a multi-line
-    inline table (`image = { ... features = [\\n "jpeg", ... \\n] }`) yields
-    the crate and not its feature strings.
+    dev-dependencies. TOML parsing is owned by the standard library.
     """
     return _dep_names_from(text("Cargo.toml"))
 
