@@ -28,7 +28,7 @@ struct DevelopLockGuard {
 
 impl Drop for DevelopLockGuard {
     fn drop(&mut self) {
-        os_develop_lock::unlock(&self.file);
+        let _ = self.file.unlock();
         HELD_FILE_LOCKS.with(|held| {
             held.borrow_mut().remove(&self.path);
         });
@@ -145,7 +145,7 @@ where
         .truncate(false)
         .open(&path)
         .map_err(E::from)?;
-    os_develop_lock::lock(&file, mode).map_err(E::from)?;
+    lock_file(&file, mode).map_err(E::from)?;
     HELD_FILE_LOCKS.with(|held| {
         held.borrow_mut().insert(path.clone());
     });
@@ -184,161 +184,30 @@ where
     with_path_lock(root.join(".settings.lock"), mode, f)
 }
 
-#[cfg(unix)]
-mod os_develop_lock {
-    use super::{DevelopLockMode, File};
-    use std::{
-        io,
-        os::fd::{AsRawFd as _, RawFd},
-    };
-
-    const LOCK_EX: i32 = 2;
-    const LOCK_NB: i32 = 4;
-    const LOCK_UN: i32 = 8;
-
-    #[link(name = "c")]
-    unsafe extern "C" {
-        #[link_name = "flock"]
-        fn libc_flock(fd: RawFd, operation: i32) -> i32;
-    }
-
-    pub(super) fn lock(file: &File, mode: DevelopLockMode) -> io::Result<()> {
-        let operation =
-            LOCK_EX | if mode == DevelopLockMode::NoWait { LOCK_NB } else { 0 };
-        loop {
-            // SAFETY: the descriptor remains owned by `DevelopLockGuard` for
-            // the complete lock lifetime and `flock` does not retain pointers.
-            if unsafe { libc_flock(file.as_raw_fd(), operation) } == 0 {
-                return Ok(());
-            }
-            let e = io::Error::last_os_error();
-            if e.kind() != io::ErrorKind::Interrupted {
-                return Err(e);
-            }
-        }
-    }
-
-    pub(super) fn unlock(file: &File) {
-        // SAFETY: this is the same live descriptor successfully locked above.
-        let _ = unsafe { libc_flock(file.as_raw_fd(), LOCK_UN) };
-    }
-}
-
-#[cfg(windows)]
-mod os_develop_lock {
-    use super::{DevelopLockMode, File};
-    use std::{
-        ffi::c_void,
-        io,
-        os::windows::io::AsRawHandle as _,
-        ptr,
-    };
-
-    const LOCKFILE_FAIL_IMMEDIATELY: u32 = 1;
-    const LOCKFILE_EXCLUSIVE_LOCK: u32 = 2;
-    const ERROR_LOCK_VIOLATION: i32 = 33;
-
-    #[repr(C)]
-    struct Overlapped {
-        _internal: usize,
-        _internal_high: usize,
-        _offset: u32,
-        _offset_high: u32,
-        _event: *mut c_void,
-    }
-
-    impl Overlapped {
-        fn zeroed() -> Self {
-            Self {
-                _internal: 0,
-                _internal_high: 0,
-                _offset: 0,
-                _offset_high: 0,
-                _event: ptr::null_mut(),
-            }
-        }
-    }
-
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        #[link_name = "LockFileEx"]
-        fn lock_file_ex(
-            file: *mut c_void,
-            flags: u32,
-            reserved: u32,
-            bytes_low: u32,
-            bytes_high: u32,
-            overlapped: *mut Overlapped,
-        ) -> i32;
-        #[link_name = "UnlockFileEx"]
-        fn unlock_file_ex(
-            file: *mut c_void,
-            reserved: u32,
-            bytes_low: u32,
-            bytes_high: u32,
-            overlapped: *mut Overlapped,
-        ) -> i32;
-    }
-
-    pub(super) fn lock(file: &File, mode: DevelopLockMode) -> io::Result<()> {
-        let mut overlapped = Overlapped::zeroed();
-        let flags = LOCKFILE_EXCLUSIVE_LOCK
-            | if mode == DevelopLockMode::NoWait {
-                LOCKFILE_FAIL_IMMEDIATELY
-            } else {
-                0
-            };
-        // SAFETY: the handle and OVERLAPPED remain valid for the synchronous
-        // call; the guard keeps the handle open until the matching unlock.
-        let ok = unsafe {
-            lock_file_ex(
-                file.as_raw_handle(),
-                flags,
-                0,
-                u32::MAX,
-                u32::MAX,
-                &mut overlapped,
-            )
+/// The standard library owns the OS binding. Retry interrupted acquisition
+/// and keep the existing contention diagnostics at the store boundary.
+#[cfg(any(unix, windows))]
+fn lock_file(file: &File, mode: DevelopLockMode) -> io::Result<()> {
+    loop {
+        let result = match mode {
+            DevelopLockMode::Wait => file.lock(),
+            DevelopLockMode::NoWait => file.try_lock().map_err(|error| match error {
+                std::fs::TryLockError::Error(error) => error,
+                std::fs::TryLockError::WouldBlock => {
+                    #[cfg(unix)]
+                    { io::Error::from_raw_os_error(libc::EWOULDBLOCK) }
+                    #[cfg(windows)]
+                    { io::Error::new(io::ErrorKind::WouldBlock, "this photo is being saved by another AutoShade process") }
+                }
+            }),
         };
-        if ok != 0 {
-            return Ok(());
+        if !matches!(&result, Err(error) if error.kind() == io::ErrorKind::Interrupted) {
+            return result;
         }
-        let e = io::Error::last_os_error();
-        if mode == DevelopLockMode::NoWait && e.raw_os_error() == Some(ERROR_LOCK_VIOLATION) {
-            return Err(io::Error::new(
-                io::ErrorKind::WouldBlock,
-                "this photo is being saved by another AutoShade process",
-            ));
-        }
-        Err(e)
-    }
-
-    pub(super) fn unlock(file: &File) {
-        let mut overlapped = Overlapped::zeroed();
-        // SAFETY: this is the same live handle and byte range locked above.
-        let _ = unsafe {
-            unlock_file_ex(
-                file.as_raw_handle(),
-                0,
-                u32::MAX,
-                u32::MAX,
-                &mut overlapped,
-            )
-        };
     }
 }
 
 #[cfg(not(any(unix, windows)))]
-mod os_develop_lock {
-    use super::{DevelopLockMode, File};
-    use std::io;
-
-    pub(super) fn lock(_: &File, _: DevelopLockMode) -> io::Result<()> {
-        Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "develop locking is unsupported on this platform",
-        ))
-    }
-
-    pub(super) fn unlock(_: &File) {}
+fn lock_file(_: &File, _: DevelopLockMode) -> io::Result<()> {
+    Err(io::Error::new(io::ErrorKind::Unsupported, "develop locking is unsupported on this platform"))
 }
