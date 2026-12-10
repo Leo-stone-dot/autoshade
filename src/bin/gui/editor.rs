@@ -22,8 +22,8 @@ pub(crate) struct Editor {
     photo: PhotoPixels,
     /// The canvas textures and their identity (see [`CanvasPlates`]).
     plates: CanvasPlates,
-    /// The latest-wins develop scheduler's counters (see [`DevelopScheduler`]).
-    scheduler: DevelopScheduler,
+    /// A preview worker is running, including while another photo opens.
+    pub(super) develop_inflight: bool,
     /// The open document — recipe, cards, active index (see [`Document`]).
     doc: Document,
     /// The AI analysis session (see [`AnalysisSession`]).
@@ -62,14 +62,6 @@ impl Editor {
 
     pub(crate) fn plates_mut(&mut self) -> &mut CanvasPlates {
         &mut self.plates
-    }
-
-    pub(crate) fn scheduler(&self) -> &DevelopScheduler {
-        &self.scheduler
-    }
-
-    pub(crate) fn scheduler_mut(&mut self) -> &mut DevelopScheduler {
-        &mut self.scheduler
     }
 
     pub(crate) fn doc(&self) -> &Document {

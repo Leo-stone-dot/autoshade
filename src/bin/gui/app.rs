@@ -1312,10 +1312,10 @@ impl AutoShadeApp {
             self.editor.set_before(&mut self.workspace, ctx, &b, &start);
         }
         // A held-still pointer still needs a repaint to receive the result.
-        if self.editor.session().dirty && !self.editor.scheduler().inflight {
+        if self.editor.session().dirty && !self.editor.develop_inflight {
             self.commands().start_redevelop();
         }
-        if self.editor.scheduler().inflight {
+        if self.editor.develop_inflight {
             ctx.request_repaint();
         }
         // The mask coverage overlay follows develop / selection / toggle /

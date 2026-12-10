@@ -11,6 +11,69 @@ use crate::*;
 mod support;
 
 #[test]
+fn nudging_exposure_in_the_develop_panel_saves_the_new_exposure() {
+    use egui_kittest::kittest::Queryable;
+    let tree = support::TempTree::new("exposure-control");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let photo = support::photo_with_recipe(&tree, &recipe(1.25));
+    let mut app = support::headless_app(&env);
+    support::drop_file(&mut app, &photo);
+    let control = egui_kittest::kittest::by().role(egui::accesskit::Role::Label).value("Exposure");
+    app.get(control.clone()).scroll_to_me();
+    app.run();
+    app.get(control).hover();
+    app.key_press(egui::Key::ArrowUp);
+    app.try_run_realtime().expect("the exposure preview must settle");
+    assert!((support::save_recipe(&mut app, &photo).exposure_ev - 1.35).abs() < 0.001);
+}
+
+#[test]
+fn resetting_sharpen_radius_restores_the_sidecar_default_instead_of_explicit_zero() {
+    use egui_kittest::kittest::Queryable;
+    let tree = support::TempTree::new("companion-control");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let mut initial = recipe(0.75);
+    initial.set_resolved("sharpen_radius", 0.0);
+    let photo = support::photo_with_recipe(&tree, &initial);
+    let mut app = support::headless_app(&env);
+    support::drop_file(&mut app, &photo);
+    app.get_by_label("Detail  ●").click_accesskit();
+    app.run();
+    let control = egui_kittest::kittest::by().role(egui::accesskit::Role::Label).value("Sharpen radius");
+    app.get(control.clone()).scroll_to_me();
+    app.run();
+    app.get(control).click_secondary();
+    app.try_run_realtime().expect("the reset preview must settle");
+    let saved = support::save_recipe(&mut app, &photo);
+    assert_eq!(saved.resolved("sharpen_radius"), 1.0);
+    assert!(!saved.explicit_zero.iter().any(|name| name == "sharpen_radius"));
+}
+
+#[test]
+fn nudging_a_hinted_lens_control_saves_its_own_value() {
+    use egui_kittest::kittest::Queryable;
+    let tree = support::TempTree::new("hinted-control");
+    let mut env = support::ScopedEnv::new();
+    env.set("AUTOSHADE_DATA_DIR", tree.path().join("store"));
+    let initial = EditRecipe { defringe_purple: 5.0, ..recipe(0.75) };
+    let before = initial.defringe_purple_lo;
+    let photo = support::photo_with_recipe(&tree, &initial);
+    let mut app = support::headless_app(&env);
+    support::drop_file(&mut app, &photo);
+    app.get_by_label("Lens  ●").click_accesskit();
+    app.run();
+    let control = egui_kittest::kittest::by().role(egui::accesskit::Role::Label).value("Purple hue low");
+    app.get(control.clone()).scroll_to_me();
+    app.run();
+    app.get(control).hover();
+    app.key_press(egui::Key::ArrowUp);
+    app.try_run_realtime().expect("the lens preview must settle");
+    assert_eq!(support::save_recipe(&mut app, &photo).defringe_purple_lo, before + 1.0);
+}
+
+#[test]
 fn a_displayed_shortcut_uses_the_platform_modifier_without_rewriting_the_filename() {
     use egui_kittest::kittest::Queryable;
 

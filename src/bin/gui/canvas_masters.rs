@@ -190,7 +190,7 @@ pub(crate) fn request_thumb(&mut self, idx: usize) {
 /// base pixels are Arc-shared and the recipe is small. While a frame is in
 /// flight, edits only set `dirty`; no parallel render storm is possible.
 pub(crate) fn start_redevelop(&mut self) {
-    if self.editor.scheduler().inflight {
+    if self.editor.develop_inflight {
         return;
     }
     // The canvas is only right over pixels that carry its recipe's base
@@ -214,7 +214,7 @@ pub(crate) fn start_redevelop(&mut self) {
     let film = if can_start { self.editor.film_short_edge() } else { None };
     let recipe = self.editor.doc().recipe.clone();
     let command = develop_workflow::plan_dispatch(
-        self.editor.scheduler().inflight,
+        self.editor.develop_inflight,
         source_part_ready,
         base,
         &recipe,
@@ -229,7 +229,7 @@ pub(crate) fn start_redevelop(&mut self) {
             self.workspace.set_status(format!("{}: {e}", tr(self.lang, K_GUI_PREVIEW_DEVELOP_FAILED)));
         }
         develop_workflow::DevelopDispatch::Start { base, recipe, show_clipping, film, source } => {
-            self.editor.scheduler_mut().inflight = true;
+            self.editor.develop_inflight = true;
             self.editor.session_mut().dirty = false;
             self.services.spawn_worker(
                 move || {
@@ -291,7 +291,7 @@ pub(crate) fn ensure_source_part(&mut self) -> bool {
 /// set by the newer edit and starts next. Texture handles are UPDATED in
 /// place, avoiding a manager allocate/free cycle on every slider tick.
 pub(crate) fn finish_redevelop(&mut self, ctx: &egui::Context, done: anyhow::Result<PreviewDone>) {
-    self.editor.scheduler_mut().inflight = false;
+    self.editor.develop_inflight = false;
     let frame = match done {
         Ok(frame) => frame,
         // Pure preview work has no ordinary error path; only a caught panic
@@ -316,7 +316,6 @@ pub(crate) fn finish_redevelop(&mut self, ctx: &egui::Context, done: anyhow::Res
         ctx.request_repaint();
         return;
     }
-    self.editor.scheduler_mut().count += 1;
     self.workspace.chrome_mut().histogram = Some(frame.histogram);
 
     // The ColorImage arrives worker-built (see PreviewDone.after) — the UI

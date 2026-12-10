@@ -1,7 +1,6 @@
 //! The DOMAIN command layer: the mask list's verbs as data intents, applied in
-//! one place. A scalar control's write is not here — the control registry
-//! (`controls.rs`) owns it, because a control's behaviour is polymorphic and a
-//! `Command` should stay a plain, serialisable intent, not a function pointer.
+//! one place. Scalar form edits are applied directly to their bound fields by
+//! `controls.rs`; they need neither a domain command nor a string-based lookup.
 
 use autoshade::recipe::EditRecipe;
 

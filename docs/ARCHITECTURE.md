@@ -6926,22 +6926,16 @@ own verbs. A panel that has moved to the projection draws through `PanelView`
 executes the reported intents after the draw closure returns.
 `logic/` is headless — no widget code,
 no rendered text — so a
-domain is tested by calling it. The develop panel's scalar controls are a
-trait registry too ([`controls.rs`](../src/bin/gui/controls.rs): `ControlWidget`,
-`TONE`, `PRESENCE`, `tables()`), where BEHAVIOUR IS POLYMORPHIC: a control is a
-value implementing `ControlWidget` and owns its identity, its label's
-text-resource id, its read and write of the recipe, and its own `draw`. The
-slider BAND and the double-click RESET are read from
-`advisor::catalogue::form_control` — the top-level `RECIPE_CONTROLS` rows (the
-table `EditRecipe::clamp` is pinned to) and the nested `color_grade` fields of
-`COLOR_GRADE_FIELDS` — and `panels/develop_forms.rs` only walks a table calling
-`draw`: it does not match a control kind, so a new control of an existing shape
-is one registration row, and a genuinely new KIND is a new `impl ControlWidget`
-in its own module — never a new enum variant or a `match` in the renderer. A
-reported change is DATA (`CapabilityChange { id, value }`, no function
-pointers) applied through the registry (`controls::apply`), so
-`logic::command::Command` stays a domain intent (the mask verbs) and a scalar
-write never becomes a command. The slider VOCABULARY the registry and the form
+domain is tested through its observable effects. Scalar forms use static
+`ControlRow` data in [`controls.rs`](../src/bin/gui/controls.rs): a label,
+the catalogue name and a typed field binding or Lightroom companion. A field
+has one accessor for both reading and writing, so the two cannot target
+different fields. The plain, fine and hinted presentations share one draw
+path; companions retain their absent/default/explicit-zero semantics.
+`controls::render_rows` draws the whole table before applying edits directly
+through those bindings. There is no trait-object registry, change-message
+type or second lookup by string. Bounds and reset values still come from
+`advisor::catalogue::form_control`. The slider VOCABULARY the registry and the form
 sections draw with is free functions in
 [`sliders.rs`](../src/bin/gui/sliders.rs) (the shared track, the plain/fine/log/
 pct faces, the hinted tooltip and the companion's explicit-zero encoding) —
@@ -6984,8 +6978,9 @@ not photo state, so replacing the executor or the loop touches neither the
 document nor the panels. The composition root's own state is TWO aggregates:
 `Editor` ([`editor.rs`](../src/bin/gui/editor.rs)) owns everything a save,
 render or undo means — the `Document`, the `EditorSession`, `PhotoPixels`, the
-`CanvasPlates`, the `DevelopScheduler` and the `AnalysisSession` — and its six
-fields are PRIVATE: reads go through `doc()`/`photo()`/…, and the multi-step
+`CanvasPlates` and the `AnalysisSession`. The preview's in-flight flag stays
+on `Editor` across photo changes until its worker replies. Aggregate reads
+go through `doc()`/`photo()`/…, and the multi-step
 transitions (active-variant sync, the switch/push card flush, history-stack
 moves, variant insertion) are methods on the aggregate that own their
 invariant. `WorkspaceView` ([`workspace.rs`](../src/bin/gui/workspace.rs)) owns
@@ -7007,8 +7002,8 @@ active index are the `Document`
 the meaning of "the photo's develop" for every client. The canvas
 textures and their identity are `CanvasPlates`
 ([`canvas_plates.rs`](../src/bin/gui/canvas_plates.rs)), and the
-latest-wins develop dispatcher's counters are `DevelopScheduler`
-([`scheduler.rs`](../src/bin/gui/scheduler.rs)). The AI analysis session's
+latest-wins develop dispatcher uses `Editor::develop_inflight`; its former
+write-only render counter and separate scheduler object were removed. The AI analysis session's
 decision word, rationale (raw text + typed notes) and disclosed scripts are
 `AnalysisSession` ([`analysis_session.rs`](../src/bin/gui/analysis_session.rs)). The Lens Blur pilot
 ([`logic/lens_blur.rs`](../src/bin/gui/logic/lens_blur.rs): `estimate_depth` and

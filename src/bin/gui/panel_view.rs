@@ -2956,9 +2956,9 @@ impl PanelView<'_> {
     pub(crate) fn capability_rows(
         &mut self,
         ui: &mut egui::Ui,
-        table: &[&dyn crate::controls::ControlWidget],
+        table: &[crate::controls::ControlRow],
     ) -> bool {
-        crate::panels::develop_forms::render_and_apply(ui, self.lang, &mut self.editor.doc_mut().recipe, table)
+        crate::controls::render_rows(ui, self.lang, &mut self.editor.doc_mut().recipe, table)
     }
 
     /// Report one gallery verb; the host applies it after the pass.

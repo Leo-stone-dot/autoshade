@@ -48,8 +48,8 @@ pub(crate) fn slider_hinted(
 
 /// A COMPANION control's slider (`recipe::LR_COMPANION_DEFAULTS`, v1.5.0):
 /// it SHOWS what the engine renders — Lightroom's own default while the
-/// recipe holds no value — and RETURNS the value to write; the registry's
-/// `Companion` implementation restores the explicit-zero encoding (a drag
+/// recipe holds no value — and RETURNS the value to write; the control row
+/// restores the explicit-zero encoding (a drag
 /// to 0 is a real 0 rather than "absent", and landing on the default
 /// returns the control to absent so the sidecar keeps Lightroom's own
 /// value). None = the frame changed nothing.

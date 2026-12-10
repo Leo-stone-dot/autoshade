@@ -39,6 +39,21 @@ pub fn drop_file<State: eframe::App>(
         .expect("the bounded headless app must settle after opening a tiny photo");
 }
 
+pub fn photo_with_recipe(tree: &TempTree, recipe: &autoshade::recipe::EditRecipe) -> PathBuf {
+    let photo = tree.path().join("photo.png");
+    image::RgbImage::from_pixel(32, 24, image::Rgb([80, 120, 160])).save(&photo).unwrap();
+    let saved = autoshade::store::recipe_target(&photo);
+    std::fs::create_dir_all(saved.parent().unwrap()).unwrap();
+    std::fs::write(saved, serde_json::to_vec(recipe).unwrap()).unwrap();
+    photo
+}
+
+pub fn save_recipe<State: eframe::App>(harness: &mut egui_kittest::Harness<'_, State>, photo: &Path) -> autoshade::recipe::EditRecipe {
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
+    harness.try_run_realtime().expect("the edited recipe must finish saving");
+    serde_json::from_slice(&std::fs::read(autoshade::store::recipe_target(photo)).unwrap()).unwrap()
+}
+
 /// A serialized process-environment scope for the GUI unit-test binary.
 pub struct ScopedEnv {
     previous: Vec<(&'static str, Option<OsString>)>,
