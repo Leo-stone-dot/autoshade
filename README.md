@@ -14,7 +14,7 @@ An editable, Lightroom-ready recipe instead of AI pixels.
 [![Release](https://img.shields.io/badge/release-v1.17.1-146b5a?style=flat-square)](https://github.com/skymanbp/autoshade/releases/tag/v1.17.1)
 [![Platforms](https://img.shields.io/badge/Windows%20·%20macOS%20·%20Linux-0b4b3f?style=flat-square)](#install-and-quickstart)
 [![Rust](https://img.shields.io/badge/Rust-1.94-a34b29?style=flat-square&logo=rust&logoColor=white)](rust-toolchain.toml)
-[![License](https://img.shields.io/badge/license-MIT-4f5e5a?style=flat-square)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg?style=flat-square)](LICENSE)
 
 **[Download v1.17.1](https://github.com/skymanbp/autoshade/releases/tag/v1.17.1)**
 &nbsp;·&nbsp; [Website](https://autoshade.dev/)
@@ -281,7 +281,7 @@ Per-subsystem notes: [In depth → Implementation](docs/DEEP_DIVE.md#implementat
 
 ## License
 
-**MIT** — see [LICENSE](LICENSE). Showcase photographs © 2026 skymanbp, all rights reserved (not MIT).
+**MITNC-1.0** (source-available; not OSI-approved open source) — see [LICENSE](LICENSE). Showcase photographs © 2026 skymanbp, all rights reserved (not covered by MITNC-1.0). Third-party code and models keep their own licenses below.
 
 <details>
 <summary><b>Models, fonts and samples</b></summary>
